@@ -977,5 +977,35 @@ export const MENU: MenuItem[] = [
       },
     ],
   },
+  // UBOS
+  {
+    id: 45,
+    label: "UBOS",
+    icon: "bx bx-time",
+    permission: "view modulo control de asistencia",
+    subItems: [
+      {
+        id: 8,
+        label: "Cargar Polizas",
+        link: "/ubos/cargar-poliza",
+        parentId: 45,
+        permission: "view sub modulo asistencia",
+      },
+            {
+        id: 12,
+        label: "Cédula de Ingresos",
+        link: "/ubos/cedula-ingresos",
+        parentId: 45,
+        permission: "view sub modulo empleados",
+      },
+      {
+        id: 12,
+        label: "Cédula de Gastos",
+        link: "/ubos/cedula-gastos",
+        parentId: 45,
+        permission: "view sub modulo empleados",
+      },
+    ],
+  },
 ];
 

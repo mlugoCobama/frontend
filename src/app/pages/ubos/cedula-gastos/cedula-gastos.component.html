@@ -1,0 +1,434 @@
+
+<div class="container-fluid">
+  <div class="row">
+    <div class="col-xl-12">
+      <div class="card rounded shadow-lg">
+        <div class="card-body border-bottom">
+          <div class="d-flex align-items-center">
+            <h5 class="mb-0 card-title flex-grow-1">CÉDULA PARA LA DETERMINACIÓN DE GASTOS DE OPERACIÓN (C-Gastos)</h5>
+
+        
+            <!-- botones de acciones  -->
+            <div class="flex-shrink-0 d-flex gap-1">
+                <label class="control-item">
+                    <span>Planta:</span>
+                    <select [(ngModel)]="unidadSeleccionadaId" (change)="consultarCedula()">
+                    <option *ngFor="let u of unidadesOperativas" [ngValue]="u.id">
+                        {{ u.nombre }}
+                    </option>
+                    <option *ngIf="unidadesOperativas.length === 0" [ngValue]="1">
+                        GARZA GAS (ID 1)
+                    </option>
+                    </select>
+                </label>
+
+                <label class="control-item">
+                    <span>Año:</span>
+                    <input
+                    type="number"
+                    [(ngModel)]="anioSeleccionado"
+                    min="2020"
+                    max="2050"
+                    (change)="consultarCedula()"
+                    />
+                </label>
+
+                <label class="control-item">
+                    <span>Mes:</span>
+                    <select [(ngModel)]="mesSeleccionado" (change)="consultarCedula()">
+                    <option *ngFor="let m of meses" [ngValue]="m.valor">
+                        {{ m.nombre }}
+                    </option>
+                    </select>
+                </label>
+
+                <button
+                    type="button"
+                    class="btn btn-secondary btn-sm"
+                    (click)="consultarCedula()"
+                    [disabled]="cargando || guardando"
+                >
+                    {{ cargando ? 'Cargando...' : 'Consultar' }}
+                </button>
+
+                <button
+                    type="button"
+                    class="btn btn-primary btn-sm"
+                    (click)="guardarCambios()"
+                    [disabled]="!cedula || guardando || cargando"
+                >
+                    {{ guardando ? 'Guardando...' : 'Guardar Ajustes' }}
+                </button>
+            </div>
+          </div>
+        </div>
+      </div>
+        <div class="card rounded shadow-lg">
+            <div class="card-body border-bottom" *ngIf="cedula">
+                <!-- ALERTAS DE FEEDBACK -->
+                <div class="alert alert-success" *ngIf="mensajeExito">{{ mensajeExito }}</div>
+                <div class="alert alert-error" *ngIf="mensajeError">{{ mensajeError }}</div>
+
+                <!-- CONTENIDO DE LA HOJA C-GASTOS -->
+                <div class="sheet-wrapper" *ngIf="cedula">
+                    <table  class="table table-hover table-sm table-responsive table-striped border">
+                    <thead>
+                        <tr class="month-banner">
+                        <th colspan="2" class="col-concepto-header">CUENTA / RUBRO CONTABLE</th>
+                        <th colspan="6" class="col-month-title">{{ nombreMesActual }} {{ cedula.periodo.anio }}</th>
+                        </tr>
+                        <tr class="columns-header">
+                        <th class="col-cuenta">CUENTA</th>
+                        <th class="col-concepto">CONCEPTO</th>
+                        <th class="col-num">CONTABLE</th>
+                        <th class="col-num">AJUSTE GASTOS</th>
+                        <th class="col-num">CONCILIABLE EN UBO</th>
+                        <th class="col-num">PLAN…. EN CONTRA</th>
+                        <th class="col-num">RT</th>
+                        <th class="col-num col-total-header">TOTAL</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        <!-- ======================================================================= -->
+                        <!-- 1. CUADRO SUPERIOR DE VALIDACIÓN CONTABLE (806 + 808) Y CUADRE RT       -->
+                        <!-- ======================================================================= -->
+                        <tr class="reconcile-row">
+                        <td class="col-cuenta">806.0</td>
+                        <td class="col-concepto">TOTAL GASTOS OPER <span class="signo">( + )</span></td>
+                        <td class="col-num readonly-val">
+                            {{ cedula.cuadre_contable_superior.cuenta_806_gastos_oper | number:'1.2-2' }}
+                        </td>
+                        <td colspan="5"></td>
+                        </tr>
+                        <tr class="reconcile-row">
+                        <td class="col-cuenta">808.0</td>
+                        <td class="col-concepto">TOTAL GASTOS FINANCIEROS <span class="signo">( + )</span></td>
+                        <td class="col-num readonly-val">
+                            {{ cedula.cuadre_contable_superior.cuenta_808_gastos_financ | number:'1.2-2' }}
+                        </td>
+                        <td colspan="5"></td>
+                        </tr>
+                        <tr class="reconcile-row">
+                        <td class="col-cuenta"></td>
+                        <td class="col-concepto">TOTAL GASTOS SEGÚN CÉDULA <span class="signo">( - )</span></td>
+                        <td class="col-num readonly-val">
+                            {{ cedula.cuadre_contable_superior.total_gastos_segun_cedula | number:'1.2-2' }}
+                        </td>
+                        <td></td>
+                        <td></td>
+                        <td class="col-num signo-cell">( + )</td>
+                        <td class="col-num readonly-val">
+                            {{ cedula.cuadre_contable_superior.total_columna_rt_cedula | number:'1.2-2' }}
+                        </td>
+                        <td></td>
+                        </tr>
+                        <tr class="reconcile-diff-row">
+                        <td class="col-cuenta"></td>
+                        <td class="col-concepto">Diferencia Contable <span class="signo">( = )</span></td>
+                        <td class="col-num font-bold">
+                            {{ cedula.cuadre_contable_superior.diferencia_contable | number:'1.2-2' }}
+                        </td>
+                        <td class="status-cell">
+                            <span
+                            class="status-pill"
+                            [ngClass]="cedula.cuadre_contable_superior.estatus_contable === 'OK' ? 'ok' : 'error'"
+                            >
+                            {{ cedula.cuadre_contable_superior.estatus_contable }}
+                            </span>
+                        </td>
+                        <td colspan="4"></td>
+                        </tr>
+                        <tr class="reconcile-row">
+                        <td class="col-cuenta"></td>
+                        <td class="col-concepto">TOTAL GASTOS "RT"</td>
+                        <td colspan="3"></td>
+                        <td class="col-num signo-cell">( - )</td>
+                        <td class="col-num readonly-val">
+                            {{ cedula.cuadre_contable_superior.total_gastos_rt_efe | number:'1.2-2' }}
+                        </td>
+                        <td></td>
+                        </tr>
+                        <tr class="reconcile-row">
+                        <td class="col-cuenta"></td>
+                        <td class="col-concepto">TOTAL INGRESOS "RT"</td>
+                        <td colspan="3"></td>
+                        <td class="col-num signo-cell">( + )</td>
+                        <td class="col-num readonly-val">
+                            {{ cedula.cuadre_contable_superior.total_ingresos_rt_efe | number:'1.2-2' }}
+                        </td>
+                        <td></td>
+                        </tr>
+                        <tr class="reconcile-diff-row">
+                        <td class="col-cuenta"></td>
+                        <td class="col-concepto">Diferencia RT</td>
+                        <td colspan="3"></td>
+                        <td class="col-num signo-cell">( = )</td>
+                        <td class="col-num font-bold">
+                            {{ cedula.cuadre_contable_superior.diferencia_rt | number:'1.2-2' }}
+                        </td>
+                        <td class="status-cell">
+                            <span
+                            class="status-pill"
+                            [ngClass]="cedula.cuadre_contable_superior.estatus_rt === 'OK' ? 'ok' : 'ERROR'"
+                            >
+                            {{ cedula.cuadre_contable_superior.estatus_rt }}
+                            </span>
+                        </td>
+                        </tr>
+
+                        <!-- ======================================================================= -->
+                        <!-- 2. SECCIÓN: GASTOS OPERATIVOS (RUBROS 18 AL 27)                         -->
+                        <!-- ======================================================================= -->
+                        <tr class="section-banner">
+                        <td colspan="8"><b>GASTOS OPERATIVOS</b></td>
+                        </tr>
+
+                        <ng-container *ngFor="let grupo of cedula.grupos_gastos_operativos; trackBy: trackByGrupoRubro">
+                        <!-- Renglones de cuentas del grupo -->
+                        <tr *ngFor="let item of grupo.conceptos; trackBy: trackByConceptoId" class="data-row">
+                            <td class="col-cuenta">{{ item.codigo_cuenta }}</td>
+                            <td class="col-concepto">{{ item.concepto_nombre }}</td>
+
+                            <!-- CONTABLE (De Balanza, solo lectura) -->
+                            <td class="col-num readonly-val">
+                            {{ item.contable | number:'1.2-2' }}
+                            </td>
+
+                            <!-- AJUSTE GASTOS (+) -->
+                            <td class="col-num input-cell">
+                            <input
+                                type="number"
+                                step="0.01"
+                                [(ngModel)]="item.ajuste_gastos"
+                                (ngModelChange)="recalcularEnVivo()"
+                            />
+                            </td>
+
+                            <!-- CONCILIABLE EN UBO (-) -->
+                            <td class="col-num input-cell">
+                            <input
+                                type="number"
+                                step="0.01"
+                                [(ngModel)]="item.conciliable_ubo"
+                                (ngModelChange)="recalcularEnVivo()"
+                            />
+                            </td>
+
+                            <!-- PLANEACIÓN EN CONTRA (-) -->
+                            <td class="col-num input-cell">
+                            <input
+                                type="number"
+                                step="0.01"
+                                [(ngModel)]="item.planeacion_contra"
+                                (ngModelChange)="recalcularEnVivo()"
+                            />
+                            </td>
+
+                            <!-- RT (+) -->
+                            <td class="col-num input-cell">
+                            <input
+                                type="number"
+                                step="0.01"
+                                [(ngModel)]="item.rt"
+                                (ngModelChange)="recalcularEnVivo()"
+                            />
+                            </td>
+
+                            <!-- TOTAL UBO (=) -->
+                            <td class="col-num total-cell" [class.negative]="item.total < 0">
+                            {{ item.total | number:'1.2-2' }}
+                            </td>
+                        </tr>
+
+                        <!-- Subtotal del Rubro Operativo -->
+                        <tr class="group-subtotal-row">
+                            <td scope="col" class="col-cuenta"></td>
+                            <td scope="col" class="col-concepto"><b>{{ grupo.grupo_nombre }}</b></td>
+                            <td scope="col" class="col-num"><b>{{ grupo.subtotal.contable | number:'1.2-2' }}</b></td>
+                            <td scope="col" class="col-num"><b>{{ grupo.subtotal.ajuste_gastos | number:'1.2-2' }}</b></td>
+                            <td scope="col" class="col-num"><b>{{ grupo.subtotal.conciliable_ubo | number:'1.2-2' }}</b></td>
+                            <td scope="col" class="col-num"><b>{{ grupo.subtotal.planeacion_contra | number:'1.2-2' }}</b></td>
+                            <td scope="col" class="col-num"><b>{{ grupo.subtotal.rt | number:'1.2-2' }}</b></td>
+                            <td scope="col" class="col-num total-cell" [class.negative]="grupo.subtotal.total < 0">
+                            <b>{{ grupo.subtotal.total | number:'1.2-2' }}</b>
+                            </td>
+                        </tr>
+                        </ng-container>
+
+                        <!-- ======================================================================= -->
+                        <!-- 3. SECCIÓN: EGRESOS EFE (RT - RUBRO 28)                                 -->
+                        <!-- ======================================================================= -->
+                        <tr class="section-banner">
+                        <td colspan="8"><b>RT — EGRESOS EN EFECTIVO (EFE)</b></td>
+                        </tr>
+
+                        <tr
+                        *ngFor="let item of cedula.egresos_efe_rt.conceptos; trackBy: trackByConceptoId"
+                        class="data-row"
+                        >
+                        <td class="col-cuenta">RT</td>
+                        <td class="col-concepto">{{ item.concepto_nombre }}</td>
+                        <td class="col-num muted-cell">—</td>
+                        <td class="col-num muted-cell">—</td>
+                        <td class="col-num muted-cell">—</td>
+                        <td class="col-num muted-cell">—</td>
+                        <td class="col-num input-cell">
+                            <input
+                            type="number"
+                            step="0.01"
+                            [(ngModel)]="item.rt"
+                            (ngModelChange)="recalcularEnVivo()"
+                            />
+                        </td>
+                        <td class="col-num total-cell">{{ item.total | number:'1.2-2' }}</td>
+                        </tr>
+
+                        <tr class="group-subtotal-row">
+                        <td class="col-cuenta"></td>
+                        <td class="col-concepto"><b>EGRESOS EFE</b></td>
+                        <td class="col-num"><b>0.00</b></td>
+                        <td class="col-num"><b>0.00</b></td>
+                        <td class="col-num"><b>0.00</b></td>
+                        <td class="col-num"><b>0.00</b></td>
+                        <td class="col-num"><b>{{ cedula.egresos_efe_rt.subtotal.rt | number:'1.2-2' }}</b></td>
+                        <td class="col-num total-cell">
+                            <b>{{ cedula.egresos_efe_rt.subtotal.total | number:'1.2-2' }}</b>
+                        </td>
+                        </tr>
+
+                        <!-- ======================================================================= -->
+                        <!-- 4. SECCIÓN: OTROS INGRESOS EFE (RT - RUBRO 29)                          -->
+                        <!-- ======================================================================= -->
+                        <tr class="section-banner">
+                        <td colspan="8"><b>RT — OTROS INGRESOS EN EFECTIVO (EFE)</b></td>
+                        </tr>
+
+                        <tr
+                        *ngFor="let item of cedula.otros_ingresos_efe_rt.conceptos; trackBy: trackByConceptoId"
+                        class="data-row"
+                        >
+                        <td class="col-cuenta">RT</td>
+                        <td class="col-concepto">{{ item.concepto_nombre }}</td>
+                        <td class="col-num muted-cell">—</td>
+                        <td class="col-num muted-cell">—</td>
+                        <td class="col-num muted-cell">—</td>
+                        <td class="col-num muted-cell">—</td>
+                        <td class="col-num input-cell">
+                            <input
+                            type="number"
+                            step="0.01"
+                            [(ngModel)]="item.rt"
+                            (ngModelChange)="recalcularEnVivo()"
+                            />
+                        </td>
+                        <td class="col-num total-cell">{{ item.total | number:'1.2-2' }}</td>
+                        </tr>
+
+                        <tr class="group-subtotal-row">
+                        <td class="col-cuenta"></td>
+                        <td class="col-concepto"><b>OTROS INGRESOS EFE ( - )</b></td>
+                        <td class="col-num"><b>0.00</b></td>
+                        <td class="col-num"><b>0.00</b></td>
+                        <td class="col-num"><b>0.00</b></td>
+                        <td class="col-num"><b>0.00</b></td>
+                        <td class="col-num"><b>{{ cedula.otros_ingresos_efe_rt.subtotal.rt | number:'1.2-2' }}</b></td>
+                        <td class="col-num total-cell">
+                            <b>{{ cedula.otros_ingresos_efe_rt.subtotal.total | number:'1.2-2' }}</b>
+                        </td>
+                        </tr>
+
+                        <!-- ======================================================================= -->
+                        <!-- 5. GRAN TOTAL GASTOS UBO (RUBRO 105)                                    -->
+                        <!-- ======================================================================= -->
+                        <tr class="grand-total-row">
+                        <td class="col-cuenta"></td>
+                        <td class="col-concepto"><b>TOTAL GASTOS</b></td>
+                        <td class="col-num"><b>{{ cedula.totales_gastos_ubo.contable | number:'1.2-2' }}</b></td>
+                        <td class="col-num"><b>{{ cedula.totales_gastos_ubo.ajuste_gastos | number:'1.2-2' }}</b></td>
+                        <td class="col-num"><b>{{ cedula.totales_gastos_ubo.conciliable_ubo | number:'1.2-2' }}</b></td>
+                        <td class="col-num"><b>{{ cedula.totales_gastos_ubo.planeacion_contra | number:'1.2-2' }}</b></td>
+                        <td class="col-num"><b>{{ cedula.totales_gastos_ubo.rt | number:'1.2-2' }}</b></td>
+                        <td class="col-num"><b>{{ cedula.totales_gastos_ubo.total_ubo | number:'1.2-2' }}</b></td>
+                        </tr>
+
+                        <!-- ======================================================================= -->
+                        <!-- 6. SECCIÓN: GASTOS DESPUÉS DE UBO (DEPRECIACIONES, SOA, PEMEX, ETC.)    -->
+                        <!-- ======================================================================= -->
+                        <tr class="section-banner">
+                        <td colspan="8"><b>GASTOS DESPUÉS DE UBO</b></td>
+                        </tr>
+
+                        <ng-container *ngFor="let grupoPost of cedula.gastos_despues_de_ubo.grupos; trackBy: trackByGrupoRubro">
+                        <tr *ngFor="let item of grupoPost.conceptos; trackBy: trackByConceptoId" class="data-row">
+                            <td class="col-cuenta">{{ item.codigo_cuenta || '' }}</td>
+                            <td class="col-concepto">{{ item.concepto_nombre }}</td>
+                            <td class="col-num readonly-val">{{ item.contable | number:'1.2-2' }}</td>
+                            <td class="col-num input-cell">
+                            <input
+                                type="number"
+                                step="0.01"
+                                [(ngModel)]="item.ajuste_gastos"
+                                (ngModelChange)="recalcularEnVivo()"
+                            />
+                            </td>
+                            <td class="col-num input-cell">
+                            <input
+                                type="number"
+                                step="0.01"
+                                [(ngModel)]="item.conciliable_ubo"
+                                (ngModelChange)="recalcularEnVivo()"
+                            />
+                            </td>
+                            <td class="col-num input-cell">
+                            <input
+                                type="number"
+                                step="0.01"
+                                [(ngModel)]="item.planeacion_contra"
+                                (ngModelChange)="recalcularEnVivo()"
+                            />
+                            </td>
+                            <td class="col-num input-cell">
+                            <input
+                                type="number"
+                                step="0.01"
+                                [(ngModel)]="item.rt"
+                                (ngModelChange)="recalcularEnVivo()"
+                            />
+                            </td>
+                            <td class="col-num total-cell">{{ item.total | number:'1.2-2' }}</td>
+                        </tr>
+
+                        <tr class="group-subtotal-row">
+                            <td class="col-cuenta"></td>
+                            <td class="col-concepto"><b>{{ grupoPost.grupo_nombre }}</b></td>
+                            <td class="col-num"><b>{{ grupoPost.subtotal.contable | number:'1.2-2' }}</b></td>
+                            <td class="col-num"><b>{{ grupoPost.subtotal.ajuste_gastos | number:'1.2-2' }}</b></td>
+                            <td class="col-num"><b>{{ grupoPost.subtotal.conciliable_ubo | number:'1.2-2' }}</b></td>
+                            <td class="col-num"><b>{{ grupoPost.subtotal.planeacion_contra | number:'1.2-2' }}</b></td>
+                            <td class="col-num"><b>{{ grupoPost.subtotal.rt | number:'1.2-2' }}</b></td>
+                            <td class="col-num total-cell"><b>{{ grupoPost.subtotal.total | number:'1.2-2' }}</b></td>
+                        </tr>
+                        </ng-container>
+
+                        <tr class="grand-total-row">
+                        <td class="col-cuenta"></td>
+                        <td class="col-concepto"><b>TOTAL GASTOS DESPUÉS DE UBO</b></td>
+                        <td class="col-num"><b>{{ cedula.gastos_despues_de_ubo.subtotal.contable | number:'1.2-2' }}</b></td>
+                        <td class="col-num"><b>{{ cedula.gastos_despues_de_ubo.subtotal.ajuste_gastos | number:'1.2-2' }}</b></td>
+                        <td class="col-num"><b>{{ cedula.gastos_despues_de_ubo.subtotal.conciliable_ubo | number:'1.2-2' }}</b></td>
+                        <td class="col-num"><b>{{ cedula.gastos_despues_de_ubo.subtotal.planeacion_contra | number:'1.2-2' }}</b></td>
+                        <td class="col-num"><b>{{ cedula.gastos_despues_de_ubo.subtotal.rt | number:'1.2-2' }}</b></td>
+                        <td class="col-num"><b>{{ cedula.gastos_despues_de_ubo.subtotal.total | number:'1.2-2' }}</b></td>
+                        </tr>
+                    </tbody>
+                    </table>
+                </div>
+          
+            </div>
+        </div>
+        <!--div.card-body-->
+    </div>
+  </div>
+</div>
+<!-- container-fluid -->

@@ -20,6 +20,7 @@ const routes: Routes = [
   { path: 'volumetricos', component: LayoutComponent, loadChildren: () => import('./pages/volumetricos/volumetricos.module').then(m => m.VolumetricosModule), canActivate: [AuthGuard], data: {permission: 'view modulo volumetricos'}},
   { path: 'parque-vehicular', component: LayoutComponent, loadChildren: () => import('./pages/parque-vehicular/parque-vehicular.module').then(m => m.ParqueVehicularModule), canActivate: [AuthGuard], data: {permission: ''}  },
   { path: 'control-asistencia', component: LayoutComponent, loadChildren: () => import('./pages/control-asistencia/control-asistencia.module').then(m => m.ControlAsistenciaModule), canActivate: [AuthGuard], data: {permission: ''}  },
+  { path: 'ubos', component: LayoutComponent, loadChildren: () => import('./pages/ubos/ubos.module').then(m => m.UbosModule), canActivate: [AuthGuard], data: {permission: ''}  },
   { path: '**', component: Page404Component },
 ];
 

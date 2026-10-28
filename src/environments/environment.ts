@@ -23,7 +23,7 @@ export const environment = {
     scrollCollapse: true,
     scrollY: '200px'
   },
-  // apiUrl: 'http://192.168.22.226:8080/api/',
+  //apiUrl: 'http://192.168.22.226:8080/api/',
   // apiUrl: 'http://localhost:8000/api/',
   apiUrl: 'http://backend.test/api/',
   urlApiCodigoPostal: 'https://apicodigospostales.com/v1/',
