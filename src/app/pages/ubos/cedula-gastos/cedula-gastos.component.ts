@@ -253,7 +253,9 @@ export class CedulaGastosComponent implements OnInit{
       acc.contable += c.contable;
       acc.ajuste_gastos += c.ajuste_gastos;
       acc.conciliable_ubo += c.conciliable_ubo;
-      acc.planeacion_contra += c.planeacion_contra;
+      if (!this.esCasYCAE(c)) {
+        acc.planeacion_contra += c.planeacion_contra;
+      }
       acc.rt += c.rt;
       acc.total += c.total;
     }
@@ -266,6 +268,12 @@ export class CedulaGastosComponent implements OnInit{
       rt: this.redondear(acc.rt),
       total: this.redondear(acc.total),
     };
+  }
+
+  private esCasYCAE( c: ConceptoGastoRow): boolean {
+    return (
+      c.codigo_cuenta === '0806-0009-0001-0001' || c.concepto_id === 161
+    )
   }
 
   guardarCambios(): void {

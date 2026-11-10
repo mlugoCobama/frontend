@@ -2,10 +2,16 @@ import { NgModule } from '@angular/core';
 import { RouterModule, Routes } from '@angular/router';
 import { CedulaGastosComponent } from './cedula-gastos/cedula-gastos.component';
 import { CedulaIngresosComponent } from './cedula-ingresos/cedula-ingresos.component';
+import { PolizaComprobacionComponent } from './poliza-comprobacion/poliza-comprobacion.component';
+import { UboEnergeticosComponent } from './ubo-energeticos/ubo-energeticos.component';
+import { CedulaCostoComponent } from './cedula-costo/cedula-costo.component';
 
 const routes: Routes = [
   { path: 'cedula-gastos', component: CedulaGastosComponent },
+  { path: 'cedula-costos', component: CedulaCostoComponent },
   { path: 'cedula-ingresos', component: CedulaIngresosComponent },
+  { path: 'cargar-poliza', component: PolizaComprobacionComponent },
+  { path: 'ubo-energeticos', component: UboEnergeticosComponent },
 ];
 
 @NgModule({

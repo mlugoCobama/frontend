@@ -1,1 +1,1285 @@
-<p>cedula-costo works!</p>
+<div class="c-costos-container">
+  <!-- BARRA SUPERIOR DE FILTROS Y ACCIONES -->
+  <header class="toolbar-header">
+    <div class="toolbar-title">
+      <h2>CÉDULA PARA LA DETERMINACIÓN DEL COSTO DE VENTAS (c-costos)</h2>
+      <span class="subtitle" *ngIf="cedula">
+        {{ cedula.unidad_operativa?.nombre }} — {{ nombreMesActual }} {{ cedula.periodo.anio }}
+        <span class="badge-periodo" [ngClass]="cedula.periodo.estatus.toLowerCase()">
+          {{ cedula.periodo.estatus }}
+        </span>
+      </span>
+    </div>
+
+    <div class="toolbar-controls">
+      <label class="control-item">
+        <span>Planta:</span>
+        <select [(ngModel)]="unidadSeleccionadaId" (change)="consultarCedula()">
+          <option *ngFor="let u of unidadesOperativas" [ngValue]="u.id">
+            {{ u.nombre }}
+          </option>
+          <option *ngIf="unidadesOperativas.length === 0" [ngValue]="1">
+            GARZA GAS (ID 1)
+          </option>
+        </select>
+      </label>
+
+      <label class="control-item">
+        <span>Año:</span>
+        <input
+          type="number"
+          [(ngModel)]="anioSeleccionado"
+          min="2020"
+          max="2050"
+          (change)="consultarCedula()"
+        />
+      </label>
+
+      <label class="control-item">
+        <span>Mes:</span>
+        <select [(ngModel)]="mesSeleccionado" (change)="consultarCedula()">
+          <option *ngFor="let m of meses" [ngValue]="m.valor">
+            {{ m.nombre }}
+          </option>
+        </select>
+      </label>
+
+      <button
+        type="button"
+        class="btn btn-secondary"
+        (click)="consultarCedula()"
+        [disabled]="cargando || guardando"
+      >
+        {{ cargando ? 'Cargando...' : 'Consultar' }}
+      </button>
+
+      <button
+        type="button"
+        class="btn btn-primary"
+        (click)="guardarCambios()"
+        [disabled]="!cedula || guardando || cargando"
+      >
+        {{ guardando ? 'Guardando...' : 'Guardar Cédula' }}
+      </button>
+    </div>
+  </header>
+
+  <!-- ALERTAS DE FEEDBACK -->
+  <div class="alert alert-success" *ngIf="mensajeExito">{{ mensajeExito }}</div>
+  <div class="alert alert-error" *ngIf="mensajeError">{{ mensajeError }}</div>
+
+  <div class="sheet-wrapper" *ngIf="cedula">
+    <!-- ======================================================================= -->
+    <!-- 1. TABLA DE COMPRAS DE GAS, AJUSTES Y EMBARQUES EN TRÁNSITO             -->
+    <!-- ======================================================================= -->
+    <table class="excel-table">
+      <thead>
+        <tr class="month-banner">
+          <th colspan="6">CEDULA PARA LA DETERMINACION DEL COSTO DE VENTAS</th>
+          <th colspan="4">{{ nombreMesActual }} {{ cedula.periodo.anio }}</th>
+        </tr>
+        <tr class="columns-header">
+          <th class="col-proveedor">PROVEEDOR UBO</th>
+          <th class="col-descripcion">CONCEPTO / PERIODO / EMBARQUE</th>
+          <th class="col-rate">{{ etiquetaVolumen }} ($)</th>
+          <th class="col-rate">FLETE</th>
+          <th class="col-rate">MARGEN</th>
+          <th class="col-rate">SOBRE-PRECIO</th>
+          <th class="col-rate col-total-header">TOTAL PV</th>
+          <th class="col-num">{{ etiquetaVolumen }}S</th>
+          <th class="col-num col-total-header">IMPORTE ($)</th>
+          <th class="col-actions">ACCIONES</th>
+        </tr>
+      </thead>
+
+      <tbody>
+        <!-- =============================================================== -->
+        <!-- SECCIÓN A: COMPRAS INVALLE / TRANS SONI                         -->
+        <!-- =============================================================== -->
+        <tr class="section-banner">
+          <td colspan="9">COMPRAS INVALLE / TRANS SONI</td>
+          <td class="text-center">
+            <button
+              type="button"
+              class="btn-add-row"
+              (click)="agregarRenglon('COMPRAS_INVALLE_SONI')"
+            >
+              + Fila
+            </button>
+          </td>
+        </tr>
+
+        <tr
+          *ngFor="let row of cedula.secciones_compras.compras_invalle_soni.renglones; let i = index"
+          class="data-row"
+        >
+          <td class="input-cell">
+            <select
+              [(ngModel)]="row.proveedor_id"
+              (ngModelChange)="onCambioProveedor(row)"
+            >
+              <option [ngValue]="null">-- Seleccionar --</option>
+              <option *ngFor="let p of proveedoresCatalogo" [ngValue]="p.id">
+                {{ p.nombre }}
+              </option>
+            </select>
+          </td>
+          <td class="input-cell">
+            <input
+              type="text"
+              class="text-left"
+              placeholder="Ej: Invalle Tepeji 01-04 Ene"
+              [(ngModel)]="row.descripcion"
+              (ngModelChange)="recalcularEnVivo()"
+            />
+          </td>
+          <td class="col-rate input-cell">
+            <input
+              type="number"
+              step="0.0001"
+              [(ngModel)]="row.precio_unitario"
+              (ngModelChange)="onCambioTarifaOVolumen(row)"
+            />
+          </td>
+          <td class="col-rate input-cell">
+            <input
+              type="number"
+              step="0.0001"
+              [(ngModel)]="row.flete"
+              (ngModelChange)="onCambioTarifaOVolumen(row)"
+            />
+          </td>
+          <td class="col-rate input-cell">
+            <input
+              type="number"
+              step="0.0001"
+              [(ngModel)]="row.margen"
+              (ngModelChange)="onCambioTarifaOVolumen(row)"
+            />
+          </td>
+          <td class="col-rate input-cell">
+            <input
+              type="number"
+              step="0.0001"
+              [(ngModel)]="row.sobre_precio"
+              (ngModelChange)="onCambioTarifaOVolumen(row)"
+            />
+          </td>
+          <td class="col-rate total-cell">
+            {{ row.total_pv | number:'1.4-6' }}
+          </td>
+          <td class="col-num input-cell">
+            <input
+              type="number"
+              step="0.01"
+              [(ngModel)]="row.volumen_kg_lt"
+              (ngModelChange)="onCambioTarifaOVolumen(row)"
+            />
+          </td>
+          <td class="col-num input-cell">
+            <input
+              type="number"
+              step="0.01"
+              [(ngModel)]="row.importe_pesos"
+              (ngModelChange)="onCambioImporteDirecto(row)"
+            />
+          </td>
+          <td class="col-actions">
+            <button
+              type="button"
+              class="btn-remove-row"
+              (click)="eliminarRenglon('COMPRAS_INVALLE_SONI', i)"
+              title="Eliminar fila"
+            >
+              ✕
+            </button>
+          </td>
+        </tr>
+
+        <tr class="group-subtotal-row">
+          <td colspan="7" class="text-right">Subtotal Compras Invalle / Trans Soni</td>
+          <td class="col-num">
+            {{ cedula.secciones_compras.compras_invalle_soni.subtotal.volumen_kg_lt | number:'1.2-2' }}
+          </td>
+          <td class="col-num total-cell">
+            {{ cedula.secciones_compras.compras_invalle_soni.subtotal.importe_pesos | number:'1.2-2' }}
+          </td>
+          <td></td>
+        </tr>
+
+        <!-- =============================================================== -->
+        <!-- SECCIÓN B: COMPRAS TERCEROS / INTERCOMPAÑÍAS                    -->
+        <!-- =============================================================== -->
+        <tr class="section-banner">
+          <td colspan="9">COMPRAS TERCEROS / INTERCOMPAÑÍAS</td>
+          <td class="text-center">
+            <button
+              type="button"
+              class="btn-add-row"
+              (click)="agregarRenglon('COMPRAS_TERCEROS')"
+            >
+              + Fila
+            </button>
+          </td>
+        </tr>
+
+        <tr
+          *ngFor="let row of cedula.secciones_compras.compras_terceros.renglones; let i = index"
+          class="data-row"
+        >
+          <td class="input-cell">
+            <select
+              [(ngModel)]="row.proveedor_id"
+              (ngModelChange)="onCambioProveedor(row)"
+            >
+              <option [ngValue]="null">-- Seleccionar --</option>
+              <option *ngFor="let p of proveedoresCatalogo" [ngValue]="p.id">
+                {{ p.nombre }}
+              </option>
+            </select>
+          </td>
+          <td class="input-cell">
+            <input
+              type="text"
+              class="text-left"
+              placeholder="Ej: Baragas"
+              [(ngModel)]="row.descripcion"
+              (ngModelChange)="recalcularEnVivo()"
+            />
+          </td>
+          <td class="col-rate input-cell">
+            <input
+              type="number"
+              step="0.0001"
+              [(ngModel)]="row.precio_unitario"
+              (ngModelChange)="onCambioTarifaOVolumen(row)"
+            />
+          </td>
+          <td class="col-rate input-cell">
+            <input
+              type="number"
+              step="0.0001"
+              [(ngModel)]="row.flete"
+              (ngModelChange)="onCambioTarifaOVolumen(row)"
+            />
+          </td>
+          <td class="col-rate input-cell">
+            <input
+              type="number"
+              step="0.0001"
+              [(ngModel)]="row.margen"
+              (ngModelChange)="onCambioTarifaOVolumen(row)"
+            />
+          </td>
+          <td class="col-rate input-cell">
+            <input
+              type="number"
+              step="0.0001"
+              [(ngModel)]="row.sobre_precio"
+              (ngModelChange)="onCambioTarifaOVolumen(row)"
+            />
+          </td>
+          <td class="col-rate total-cell">
+            {{ row.total_pv | number:'1.4-6' }}
+          </td>
+          <td class="col-num input-cell">
+            <input
+              type="number"
+              step="0.01"
+              [(ngModel)]="row.volumen_kg_lt"
+              (ngModelChange)="onCambioTarifaOVolumen(row)"
+            />
+          </td>
+          <td class="col-num input-cell">
+            <input
+              type="number"
+              step="0.01"
+              [(ngModel)]="row.importe_pesos"
+              (ngModelChange)="onCambioImporteDirecto(row)"
+            />
+          </td>
+          <td class="col-actions">
+            <button
+              type="button"
+              class="btn-remove-row"
+              (click)="eliminarRenglon('COMPRAS_TERCEROS', i)"
+              title="Eliminar fila"
+            >
+              ✕
+            </button>
+          </td>
+        </tr>
+
+        <tr class="group-subtotal-row">
+          <td colspan="7" class="text-right">Subtotal Compras Terceros</td>
+          <td class="col-num">
+            {{ cedula.secciones_compras.compras_terceros.subtotal.volumen_kg_lt | number:'1.2-2' }}
+          </td>
+          <td class="col-num total-cell">
+            {{ cedula.secciones_compras.compras_terceros.subtotal.importe_pesos | number:'1.2-2' }}
+          </td>
+          <td></td>
+        </tr>
+
+        <!-- =============================================================== -->
+        <!-- SECCIÓN C: OTROS (REGISTROS ND / NCR / AJUSTES)                 -->
+        <!-- =============================================================== -->
+        <tr class="section-banner">
+          <td colspan="9">OTROS (REGISTROS ND / NCR / AJUSTES SOBRE COMPRAS)</td>
+          <td class="text-center">
+            <button
+              type="button"
+              class="btn-add-row"
+              (click)="agregarRenglon('OTROS_AJUSTES')"
+            >
+              + Fila
+            </button>
+          </td>
+        </tr>
+
+        <tr
+          *ngFor="let row of cedula.secciones_compras.otros_ajustes.renglones; let i = index"
+          class="data-row"
+        >
+          <td class="input-cell">
+            <select
+              [(ngModel)]="row.proveedor_id"
+              (ngModelChange)="onCambioProveedor(row)"
+            >
+              <option [ngValue]="null">-- Proveedor (Opcional) --</option>
+              <option *ngFor="let p of proveedoresCatalogo" [ngValue]="p.id">
+                {{ p.nombre }}
+              </option>
+            </select>
+          </td>
+          <td class="input-cell">
+            <input
+              type="text"
+              class="text-left"
+              placeholder="Ej: REGISTRO ND_12256 TEXMEXGAS SA DE CV"
+              [(ngModel)]="row.descripcion"
+              (ngModelChange)="recalcularEnVivo()"
+            />
+          </td>
+          <td class="col-rate input-cell">
+            <input
+              type="number"
+              step="0.0001"
+              [(ngModel)]="row.precio_unitario"
+              (ngModelChange)="onCambioTarifaOVolumen(row)"
+            />
+          </td>
+          <td class="col-rate input-cell">
+            <input
+              type="number"
+              step="0.0001"
+              [(ngModel)]="row.flete"
+              (ngModelChange)="onCambioTarifaOVolumen(row)"
+            />
+          </td>
+          <td class="col-rate input-cell">
+            <input
+              type="number"
+              step="0.0001"
+              [(ngModel)]="row.margen"
+              (ngModelChange)="onCambioTarifaOVolumen(row)"
+            />
+          </td>
+          <td class="col-rate input-cell">
+            <input
+              type="number"
+              step="0.0001"
+              [(ngModel)]="row.sobre_precio"
+              (ngModelChange)="onCambioTarifaOVolumen(row)"
+            />
+          </td>
+          <td class="col-rate total-cell">
+            {{ row.total_pv | number:'1.4-6' }}
+          </td>
+          <td class="col-num input-cell">
+            <input
+              type="number"
+              step="0.01"
+              [(ngModel)]="row.volumen_kg_lt"
+              (ngModelChange)="onCambioTarifaOVolumen(row)"
+            />
+          </td>
+          <td class="col-num input-cell">
+            <input
+              type="number"
+              step="0.01"
+              [class.negative]="row.importe_pesos < 0"
+              [(ngModel)]="row.importe_pesos"
+              (ngModelChange)="onCambioImporteDirecto(row)"
+            />
+          </td>
+          <td class="col-actions">
+            <button
+              type="button"
+              class="btn-remove-row"
+              (click)="eliminarRenglon('OTROS_AJUSTES', i)"
+              title="Eliminar fila"
+            >
+              ✕
+            </button>
+          </td>
+        </tr>
+
+        <!-- =============================================================== -->
+        <!-- SECCIÓN D: NOTA CRÉDITO TRAGAMEX / TEXMEXGAS                    -->
+        <!-- =============================================================== -->
+        <tr class="section-banner">
+          <td colspan="9">NOTA CRÉDITO TRAGAMEX / AJUSTES DE PRECIO</td>
+          <td class="text-center">
+            <button
+              type="button"
+              class="btn-add-row"
+              (click)="agregarRenglon('NOTA_CREDITO_TRAGAMEX')"
+            >
+              + Fila
+            </button>
+          </td>
+        </tr>
+
+        <tr
+          *ngFor="let row of cedula.secciones_compras.nota_credito_tragamex.renglones; let i = index"
+          class="data-row"
+        >
+          <td class="input-cell">
+            <select
+              [(ngModel)]="row.proveedor_id"
+              (ngModelChange)="onCambioProveedor(row)"
+            >
+              <option [ngValue]="null">-- Proveedor (Opcional) --</option>
+              <option *ngFor="let p of proveedoresCatalogo" [ngValue]="p.id">
+                {{ p.nombre }}
+              </option>
+            </select>
+          </td>
+          <td class="input-cell">
+            <input
+              type="text"
+              class="text-left"
+              placeholder="Ej: REGISTRO F-NA15873 AJUSTE DE PRECIO DE TEXMEXGAS"
+              [(ngModel)]="row.descripcion"
+              (ngModelChange)="recalcularEnVivo()"
+            />
+          </td>
+          <td class="col-rate input-cell">
+            <input
+              type="number"
+              step="0.0001"
+              [(ngModel)]="row.precio_unitario"
+              (ngModelChange)="onCambioTarifaOVolumen(row)"
+            />
+          </td>
+          <td class="col-rate input-cell">
+            <input
+              type="number"
+              step="0.0001"
+              [(ngModel)]="row.flete"
+              (ngModelChange)="onCambioTarifaOVolumen(row)"
+            />
+          </td>
+          <td class="col-rate input-cell">
+            <input
+              type="number"
+              step="0.0001"
+              [(ngModel)]="row.margen"
+              (ngModelChange)="onCambioTarifaOVolumen(row)"
+            />
+          </td>
+          <td class="col-rate input-cell">
+            <input
+              type="number"
+              step="0.0001"
+              [(ngModel)]="row.sobre_precio"
+              (ngModelChange)="onCambioTarifaOVolumen(row)"
+            />
+          </td>
+          <td class="col-rate total-cell">
+            {{ row.total_pv | number:'1.4-6' }}
+          </td>
+          <td class="col-num input-cell">
+            <input
+              type="number"
+              step="0.01"
+              [(ngModel)]="row.volumen_kg_lt"
+              (ngModelChange)="onCambioTarifaOVolumen(row)"
+            />
+          </td>
+          <td class="col-num input-cell">
+            <input
+              type="number"
+              step="0.01"
+              [class.negative]="row.importe_pesos < 0"
+              [(ngModel)]="row.importe_pesos"
+              (ngModelChange)="onCambioImporteDirecto(row)"
+            />
+          </td>
+          <td class="col-actions">
+            <button
+              type="button"
+              class="btn-remove-row"
+              (click)="eliminarRenglon('NOTA_CREDITO_TRAGAMEX', i)"
+              title="Eliminar fila"
+            >
+              ✕
+            </button>
+          </td>
+        </tr>
+
+        <!-- =============================================================== -->
+        <!-- SECCIÓN E: COMPRAS EN TRÁNSITO                                  -->
+        <!-- =============================================================== -->
+        <tr class="section-banner">
+          <td colspan="9">
+            COMPRAS EN TRÁNSITO
+            <span class="banner-hint">
+              (Los embarques positivos al cierre se reversan automáticamente en negativo al mes siguiente)
+            </span>
+          </td>
+          <td class="text-center">
+            <button
+              type="button"
+              class="btn-add-row"
+              (click)="agregarRenglon('COMPRAS_EN_TRANSITO')"
+            >
+              + Embarque
+            </button>
+          </td>
+        </tr>
+
+        <tr
+          *ngFor="let row of cedula.secciones_compras.compras_en_transito.renglones; let i = index"
+          class="data-row"
+          [class.reverso-auto-row]="row.es_reverso_automatico"
+        >
+          <td class="input-cell" *ngIf="!row.es_reverso_automatico">
+            <select
+              [(ngModel)]="row.proveedor_id"
+              (ngModelChange)="onCambioProveedor(row)"
+            >
+              <option [ngValue]="null">-- Seleccionar --</option>
+              <option *ngFor="let p of proveedoresCatalogo" [ngValue]="p.id">
+                {{ p.nombre }}
+              </option>
+            </select>
+          </td>
+          <td class="readonly-val" *ngIf="row.es_reverso_automatico">
+            {{ row.proveedor_nombre || '—' }}
+          </td>
+
+          <td class="input-cell" *ngIf="!row.es_reverso_automatico">
+            <input
+              type="text"
+              class="text-left"
+              placeholder="Ej: EMBARQUES 26090913 INVALLE TEPEJI"
+              [(ngModel)]="row.descripcion"
+              (ngModelChange)="recalcularEnVivo()"
+            />
+          </td>
+          <td class="readonly-val" *ngIf="row.es_reverso_automatico">
+            <span class="badge-reverso">Reverso Mes Ant.</span>
+            {{ row.descripcion }}
+          </td>
+
+          <td class="col-rate input-cell" *ngIf="!row.es_reverso_automatico">
+            <input
+              type="number"
+              step="0.0001"
+              [(ngModel)]="row.precio_unitario"
+              (ngModelChange)="onCambioTarifaOVolumen(row)"
+            />
+          </td>
+          <td class="col-rate readonly-val" *ngIf="row.es_reverso_automatico">
+            {{ row.precio_unitario | number:'1.4-6' }}
+          </td>
+
+          <td class="col-rate input-cell" *ngIf="!row.es_reverso_automatico">
+            <input
+              type="number"
+              step="0.0001"
+              [(ngModel)]="row.flete"
+              (ngModelChange)="onCambioTarifaOVolumen(row)"
+            />
+          </td>
+          <td class="col-rate readonly-val" *ngIf="row.es_reverso_automatico">
+            {{ row.flete | number:'1.4-4' }}
+          </td>
+
+          <td class="col-rate input-cell" *ngIf="!row.es_reverso_automatico">
+            <input
+              type="number"
+              step="0.0001"
+              [(ngModel)]="row.margen"
+              (ngModelChange)="onCambioTarifaOVolumen(row)"
+            />
+          </td>
+          <td class="col-rate readonly-val" *ngIf="row.es_reverso_automatico">
+            {{ row.margen | number:'1.4-4' }}
+          </td>
+
+          <td class="col-rate input-cell" *ngIf="!row.es_reverso_automatico">
+            <input
+              type="number"
+              step="0.0001"
+              [(ngModel)]="row.sobre_precio"
+              (ngModelChange)="onCambioTarifaOVolumen(row)"
+            />
+          </td>
+          <td class="col-rate readonly-val" *ngIf="row.es_reverso_automatico">
+            {{ row.sobre_precio | number:'1.4-4' }}
+          </td>
+
+          <td class="col-rate total-cell">
+            {{ row.total_pv | number:'1.4-6' }}
+          </td>
+
+          <td class="col-num input-cell" *ngIf="!row.es_reverso_automatico">
+            <input
+              type="number"
+              step="0.01"
+              [class.negative]="row.volumen_kg_lt < 0"
+              [(ngModel)]="row.volumen_kg_lt"
+              (ngModelChange)="onCambioTarifaOVolumen(row)"
+            />
+          </td>
+          <td
+            class="col-num readonly-val negative"
+            *ngIf="row.es_reverso_automatico"
+          >
+            {{ row.volumen_kg_lt | number:'1.2-2' }}
+          </td>
+
+          <td class="col-num input-cell" *ngIf="!row.es_reverso_automatico">
+            <input
+              type="number"
+              step="0.01"
+              [class.negative]="row.importe_pesos < 0"
+              [(ngModel)]="row.importe_pesos"
+              (ngModelChange)="onCambioImporteDirecto(row)"
+            />
+          </td>
+          <td
+            class="col-num readonly-val negative"
+            *ngIf="row.es_reverso_automatico"
+          >
+            {{ row.importe_pesos | number:'1.2-2' }}
+          </td>
+
+          <td class="col-actions">
+            <button
+              *ngIf="!row.es_reverso_automatico"
+              type="button"
+              class="btn-remove-row"
+              (click)="eliminarRenglon('COMPRAS_EN_TRANSITO', i)"
+              title="Eliminar fila"
+            >
+              ✕
+            </button>
+          </td>
+        </tr>
+
+        <tr class="group-subtotal-row">
+          <td colspan="7" class="text-right">Subtotal Compras en Tránsito (Neto)</td>
+          <td
+            class="col-num"
+            [class.negative]="cedula.secciones_compras.compras_en_transito.subtotal.volumen_kg_lt < 0"
+          >
+            {{ cedula.secciones_compras.compras_en_transito.subtotal.volumen_kg_lt | number:'1.2-2' }}
+          </td>
+          <td
+            class="col-num total-cell"
+            [class.negative]="cedula.secciones_compras.compras_en_transito.subtotal.importe_pesos < 0"
+          >
+            {{ cedula.secciones_compras.compras_en_transito.subtotal.importe_pesos | number:'1.2-2' }}
+          </td>
+          <td></td>
+        </tr>
+
+        <!-- =============================================================== -->
+        <!-- GRAN TOTAL DE COMPRAS (RUBRO 13 UBO)                            -->
+        <!-- =============================================================== -->
+        <tr class="grand-total-row">
+          <td colspan="6" class="text-right">TOTAL COMPRAS (Rubro 13 UBO)</td>
+          <td class="col-rate">
+            {{ cedula.secciones_compras.total_compras.unitario | number:'1.4-4' }}
+          </td>
+          <td class="col-num">
+            {{ cedula.secciones_compras.total_compras.volumen_kg_lt | number:'1.2-2' }}
+          </td>
+          <td class="col-num">
+            {{ cedula.secciones_compras.total_compras.importe_pesos | number:'1.2-2' }}
+          </td>
+          <td></td>
+        </tr>
+
+        <!-- =============================================================== -->
+        <!-- SECCIÓN F: PLAN …… EN CONTRA                                    -->
+        <!-- =============================================================== -->
+        <tr class="section-banner">
+          <td colspan="9">PLAN …… EN CONTRA</td>
+          <td class="text-center">
+            <button
+              type="button"
+              class="btn-add-row"
+              (click)="agregarRenglon('PLAN_EN_CONTRA')"
+            >
+              + Fila
+            </button>
+          </td>
+        </tr>
+
+        <tr
+          *ngFor="let row of cedula.secciones_compras.plan_en_contra.renglones; let i = index"
+          class="data-row"
+        >
+          <td class="input-cell">
+            <select
+              [(ngModel)]="row.proveedor_id"
+              (ngModelChange)="onCambioProveedor(row)"
+            >
+              <option [ngValue]="null">-- Opcional --</option>
+              <option *ngFor="let p of proveedoresCatalogo" [ngValue]="p.id">
+                {{ p.nombre }}
+              </option>
+            </select>
+          </td>
+          <td class="input-cell">
+            <input
+              type="text"
+              class="text-left"
+              placeholder="Concepto Plan en Contra"
+              [(ngModel)]="row.descripcion"
+              (ngModelChange)="recalcularEnVivo()"
+            />
+          </td>
+          <td class="col-rate input-cell">
+            <input
+              type="number"
+              step="0.0001"
+              [(ngModel)]="row.precio_unitario"
+              (ngModelChange)="onCambioTarifaOVolumen(row)"
+            />
+          </td>
+          <td class="col-rate input-cell">
+            <input
+              type="number"
+              step="0.0001"
+              [(ngModel)]="row.flete"
+              (ngModelChange)="onCambioTarifaOVolumen(row)"
+            />
+          </td>
+          <td class="col-rate input-cell">
+            <input
+              type="number"
+              step="0.0001"
+              [(ngModel)]="row.margen"
+              (ngModelChange)="onCambioTarifaOVolumen(row)"
+            />
+          </td>
+          <td class="col-rate input-cell">
+            <input
+              type="number"
+              step="0.0001"
+              [(ngModel)]="row.sobre_precio"
+              (ngModelChange)="onCambioTarifaOVolumen(row)"
+            />
+          </td>
+          <td class="col-rate total-cell">
+            {{ row.total_pv | number:'1.4-6' }}
+          </td>
+          <td class="col-num input-cell">
+            <input
+              type="number"
+              step="0.01"
+              [(ngModel)]="row.volumen_kg_lt"
+              (ngModelChange)="onCambioTarifaOVolumen(row)"
+            />
+          </td>
+          <td class="col-num input-cell">
+            <input
+              type="number"
+              step="0.01"
+              [(ngModel)]="row.importe_pesos"
+              (ngModelChange)="onCambioImporteDirecto(row)"
+            />
+          </td>
+          <td class="col-actions">
+            <button
+              type="button"
+              class="btn-remove-row"
+              (click)="eliminarRenglon('PLAN_EN_CONTRA', i)"
+              title="Eliminar fila"
+            >
+              ✕
+            </button>
+          </td>
+        </tr>
+
+        <tr class="group-subtotal-row">
+          <td colspan="7" class="text-right">TOTAL COMPRAS (PLAN …… EN CONTRA)</td>
+          <td class="col-num">
+            {{ cedula.secciones_compras.plan_en_contra.subtotal.volumen_kg_lt | number:'1.2-2' }}
+          </td>
+          <td class="col-num total-cell">
+            {{ cedula.secciones_compras.plan_en_contra.subtotal.importe_pesos | number:'1.2-2' }}
+          </td>
+          <td></td>
+        </tr>
+
+        <!-- =============================================================== -->
+        <!-- SECCIÓN G: NOTAS DE CRÉDITO / COMPRAS                           -->
+        <!-- =============================================================== -->
+        <tr class="section-banner">
+          <td colspan="9">NOTAS DE CRÉDITO / COMPRAS (ORIGEN, {{ etiquetaVolumen }}S, DESC., IMPORTE)</td>
+          <td class="text-center">
+            <button
+              type="button"
+              class="btn-add-row"
+              (click)="agregarRenglon('NOTAS_CREDITO_COMPRAS')"
+            >
+              + Nota Créd.
+            </button>
+          </td>
+        </tr>
+
+        <tr
+          *ngFor="let row of cedula.secciones_compras.notas_credito_compras.renglones; let i = index"
+          class="data-row"
+        >
+          <td class="input-cell">
+            <select
+              [(ngModel)]="row.proveedor_id"
+              (ngModelChange)="onCambioProveedor(row)"
+            >
+              <option [ngValue]="null">-- Origen / Proveedor --</option>
+              <option *ngFor="let p of proveedoresCatalogo" [ngValue]="p.id">
+                {{ p.nombre }}
+              </option>
+            </select>
+          </td>
+          <td colspan="5" class="input-cell">
+            <input
+              type="text"
+              class="text-left"
+              placeholder="ORIGEN / FOLIO NOTA DE CRÉDITO"
+              [(ngModel)]="row.descripcion"
+              (ngModelChange)="recalcularEnVivo()"
+            />
+          </td>
+          <td class="col-rate input-cell" title="DESC. ($ por Lt/Kg)">
+            <input
+              type="number"
+              step="0.0001"
+              placeholder="DESC."
+              [(ngModel)]="row.precio_unitario"
+              (ngModelChange)="onCambioNotaCreditoCompra(row)"
+            />
+          </td>
+          <td class="col-num input-cell" title="Volumen (LTS / KGS)">
+            <input
+              type="number"
+              step="0.01"
+              [(ngModel)]="row.volumen_kg_lt"
+              (ngModelChange)="onCambioNotaCreditoCompra(row)"
+            />
+          </td>
+          <td class="col-num input-cell">
+            <input
+              type="number"
+              step="0.01"
+              [(ngModel)]="row.importe_pesos"
+              (ngModelChange)="onCambioImporteDirecto(row)"
+            />
+          </td>
+          <td class="col-actions">
+            <button
+              type="button"
+              class="btn-remove-row"
+              (click)="eliminarRenglon('NOTAS_CREDITO_COMPRAS', i)"
+              title="Eliminar fila"
+            >
+              ✕
+            </button>
+          </td>
+        </tr>
+
+        <tr class="group-subtotal-row">
+          <td colspan="7" class="text-right">TOTAL NOTAS DE CRÉDITO / COMPRAS (Rubro 15 UBO)</td>
+          <td class="col-num">
+            {{ cedula.secciones_compras.notas_credito_compras.subtotal.volumen_kg_lt | number:'1.2-2' }}
+          </td>
+          <td class="col-num total-cell">
+            {{ cedula.secciones_compras.notas_credito_compras.subtotal.importe_pesos | number:'1.2-2' }}
+          </td>
+          <td></td>
+        </tr>
+      </tbody>
+    </table>
+
+    <!-- ======================================================================= -->
+    <!-- 2. DETERMINACIÓN DEL "COSTO DE VENTA UBO" Y CONCILIACIÓN CONTABLE       -->
+    <!-- ======================================================================= -->
+    <div class="bottom-panels-grid mt-table">
+      <div class="panel-card">
+        <table class="excel-table">
+          <thead>
+            <tr class="month-banner">
+              <th colspan="6">
+                DETERMINACIÓN DEL "COSTO DE VENTA UBO" — {{ nombreMesActual }} {{ cedula.periodo.anio }}
+              </th>
+            </tr>
+            <tr class="columns-header">
+              <th class="col-cuenta">CUENTA</th>
+              <th class="col-concepto">CONCEPTO</th>
+              <th class="col-num">SUB-IMPORTE ($)</th>
+              <th class="col-num col-total-header">IMPORTE ($)</th>
+              <th class="col-num">{{ etiquetaVolumen }}</th>
+              <th class="col-rate">UNI ($)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <!-- 114.0 (+) INVENTARIO INICIAL -->
+            <tr class="data-row">
+              <td class="col-cuenta">114.0</td>
+              <td class="col-concepto font-bold">
+                <span class="signo">( + )</span> INVENTARIO INICIAL (Rubro 12)
+              </td>
+              <td class="col-num muted-cell">—</td>
+              <td class="col-num input-cell">
+                <input
+                  type="number"
+                  step="0.01"
+                  [(ngModel)]="cedula.determinacion_costo.inventario_inicial.pesos"
+                  (ngModelChange)="recalcularEnVivo()"
+                />
+              </td>
+              <td class="col-num input-cell">
+                <input
+                  type="number"
+                  step="0.0001"
+                  [(ngModel)]="cedula.determinacion_costo.inventario_inicial.vol"
+                  (ngModelChange)="recalcularEnVivo()"
+                />
+              </td>
+              <td class="col-rate readonly-val">
+                {{ cedula.determinacion_costo.inventario_inicial.uni | number:'1.4-4' }}
+              </td>
+            </tr>
+
+            <!-- (+) COMPRAS -->
+            <tr class="data-row">
+              <td class="col-cuenta"></td>
+              <td class="col-concepto font-bold">
+                <span class="signo">( + )</span> COMPRAS (Rubro 13)
+              </td>
+              <td class="col-num readonly-val">
+                {{ cedula.determinacion_costo.compras.compras_brutas_pesos | number:'1.2-2' }}
+              </td>
+              <td class="col-num total-cell">
+                {{ cedula.determinacion_costo.compras.pesos | number:'1.2-2' }}
+              </td>
+              <td class="col-num readonly-val">
+                {{ cedula.determinacion_costo.compras.vol | number:'1.2-2' }}
+              </td>
+              <td class="col-rate readonly-val">
+                {{ cedula.determinacion_costo.compras.uni | number:'1.4-4' }}
+              </td>
+            </tr>
+
+            <!-- (-) NOTA DE CRÉDITO -->
+            <tr class="reconcile-row">
+              <td class="col-cuenta"></td>
+              <td class="col-concepto">
+                <span class="signo">( - )</span> NOTA DE CREDITO (Bonificación)
+              </td>
+              <td class="col-num readonly-val">
+                {{ cedula.determinacion_costo.notas_credito_pesos | number:'1.2-2' }}
+              </td>
+              <td colspan="3" class="muted-cell"></td>
+            </tr>
+
+            <!-- 706.0 (-) DESCTOS S/COMPRA -->
+            <tr class="reconcile-row">
+              <td class="col-cuenta">706.0</td>
+              <td class="col-concepto">
+                <span class="signo">( - )</span> DESCTOS S/COMPRA
+              </td>
+              <td class="col-num input-cell">
+                <input
+                  type="number"
+                  step="0.01"
+                  [(ngModel)]="cedula.determinacion_costo.descuentos_compra_pesos"
+                  (ngModelChange)="recalcularEnVivo()"
+                />
+              </td>
+              <td colspan="3" class="muted-cell"></td>
+            </tr>
+
+            <!-- 0806-0003-0001-0001 (-) AUTO - CONSUMO -->
+            <tr class="data-row">
+              <td class="col-cuenta">0806-0003-0001-0001</td>
+              <td class="col-concepto">
+                <span class="signo">( - )</span> AUTO - CONSUMO (Rubro 16)
+              </td>
+              <td class="col-num muted-cell">—</td>
+              <td class="col-num input-cell">
+                <input
+                  type="number"
+                  step="0.01"
+                  [(ngModel)]="cedula.determinacion_costo.autoconsumo.pesos"
+                  (ngModelChange)="recalcularEnVivo()"
+                />
+              </td>
+              <td class="col-num input-cell">
+                <input
+                  type="number"
+                  step="0.01"
+                  [(ngModel)]="cedula.determinacion_costo.autoconsumo.vol"
+                  (ngModelChange)="recalcularEnVivo()"
+                />
+              </td>
+              <td class="col-rate readonly-val">
+                {{ cedula.determinacion_costo.autoconsumo.uni | number:'1.4-4' }}
+              </td>
+            </tr>
+
+            <!-- DISPONIBLE -->
+            <tr class="group-subtotal-row">
+              <td class="col-cuenta"></td>
+              <td class="col-concepto">DISPONIBLE</td>
+              <td class="col-num muted-cell">—</td>
+              <td class="col-num total-cell">
+                {{ cedula.determinacion_costo.disponible.pesos | number:'1.2-2' }}
+              </td>
+              <td class="col-num">
+                {{ cedula.determinacion_costo.disponible.vol | number:'1.2-2' }}
+              </td>
+              <td class="col-rate">
+                {{ cedula.determinacion_costo.disponible.uni | number:'1.4-4' }}
+              </td>
+            </tr>
+
+            <!-- 114.0 (-) INVENTARIO FINAL -->
+            <tr class="data-row">
+              <td class="col-cuenta">114.0</td>
+              <td class="col-concepto font-bold">
+                <span class="signo">( - )</span> INVENTARIO FINAL (Rubro 17)
+              </td>
+              <td class="col-num muted-cell">—</td>
+              <td class="col-num input-cell">
+                <input
+                  type="number"
+                  step="0.01"
+                  [(ngModel)]="cedula.determinacion_costo.inventario_final.pesos"
+                  (ngModelChange)="recalcularEnVivo()"
+                />
+              </td>
+              <td class="col-num input-cell">
+                <input
+                  type="number"
+                  step="0.0001"
+                  [(ngModel)]="cedula.determinacion_costo.inventario_final.vol"
+                  (ngModelChange)="recalcularEnVivo()"
+                />
+              </td>
+              <td class="col-rate readonly-val">
+                {{ cedula.determinacion_costo.inventario_final.uni | number:'1.4-4' }}
+              </td>
+            </tr>
+
+            <!-- COSTO DE VENTA (RUBRO 103 UBO) -->
+            <tr class="grand-total-row">
+              <td class="col-cuenta"></td>
+              <td class="col-concepto">COSTO DE VENTA (Rubro 103 UBO)</td>
+              <td class="col-num">—</td>
+              <td class="col-num">
+                {{ cedula.determinacion_costo.costo_de_venta.pesos | number:'1.2-2' }}
+              </td>
+              <td class="col-num">
+                {{ cedula.determinacion_costo.costo_de_venta.vol | number:'1.2-2' }}
+              </td>
+              <td class="col-rate">
+                {{ cedula.determinacion_costo.costo_de_venta.uni | number:'1.4-4' }}
+              </td>
+            </tr>
+
+            <!-- CONCILIACIÓN CONTRA CONTABILIDAD (802.0 Y 706.0) -->
+            <tr class="reconcile-row">
+              <td class="col-cuenta"></td>
+              <td class="col-concepto">COMPRAS (PLAN … EN CONTRA)</td>
+              <td class="col-num muted-cell">—</td>
+              <td class="col-num readonly-val">
+                {{ cedula.determinacion_costo.validacion_contabilidad.compras_plan_en_contra_pesos | number:'1.2-2' }}
+              </td>
+              <td colspan="2"></td>
+            </tr>
+
+            <tr class="reconcile-row">
+              <td class="col-cuenta">802.0</td>
+              <td class="col-concepto">COSTO DE VENTA S/ CONTABILIDAD</td>
+              <td class="col-num muted-cell">—</td>
+              <td class="col-num input-cell">
+                <input
+                  type="number"
+                  step="0.01"
+                  [(ngModel)]="cedula.determinacion_costo.validacion_contabilidad.costo_segun_contabilidad_802"
+                  (ngModelChange)="recalcularEnVivo()"
+                />
+              </td>
+              <td colspan="2"></td>
+            </tr>
+
+            <tr class="reconcile-row">
+              <td class="col-cuenta">706.0</td>
+              <td class="col-concepto">DESCTOS S/COMPRA</td>
+              <td class="col-num muted-cell">—</td>
+              <td class="col-num readonly-val">
+                {{ cedula.determinacion_costo.validacion_contabilidad.descuentos_compra_706_pesos | number:'1.2-2' }}
+              </td>
+              <td colspan="2"></td>
+            </tr>
+
+            <tr class="reconcile-diff-row">
+              <td class="col-cuenta"></td>
+              <td class="col-concepto font-bold">Diferencia vs Contabilidad</td>
+              <td class="col-num muted-cell">—</td>
+              <td
+                class="col-num font-bold"
+                [class.negative]="cedula.determinacion_costo.validacion_contabilidad.diferencia_vs_contabilidad < 0"
+              >
+                {{ cedula.determinacion_costo.validacion_contabilidad.diferencia_vs_contabilidad | number:'1.2-2' }}
+              </td>
+              <td class="status-cell">
+                <span
+                  class="status-pill"
+                  [ngClass]="cedula.determinacion_costo.validacion_contabilidad.estatus === 'OK' ? 'ok' : 'error'"
+                >
+                  {{ cedula.determinacion_costo.validacion_contabilidad.estatus }}
+                </span>
+              </td>
+              <td></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- ===================================================================== -->
+      <!-- 3. EFICIENCIA OPERATIVA Y DESGLOSE POR PROVEEDOR (RUBROS 45 AL 50)    -->
+      <!-- ===================================================================== -->
+      <div class="panel-card">
+        <table class="excel-table">
+          <thead>
+            <tr class="month-banner">
+              <th colspan="3">EFICIENCIA OPERATIVA ({{ etiquetaVolumen }}S)</th>
+            </tr>
+            <tr class="columns-header">
+              <th class="col-concepto">CONCEPTO</th>
+              <th class="col-num">VOLUMEN ({{ etiquetaVolumen }}S)</th>
+              <th class="col-rate">% / VALIDACIÓN</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr class="reconcile-row">
+              <td class="col-concepto">Total Venta en {{ etiquetaVolumen }}s (C-Ingresos)</td>
+              <td class="col-num readonly-val">
+                {{ cedula.eficiencia_operativa.total_ventas_vol | number:'1.2-2' }}
+              </td>
+              <td class="col-rate muted-cell">—</td>
+            </tr>
+
+            <tr class="data-row">
+              <td class="col-concepto font-bold">Eficiencia Operativa</td>
+              <td
+                class="col-num total-cell"
+                [class.negative]="cedula.eficiencia_operativa.eficiencia_vol < 0"
+              >
+                {{ cedula.eficiencia_operativa.eficiencia_vol | number:'1.2-2' }}
+              </td>
+              <td
+                class="col-rate font-bold"
+                [class.negative]="cedula.eficiencia_operativa.eficiencia_porcentaje < 0"
+              >
+                {{ (cedula.eficiencia_operativa.eficiencia_porcentaje * 100) | number:'1.2-2' }}%
+              </td>
+            </tr>
+
+            <tr class="data-row">
+              <td class="col-concepto">Según Informe Diaria</td>
+              <td class="col-num input-cell">
+                <input
+                  type="number"
+                  step="0.01"
+                  [class.negative]="cedula.eficiencia_operativa.segun_informe_diario < 0"
+                  [(ngModel)]="cedula.eficiencia_operativa.segun_informe_diario"
+                  (ngModelChange)="recalcularEnVivo()"
+                />
+              </td>
+              <td class="col-rate muted-cell">—</td>
+            </tr>
+
+            <tr class="reconcile-row">
+              <td class="col-concepto">Diferencia ( = Rto E.F.E. )</td>
+              <td class="col-num readonly-val">
+                {{ cedula.eficiencia_operativa.diferencia_rto_efe | number:'1.2-2' }}
+              </td>
+              <td class="col-rate muted-cell">—</td>
+            </tr>
+
+            <tr class="reconcile-diff-row">
+              <td class="col-concepto font-bold">Diferencia</td>
+              <td
+                class="col-num font-bold"
+                [class.negative]="cedula.eficiencia_operativa.diferencia_final < 0"
+              >
+                {{ cedula.eficiencia_operativa.diferencia_final | number:'1.2-2' }}
+              </td>
+              <td class="status-cell">
+                <span
+                  class="status-pill"
+                  [ngClass]="cedula.eficiencia_operativa.estatus === 'OK' ? 'ok' : 'error'"
+                >
+                  {{ cedula.eficiencia_operativa.estatus }}
+                </span>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+
+        <!-- RESUMEN POR PROVEEDOR (RUBROS 45 AL 50 EN BASE DE DATOS MENSUAL UBO) -->
+        <table class="excel-table mt-subtable">
+          <thead>
+            <tr class="month-banner">
+              <th colspan="4">DESGLOSE POR PROVEEDOR (RUBROS 45 AL 50 UBO)</th>
+            </tr>
+            <tr class="columns-header">
+              <th class="col-concepto">PROVEEDOR</th>
+              <th class="col-num">{{ etiquetaVolumen }}S</th>
+              <th class="col-num">IMPORTE ($)</th>
+              <th class="col-rate">UNI ($)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let prov of cedula.resumen_por_proveedor" class="data-row">
+              <td class="col-concepto">
+                <span class="badge-rubro">#{{ prov.rubro_ubo_id }}</span>
+                {{ prov.nombre }}
+              </td>
+              <td class="col-num readonly-val">
+                {{ prov.volumen_kg_lt | number:'1.2-2' }}
+              </td>
+              <td class="col-num readonly-val">
+                {{ prov.importe_pesos | number:'1.2-2' }}
+              </td>
+              <td class="col-rate readonly-val">
+                {{ prov.unitario | number:'1.4-4' }}
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>

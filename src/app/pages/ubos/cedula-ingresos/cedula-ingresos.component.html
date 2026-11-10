@@ -1,573 +1,570 @@
-<div class="container-fluid">
-  <div class="row">
-    <div class="col-xl-12">
-      <div class="card rounded shadow-lg">
-        <div class="card-body border-bottom">
-          <div class="d-flex align-items-center">
-            <h5 class="mb-0 card-title flex-grow-1">CÉDULA VENTAS y OTROS INGRESOS (c-ingresos)</h5>
-
-            <!-- botones de acciones  -->
-            <div class="flex-shrink-0 d-flex gap-1">
-              <label class="control-item">
-                <span>Planta:</span>
-                <select [(ngModel)]="unidadSeleccionadaId" (change)="consultarCedula()" class="form-control">
-                  <option *ngFor="let u of unidadesOperativas" [ngValue]="u.id">
-                    {{ u.nombre }}
-                  </option>
-                  <option *ngIf="unidadesOperativas.length === 0" [ngValue]="1">
-                    GARZA GAS (ID 1)
-                  </option>
-                </select>
-              </label>
-
-              <label class="control-item">
-                <span>Año:</span>
-                <input
-                  class="form-control"
-                  type="number"
-                  [(ngModel)]="anioSeleccionado"
-                  min="2020"
-                  max="2050"
-                  (change)="consultarCedula()"
-                />
-              </label>
-
-              <label class="control-item">
-                <span>Mes:</span>
-                <select [(ngModel)]="mesSeleccionado" (change)="consultarCedula()" class="form-control">
-                  <option *ngFor="let m of meses" [ngValue]="m.valor">
-                    {{ m.nombre }}
-                  </option>
-                </select>
-              </label>
-
-              <button
-                type="button"
-                class="btn btn-secondary btn-sm"
-                (click)="consultarCedula()"
-                [disabled]="cargando || guardando"
-              >
-                {{ cargando ? 'Cargando...' : 'Consultar' }}
-              </button>
-
-              <button
-                type="button"
-                class="btn btn-primary btn-sm"
-                (click)="guardarCambios()"
-                [disabled]="!cedula || guardando || cargando"
-              >
-                {{ guardando ? 'Guardando...' : 'Guardar Cédula' }}
-              </button>
-            </div>
-
-          </div>
-        </div>
-      </div>
-      <div class="card rounded shadow-lg">
-        <!-- ALERTAS DE FEEDBACK -->
-        <div class="alert alert-success" *ngIf="mensajeExito">{{ mensajeExito }}</div>
-        <div class="alert alert-error" *ngIf="mensajeError">{{ mensajeError }}</div>
-
-        <div class="sheet-wrapper" *ngIf="cedula">
-          <!-- ======================================================================= -->
-          <!-- 1. PARÁMETROS DEL MES Y TABLA DE VENTAS (NORMALES, EFE E INTERCIAS)     -->
-          <!-- ======================================================================= -->
-          <table class="table table-sm table-striped">
-            <thead>
-              <tr class="month-banner">
-                <th colspan="2">VENTAS Y PARÁMETROS OPERATIVOS</th>
-                <th colspan="4">{{ nombreMesActual }} {{ cedula.periodo.anio }}</th>
-              </tr>
-            </thead>
-            <tbody>
-              <!-- Días hábiles y Precio Público -->
-              <tr class="param-row">
-                <td class="col-cuenta"></td>
-                <td class="col-concepto font-bold">Días hábiles</td>
-                <td class="col-num input-cell">
-                  <input
-                    type="number"
-                    step="1"
-                    min="0"
-                    max="31"
-                    [(ngModel)]="cedula.parametros_mes.dias_habiles"
-                    (ngModelChange)="recalcularEnVivo()"
-                  />
-                </td>
-                <td colspan="3"></td>
-              </tr>
-              <tr class="param-row">
-                <td class="col-cuenta"></td>
-                <td class="col-concepto font-bold">Precio Público en General (C/IVA)</td>
-                <td class="col-num input-cell">
-                  <input
-                    type="number"
-                    step="0.01"
-                    min="0"
-                    [(ngModel)]="cedula.parametros_mes.precio_publico_c_iva"
-                    (ngModelChange)="recalcularEnVivo()"
-                  />
-                </td>
-                <td colspan="3"></td>
-              </tr>
-              <tr class="param-row">
-                <td class="col-cuenta"></td>
-                <td class="col-concepto font-bold">Precio Público en General (S/IVA)</td>
-                <td class="col-num readonly-val font-bold">
-                  {{ cedula.parametros_mes.precio_publico_s_iva | number:'1.4-6' }}
-                </td>
-                <td class="col-num readonly-val">100.00%</td>
-                <td colspan="2"></td>
-              </tr>
-
-              <!-- Encabezado de columnas de Ventas -->
-              <tr class="sub-columns-header">
-                <th class="col-cuenta">CUENTA</th>
-                <th class="col-concepto">Ventas</th>
-                <th class="col-num">Importe ($)</th>
-                <th class="col-num">{{ etiquetaVolumen }}</th>
-                <th class="col-num">Unitario ($)</th>
-                <th class="col-num">Calidad Vta (%)</th>
-              </tr>
-
-              <!-- A. CANALES DE VENTA NORMALES (Rubros 2..5) -->
-              <tr
-                *ngFor="let canal of cedula.ventas_normales.canales; trackBy: trackByRubroCanal"
-                class="data-row"
-              >
-                <td class="col-cuenta"></td>
-                <td class="col-concepto">{{ canal.concepto }}</td>
-                <td class="col-num input-cell">
-                  <input
-                    type="number"
-                    step="0.01"
-                    [(ngModel)]="canal.importe_pesos"
-                    (ngModelChange)="recalcularEnVivo()"
-                  />
-                </td>
-                <td class="col-num input-cell">
-                  <input
-                    type="number"
-                    step="0.01"
-                    [(ngModel)]="canal.volumen_kg_lt"
-                    (ngModelChange)="recalcularEnVivo()"
-                  />
-                </td>
-                <td class="col-num readonly-val">{{ canal.unitario | number:'1.4-4' }}</td>
-                <td class="col-num readonly-val">
-                  {{ (canal.calidad_vta * 100) | number:'1.2-2' }}%
-                </td>
-              </tr>
-
-              <!-- Subtotal Ventas Normales -->
-              <tr class="group-subtotal-row">
-                <td class="col-cuenta"></td>
-                <td class="col-concepto text-right"><span class="signo">( + )</span> Subtotal Ventas</td>
-                <td class="col-num total-cell">
-                  {{ cedula.ventas_normales.subtotal.importe_pesos | number:'1.2-2' }}
-                </td>
-                <td class="col-num total-cell">
-                  {{ cedula.ventas_normales.subtotal.volumen_kg_lt | number:'1.2-2' }}
-                </td>
-                <td class="col-num">{{ cedula.ventas_normales.subtotal.unitario | number:'1.4-4' }}</td>
-                <td class="col-num">
-                  {{ (cedula.ventas_normales.subtotal.calidad_vta * 100) | number:'1.2-2' }}%
-                </td>
-              </tr>
-
-              <!-- B. CUADRE VENTAS NORMALES VS CONTABILIDAD (804, 0702-0001, 0702-0002) -->
-              <tr class="reconcile-row">
-                <td class="col-cuenta"></td>
-                <td class="col-concepto">
-                  INGRESO PARA PAGO DE COMS RT <span class="signo">( + )</span>
-                </td>
-                <td class="col-num input-cell">
-                  <input
-                    type="number"
-                    step="0.01"
-                    [(ngModel)]="cedula.ventas_normales.cuadre_contable.ingreso_pago_coms_rt"
-                    (ngModelChange)="recalcularEnVivo()"
-                  />
-                </td>
-                <td colspan="3"></td>
-              </tr>
-              <tr class="reconcile-row">
-                <td class="col-cuenta">804.0</td>
-                <td class="col-concepto">
-                  DESCTOS Y BONIF S/VENTAS <span class="signo">( + )</span>
-                </td>
-                <td class="col-num readonly-val">
-                  {{ cedula.ventas_normales.cuadre_contable.desctos_bonif_804 | number:'1.2-2' }}
-                </td>
-                <td colspan="3"></td>
-              </tr>
-              <tr class="reconcile-row">
-                <td class="col-cuenta">0702-0001</td>
-                <td class="col-concepto">
-                  INGRESOS VENTA DE GAS LP (Contado) <span class="signo">( - )</span>
-                </td>
-                <td class="col-num readonly-val">
-                  {{ cedula.ventas_normales.cuadre_contable.ingresos_venta_contado_0702_1 | number:'1.2-2' }}
-                </td>
-                <td colspan="3"></td>
-              </tr>
-              <tr class="reconcile-row">
-                <td class="col-cuenta">0702-0002</td>
-                <td class="col-concepto">
-                  INGRESOS VENTA DE GAS LP (Crédito) <span class="signo">( - )</span>
-                </td>
-                <td class="col-num readonly-val">
-                  {{ cedula.ventas_normales.cuadre_contable.ingresos_venta_credito_0702_2 | number:'1.2-2' }}
-                </td>
-                <td colspan="3"></td>
-              </tr>
-              <tr class="reconcile-diff-row">
-                <td class="col-cuenta"></td>
-                <td class="col-concepto">
-                  Diferencia vs Contabilidad <span class="signo">( = )</span>
-                </td>
-                <td
-                  class="col-num font-bold"
-                  [class.negative]="cedula.ventas_normales.cuadre_contable.diferencia_vs_contabilidad < 0"
-                >
-                  {{ cedula.ventas_normales.cuadre_contable.diferencia_vs_contabilidad | number:'1.2-2' }}
-                </td>
-                <td colspan="3"></td>
-              </tr>
-
-              <!-- C. VENTAS E.F.E. (Rubro 8) -->
-              <tr class="section-banner">
-                <td colspan="6">VENTAS E.F.E. (EFECTIVO / RENDIMIENTO)</td>
-              </tr>
-
-              <tr
-                *ngFor="let canalEfe of cedula.ventas_efe.canales; trackBy: trackByRubroCanal"
-                class="data-row"
-              >
-                <td class="col-cuenta">EFE</td>
-                <td class="col-concepto">{{ canalEfe.concepto }}</td>
-                <td class="col-num input-cell">
-                  <input
-                    type="number"
-                    step="0.01"
-                    [(ngModel)]="canalEfe.importe_pesos"
-                    (ngModelChange)="recalcularEnVivo()"
-                  />
-                </td>
-                <td class="col-num input-cell">
-                  <input
-                    type="number"
-                    step="0.01"
-                    [(ngModel)]="canalEfe.volumen_kg_lt"
-                    (ngModelChange)="recalcularEnVivo()"
-                  />
-                </td>
-                <td class="col-num readonly-val">{{ canalEfe.unitario | number:'1.4-4' }}</td>
-                <td class="col-num readonly-val">
-                  {{ (canalEfe.calidad_vta * 100) | number:'1.2-2' }}%
-                </td>
-              </tr>
-
-              <!-- Subtotal Ventas EFE -->
-              <tr class="group-subtotal-row">
-                <td class="col-cuenta"></td>
-                <td class="col-concepto">Subtotal E.F.E. (Rubro 8 UBO)</td>
-                <td class="col-num total-cell">
-                  {{ cedula.ventas_efe.subtotal.importe_pesos | number:'1.2-2' }}
-                </td>
-                <td class="col-num total-cell">
-                  {{ cedula.ventas_efe.subtotal.volumen_kg_lt | number:'1.2-2' }}
-                </td>
-                <td class="col-num">{{ cedula.ventas_efe.subtotal.unitario | number:'1.4-4' }}</td>
-                <td class="col-num">
-                  {{ (cedula.ventas_efe.subtotal.calidad_vta * 100) | number:'1.2-2' }}%
-                </td>
-              </tr>
-
-              <!-- Validación contra Reporte EFE -->
-              <tr class="reconcile-row">
-                <td class="col-cuenta"></td>
-                <td class="col-concepto">
-                  TOTAL (EFE) SEGÚN REPORTE
-                  <button
-                    type="button"
-                    class="btn-link-inline"
-                    (click)="sincronizarReporteEfeConSubtotal()"
-                    title="Igualar con el Subtotal EFE calculado"
-                  >
-                    [Igualar]
-                  </button>
-                </td>
-                <td class="col-num input-cell">
-                  <input
-                    type="number"
-                    step="0.01"
-                    [(ngModel)]="cedula.ventas_efe.validacion_reporte.total_efe_segun_reporte"
-                    (ngModelChange)="recalcularEnVivo()"
-                  />
-                </td>
-                <td colspan="3"></td>
-              </tr>
-              <tr class="reconcile-diff-row">
-                <td class="col-cuenta"></td>
-                <td class="col-concepto">Diferencia vs Reporte</td>
-                <td class="col-num font-bold">
-                  {{ cedula.ventas_efe.validacion_reporte.diferencia_vs_reporte | number:'1.2-2' }}
-                </td>
-                <td class="status-cell">
-                  <span
-                    class="status-pill"
-                    [ngClass]="cedula.ventas_efe.validacion_reporte.estatus === 'OK' ? 'ok' : 'error'"
-                  >
-                    {{ cedula.ventas_efe.validacion_reporte.estatus }}
-                  </span>
-                </td>
-                <td colspan="2"></td>
-              </tr>
-
-              <!-- D. VENTAS INTERCOMPAÑÍAS (Rubro 9) -->
-              <tr class="section-banner">
-                <td colspan="6">VENTAS INTERCOMPAÑÍAS Y VALIDACIÓN DE VOLUMEN DIARIO</td>
-              </tr>
-
-              <tr class="data-row">
-                <td class="col-cuenta"></td>
-                <td class="col-concepto">{{ cedula.ventas_intercompanias.intercias.concepto }}</td>
-                <td class="col-num input-cell">
-                  <input
-                    type="number"
-                    step="0.01"
-                    [(ngModel)]="cedula.ventas_intercompanias.intercias.importe_pesos"
-                    (ngModelChange)="recalcularEnVivo()"
-                  />
-                </td>
-                <td class="col-num input-cell">
-                  <input
-                    type="number"
-                    step="0.01"
-                    [(ngModel)]="cedula.ventas_intercompanias.intercias.volumen_kg_lt"
-                    (ngModelChange)="recalcularEnVivo()"
-                  />
-                </td>
-                <td class="col-num readonly-val">
-                  {{ cedula.ventas_intercompanias.intercias.unitario | number:'1.4-4' }}
-                </td>
-                <td class="col-num readonly-val">
-                  {{ (cedula.ventas_intercompanias.intercias.calidad_vta * 100) | number:'1.2-2' }}%
-                </td>
-              </tr>
-
-              <tr class="reconcile-row">
-                <td class="col-cuenta"></td>
-                <td class="col-concepto">VENTAS INTERCOMPAÑIAS (PLAN … A FAVOR)</td>
-                <td class="col-num input-cell">
-                  <input
-                    type="number"
-                    step="0.01"
-                    [(ngModel)]="cedula.ventas_intercompanias.ventas_intercias_plan_favor"
-                    (ngModelChange)="recalcularEnVivo()"
-                  />
-                </td>
-                <td colspan="3"></td>
-              </tr>
-              <tr class="reconcile-row">
-                <td class="col-cuenta">0702-8000</td>
-                <td class="col-concepto">VENTAS INTERCOMPAÑIAS (Balanza)</td>
-                <td class="col-num readonly-val">
-                  {{ cedula.ventas_intercompanias.cuenta_0702_8000_contable | number:'1.2-2' }}
-                </td>
-                <td colspan="3"></td>
-              </tr>
-              <tr class="reconcile-diff-row">
-                <td class="col-cuenta"></td>
-                <td class="col-concepto">Diferencia vs Contabilidad (Intercias)</td>
-                <td class="col-num font-bold">
-                  {{ cedula.ventas_intercompanias.diferencia_vs_contabilidad | number:'1.2-2' }}
-                </td>
-                <td colspan="3"></td>
-              </tr>
-
-              <!-- E. CUADRE DE VOLUMEN TOTAL VS INFORME DIARIO -->
-              <tr class="group-subtotal-row">
-                <td class="col-cuenta"></td>
-                <td class="col-concepto">TOTAL VENTA EN {{ etiquetaVolumen | uppercase }}</td>
-                <td class="col-num muted-cell">—</td>
-                <td class="col-num total-cell">
-                  {{ cedula.cuadre_volumen_operativo.total_venta_vol | number:'1.2-2' }}
-                </td>
-                <td colspan="2"></td>
-              </tr>
-              <tr class="reconcile-row">
-                <td class="col-cuenta"></td>
-                <td class="col-concepto">
-                  TOTAL VENTA EN {{ etiquetaVolumen | uppercase }} SEGÚN INFORME DIARIO
-                </td>
-                <td class="col-num muted-cell">—</td>
-                <td class="col-num input-cell">
-                  <input
-                    type="number"
-                    step="0.01"
-                    [(ngModel)]="cedula.cuadre_volumen_operativo.venta_segun_informe_diario_vol"
-                    (ngModelChange)="recalcularEnVivo()"
-                  />
-                </td>
-                <td colspan="2"></td>
-              </tr>
-              <tr class="reconcile-diff-row">
-                <td class="col-cuenta"></td>
-                <td class="col-concepto">Diferencia ( = Rto ) vs Volumen EFE</td>
-                <td class="col-num muted-cell">—</td>
-                <td class="col-num font-bold">
-                  {{ cedula.cuadre_volumen_operativo.diferencia_rto_vol | number:'1.2-2' }}
-                </td>
-                <td class="status-cell">
-                  <span
-                    class="status-pill"
-                    [ngClass]="cedula.cuadre_volumen_operativo.estatus === 'OK' ? 'ok' : 'error'"
-                  >
-                    {{ cedula.cuadre_volumen_operativo.estatus }}
-                  </span>
-                </td>
-                <td class="col-num readonly-val" title="Diferencia contra Volumen EFE">
-                  Dif: {{ cedula.cuadre_volumen_operativo.diferencia_vs_efe_vol | number:'1.2-2' }}
-                </td>
-              </tr>
-            </tbody>
-          </table>
-
-          <!-- ======================================================================= -->
-          <!-- 2. SECCIÓN: OTROS INGRESOS Y PRODUCTOS FINANCIEROS (CTAS 0704)          -->
-          <!-- ======================================================================= -->
-          <table class="table table-sm table-striped">
-            <thead>
-              <tr class="month-banner">
-                <th colspan="2">OTROS INGRESOS (CUENTAS 0704)</th>
-                <th colspan="4">{{ nombreMesActual }} {{ cedula.periodo.anio }}</th>
-              </tr>
-              <tr class="columns-header">
-                <th class="col-cuenta">CUENTA</th>
-                <th class="col-concepto">CONCEPTO</th>
-                <th class="col-num">CONTABLE</th>
-                <th class="col-num">AJUSTE OTROS INGRESOS</th>
-                <th class="col-num">PLAN… A FAVOR</th>
-                <th class="col-num col-total-header">TOTAL</th>
-              </tr>
-            </thead>
-            <tbody>
-              <!-- Conceptos 511..516 -> Rubro 11 (Varios) -->
-              <tr
-                *ngFor="let item of cedula.otros_ingresos.conceptos_varios; trackBy: trackByConceptoOtro"
-                class="data-row"
-              >
-                <td class="col-cuenta">{{ item.codigo_cuenta }}</td>
-                <td class="col-concepto">{{ item.concepto_nombre }}</td>
-                <td class="col-num readonly-val">{{ item.contable | number:'1.2-2' }}</td>
-                <td class="col-num input-cell">
-                  <input
-                    type="number"
-                    step="0.01"
-                    [(ngModel)]="item.ajuste_otros_ingresos"
-                    (ngModelChange)="recalcularEnVivo()"
-                  />
-                </td>
-                <td class="col-num input-cell">
-                  <input
-                    type="number"
-                    step="0.01"
-                    [(ngModel)]="item.plan_a_favor"
-                    (ngModelChange)="recalcularEnVivo()"
-                  />
-                </td>
-                <td class="col-num total-cell">{{ item.total | number:'1.2-2' }}</td>
-              </tr>
-
-              <!-- Subtotal Varios (Rubro 11 UBO) -->
-              <tr class="group-subtotal-row">
-                <td class="col-cuenta"></td>
-                <td class="col-concepto">SUBTOTAL VARIOS (Rubro 11 UBO)</td>
-                <td class="col-num">
-                  {{ cedula.otros_ingresos.subtotal_varios.contable | number:'1.2-2' }}
-                </td>
-                <td class="col-num">
-                  {{ cedula.otros_ingresos.subtotal_varios.ajuste_otros_ingresos | number:'1.2-2' }}
-                </td>
-                <td class="col-num">
-                  {{ cedula.otros_ingresos.subtotal_varios.plan_a_favor | number:'1.2-2' }}
-                </td>
-                <td class="col-num total-cell">
-                  {{ cedula.otros_ingresos.subtotal_varios.total | number:'1.2-2' }}
-                </td>
-              </tr>
-
-              <!-- Concepto 517: 0704-0002 PRODUCTOS FINANCIEROS (Rubro 10 UBO) -->
-              <tr class="data-row">
-                <td class="col-cuenta">
-                  {{ cedula.otros_ingresos.productos_financieros.codigo_cuenta }}
-                </td>
-                <td class="col-concepto font-bold">
-                  {{ cedula.otros_ingresos.productos_financieros.concepto_nombre }} (Rubro 10 UBO)
-                </td>
-                <td class="col-num readonly-val">
-                  {{ cedula.otros_ingresos.productos_financieros.contable | number:'1.2-2' }}
-                </td>
-                <td class="col-num input-cell">
-                  <input
-                    type="number"
-                    step="0.01"
-                    [(ngModel)]="cedula.otros_ingresos.productos_financieros.ajuste_otros_ingresos"
-                    (ngModelChange)="recalcularEnVivo()"
-                  />
-                </td>
-                <td class="col-num input-cell">
-                  <input
-                    type="number"
-                    step="0.01"
-                    [(ngModel)]="cedula.otros_ingresos.productos_financieros.plan_a_favor"
-                    (ngModelChange)="recalcularEnVivo()"
-                  />
-                </td>
-                <td class="col-num total-cell">
-                  {{ cedula.otros_ingresos.productos_financieros.total | number:'1.2-2' }}
-                </td>
-              </tr>
-
-              <!-- Cuadre Contable contra Cuenta Mayor 704 -->
-              <tr class="reconcile-row">
-                <td class="col-cuenta"></td>
-                <td class="col-concepto">SUMA CONTABLE CÉDULA OTROS INGRESOS</td>
-                <td class="col-num readonly-val font-bold">
-                  {{ cedula.otros_ingresos.cuadre_contable_704.suma_contable_cedula | number:'1.2-2' }}
-                </td>
-                <td colspan="3"></td>
-              </tr>
-              <tr class="reconcile-row">
-                <td class="col-cuenta">704.0</td>
-                <td class="col-concepto">OTROS INGRESOS (Balanza)</td>
-                <td class="col-num readonly-val">
-                  {{ cedula.otros_ingresos.cuadre_contable_704.cuenta_704_balanza | number:'1.2-2' }}
-                </td>
-                <td colspan="3"></td>
-              </tr>
-              <tr class="reconcile-diff-row">
-                <td class="col-cuenta"></td>
-                <td class="col-concepto">Diferencia vs Contabilidad (704)</td>
-                <td class="col-num font-bold">
-                  {{ cedula.otros_ingresos.cuadre_contable_704.diferencia_vs_contabilidad | number:'1.2-2' }}
-                </td>
-                <td class="status-cell">
-                  <span
-                    class="status-pill"
-                    [ngClass]="cedula.otros_ingresos.cuadre_contable_704.estatus === 'OK' ? 'ok' : 'error'"
-                  >
-                    {{ cedula.otros_ingresos.cuadre_contable_704.estatus }}
-                  </span>
-                </td>
-                <td colspan="2"></td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
+<div class="c-ingresos-container">
+  <!-- BARRA SUPERIOR DE FILTROS Y ACCIONES -->
+  <header class="toolbar-header">
+    <div class="toolbar-title">
+      <h2>CÉDULA PARA LA DETERMINACIÓN DEL RUBRO: VENTAS y OTROS INGRESOS (c-ingresos)</h2>
+      <span class="subtitle" *ngIf="cedula">
+        {{ cedula.unidad_operativa?.nombre }} — {{ nombreMesActual }} {{ cedula.periodo.anio }}
+        <span class="badge-periodo" [ngClass]="cedula.periodo.estatus.toLowerCase()">
+          {{ cedula.periodo.estatus }}
+        </span>
+      </span>
     </div>
+
+    <div class="toolbar-controls">
+      <label class="control-item">
+        <span>Planta:</span>
+        <select [(ngModel)]="unidadSeleccionadaId" (change)="consultarCedula()">
+          <option *ngFor="let u of unidadesOperativas" [ngValue]="u.id">
+            {{ u.nombre }}
+          </option>
+          <option *ngIf="unidadesOperativas.length === 0" [ngValue]="1">
+            GARZA GAS (ID 1)
+          </option>
+        </select>
+      </label>
+
+      <label class="control-item">
+        <span>Año:</span>
+        <input
+          type="number"
+          [(ngModel)]="anioSeleccionado"
+          min="2020"
+          max="2050"
+          (change)="consultarCedula()"
+        />
+      </label>
+
+      <label class="control-item">
+        <span>Mes:</span>
+        <select [(ngModel)]="mesSeleccionado" (change)="consultarCedula()">
+          <option *ngFor="let m of meses" [ngValue]="m.valor">
+            {{ m.nombre }}
+          </option>
+        </select>
+      </label>
+
+      <button
+        type="button"
+        class="btn btn-secondary"
+        (click)="consultarCedula()"
+        [disabled]="cargando || guardando"
+      >
+        {{ cargando ? 'Cargando...' : 'Consultar' }}
+      </button>
+
+      <button
+        type="button"
+        class="btn btn-primary"
+        (click)="guardarCambios()"
+        [disabled]="!cedula || guardando || cargando"
+      >
+        {{ guardando ? 'Guardando...' : 'Guardar Cédula' }}
+      </button>
+    </div>
+  </header>
+
+  <!-- ALERTAS DE FEEDBACK -->
+  <div class="alert alert-success" *ngIf="mensajeExito">{{ mensajeExito }}</div>
+  <div class="alert alert-error" *ngIf="mensajeError">{{ mensajeError }}</div>
+
+  <div class="sheet-wrapper" *ngIf="cedula">
+    <!-- ======================================================================= -->
+    <!-- 1. PARÁMETROS DEL MES Y TABLA DE VENTAS (NORMALES, EFE E INTERCIAS)     -->
+    <!-- ======================================================================= -->
+    <table class="excel-table">
+      <thead>
+        <tr class="month-banner">
+          <th colspan="2">VENTAS Y PARÁMETROS OPERATIVOS</th>
+          <th colspan="4">{{ nombreMesActual }} {{ cedula.periodo.anio }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        <!-- Días hábiles y Precio Público -->
+        <tr class="param-row">
+          <td class="col-cuenta"></td>
+          <td class="col-concepto font-bold">Días hábiles</td>
+          <td class="col-num input-cell">
+            <input
+              type="number"
+              step="1"
+              min="0"
+              max="31"
+              [(ngModel)]="cedula.parametros_mes.dias_habiles"
+              (ngModelChange)="recalcularEnVivo()"
+            />
+          </td>
+          <td colspan="3"></td>
+        </tr>
+        <tr class="param-row">
+          <td class="col-cuenta"></td>
+          <td class="col-concepto font-bold">Precio Público en General (C/IVA)</td>
+          <td class="col-num input-cell">
+            <input
+              type="number"
+              step="0.01"
+              min="0"
+              [(ngModel)]="cedula.parametros_mes.precio_publico_c_iva"
+              (ngModelChange)="recalcularEnVivo()"
+            />
+          </td>
+          <td colspan="3"></td>
+        </tr>
+        <tr class="param-row">
+          <td class="col-cuenta"></td>
+          <td class="col-concepto font-bold">Precio Público en General (S/IVA)</td>
+          <td class="col-num readonly-val font-bold">
+            {{ cedula.parametros_mes.precio_publico_s_iva | number:'1.4-6' }}
+          </td>
+          <td class="col-num readonly-val">100.00%</td>
+          <td colspan="2"></td>
+        </tr>
+
+        <!-- Encabezado de columnas de Ventas -->
+        <tr class="sub-columns-header">
+          <th class="col-cuenta">CUENTA</th>
+          <th class="col-concepto">Ventas</th>
+          <th class="col-num">Importe ($)</th>
+          <th class="col-num">{{ etiquetaVolumen }}</th>
+          <th class="col-num">Unitario ($)</th>
+          <th class="col-num">Calidad Vta (%)</th>
+        </tr>
+
+        <!-- A. CANALES DE VENTA NORMALES (Rubros 2..5) -->
+        <tr
+          *ngFor="let canal of cedula.ventas_normales.canales; trackBy: trackByRubroCanal"
+          class="data-row"
+        >
+          <td class="col-cuenta"></td>
+          <td class="col-concepto">{{ canal.concepto }}</td>
+          <td class="col-num input-cell">
+            <input
+              type="number"
+              step="0.01"
+              [(ngModel)]="canal.importe_pesos"
+              (ngModelChange)="recalcularEnVivo()"
+            />
+          </td>
+          <td class="col-num input-cell">
+            <input
+              type="number"
+              step="0.01"
+              [(ngModel)]="canal.volumen_kg_lt"
+              (ngModelChange)="recalcularEnVivo()"
+            />
+          </td>
+          <td class="col-num readonly-val">{{ canal.unitario | number:'1.4-4' }}</td>
+          <td class="col-num readonly-val">
+            {{ (canal.calidad_vta * 100) | number:'1.2-2' }}%
+          </td>
+        </tr>
+
+        <!-- Subtotal Ventas Normales -->
+        <tr class="group-subtotal-row">
+          <td class="col-cuenta"></td>
+          <td class="col-concepto text-right"><span class="signo">( + )</span> Subtotal Ventas</td>
+          <td class="col-num total-cell">
+            {{ cedula.ventas_normales.subtotal.importe_pesos | number:'1.2-2' }}
+          </td>
+          <td class="col-num total-cell">
+            {{ cedula.ventas_normales.subtotal.volumen_kg_lt | number:'1.2-2' }}
+          </td>
+          <td class="col-num">{{ cedula.ventas_normales.subtotal.unitario | number:'1.4-4' }}</td>
+          <td class="col-num">
+            {{ (cedula.ventas_normales.subtotal.calidad_vta * 100) | number:'1.2-2' }}%
+          </td>
+        </tr>
+
+        <!-- B. CUADRE VENTAS NORMALES VS CONTABILIDAD (804, 0702-0001, 0702-0002) -->
+        <tr class="reconcile-row">
+          <td class="col-cuenta"></td>
+          <td class="col-concepto">
+            INGRESO PARA PAGO DE COMS RT <span class="signo">( + )</span>
+          </td>
+          <td class="col-num input-cell">
+            <input
+              type="number"
+              step="0.01"
+              [(ngModel)]="cedula.ventas_normales.cuadre_contable.ingreso_pago_coms_rt"
+              (ngModelChange)="recalcularEnVivo()"
+            />
+          </td>
+          <td colspan="3"></td>
+        </tr>
+        <tr class="reconcile-row">
+          <td class="col-cuenta">804.0</td>
+          <td class="col-concepto">
+            DESCTOS Y BONIF S/VENTAS <span class="signo">( + )</span>
+          </td>
+          <td class="col-num readonly-val">
+            {{ cedula.ventas_normales.cuadre_contable.desctos_bonif_804 | number:'1.2-2' }}
+          </td>
+          <td colspan="3"></td>
+        </tr>
+        <tr class="reconcile-row">
+          <td class="col-cuenta">0702-0001</td>
+          <td class="col-concepto">
+            INGRESOS VENTA DE GAS LP (Contado) <span class="signo">( - )</span>
+          </td>
+          <td class="col-num readonly-val">
+            {{ cedula.ventas_normales.cuadre_contable.ingresos_venta_contado_0702_1 | number:'1.2-2' }}
+          </td>
+          <td colspan="3"></td>
+        </tr>
+        <tr class="reconcile-row">
+          <td class="col-cuenta">0702-0002</td>
+          <td class="col-concepto">
+            INGRESOS VENTA DE GAS LP (Crédito) <span class="signo">( - )</span>
+          </td>
+          <td class="col-num readonly-val">
+            {{ cedula.ventas_normales.cuadre_contable.ingresos_venta_credito_0702_2 | number:'1.2-2' }}
+          </td>
+          <td colspan="3"></td>
+        </tr>
+        <tr class="reconcile-diff-row">
+          <td class="col-cuenta"></td>
+          <td class="col-concepto">
+            Diferencia vs Contabilidad <span class="signo">( = )</span>
+          </td>
+          <td
+            class="col-num font-bold"
+            [class.negative]="cedula.ventas_normales.cuadre_contable.diferencia_vs_contabilidad < 0"
+          >
+            {{ cedula.ventas_normales.cuadre_contable.diferencia_vs_contabilidad | number:'1.2-2' }}
+          </td>
+          <td colspan="3"></td>
+        </tr>
+
+        <!-- C. VENTAS E.F.E. (Rubro 8) -->
+        <tr class="section-banner">
+          <td colspan="6">VENTAS E.F.E. (EFECTIVO / RENDIMIENTO)</td>
+        </tr>
+
+        <tr
+          *ngFor="let canalEfe of cedula.ventas_efe.canales; trackBy: trackByRubroCanal"
+          class="data-row"
+        >
+          <td class="col-cuenta">EFE</td>
+          <td class="col-concepto">{{ canalEfe.concepto }}</td>
+          <td class="col-num input-cell">
+            <input
+              type="number"
+              step="0.01"
+              [(ngModel)]="canalEfe.importe_pesos"
+              (ngModelChange)="recalcularEnVivo()"
+            />
+          </td>
+          <td class="col-num input-cell">
+            <input
+              type="number"
+              step="0.01"
+              [(ngModel)]="canalEfe.volumen_kg_lt"
+              (ngModelChange)="recalcularEnVivo()"
+            />
+          </td>
+          <td class="col-num readonly-val">{{ canalEfe.unitario | number:'1.4-4' }}</td>
+          <td class="col-num readonly-val">
+            {{ (canalEfe.calidad_vta * 100) | number:'1.2-2' }}%
+          </td>
+        </tr>
+
+        <!-- Subtotal Ventas EFE -->
+        <tr class="group-subtotal-row">
+          <td class="col-cuenta"></td>
+          <td class="col-concepto">Subtotal E.F.E. (Rubro 8 UBO)</td>
+          <td class="col-num total-cell">
+            {{ cedula.ventas_efe.subtotal.importe_pesos | number:'1.2-2' }}
+          </td>
+          <td class="col-num total-cell">
+            {{ cedula.ventas_efe.subtotal.volumen_kg_lt | number:'1.2-2' }}
+          </td>
+          <td class="col-num">{{ cedula.ventas_efe.subtotal.unitario | number:'1.4-4' }}</td>
+          <td class="col-num">
+            {{ (cedula.ventas_efe.subtotal.calidad_vta * 100) | number:'1.2-2' }}%
+          </td>
+        </tr>
+
+        <!-- Validación contra Reporte EFE -->
+        <tr class="reconcile-row">
+          <td class="col-cuenta"></td>
+          <td class="col-concepto">
+            TOTAL (EFE) SEGÚN REPORTE
+            <button
+              type="button"
+              class="btn-link-inline"
+              (click)="sincronizarReporteEfeConSubtotal()"
+              title="Igualar con el Subtotal EFE calculado"
+            >
+              [Igualar]
+            </button>
+          </td>
+          <td class="col-num input-cell">
+            <input
+              type="number"
+              step="0.01"
+              [(ngModel)]="cedula.ventas_efe.validacion_reporte.total_efe_segun_reporte"
+              (ngModelChange)="recalcularEnVivo()"
+            />
+          </td>
+          <td colspan="3"></td>
+        </tr>
+        <tr class="reconcile-diff-row">
+          <td class="col-cuenta"></td>
+          <td class="col-concepto">Diferencia vs Reporte</td>
+          <td class="col-num font-bold">
+            {{ cedula.ventas_efe.validacion_reporte.diferencia_vs_reporte | number:'1.2-2' }}
+          </td>
+          <td class="status-cell">
+            <span
+              class="status-pill"
+              [ngClass]="cedula.ventas_efe.validacion_reporte.estatus === 'OK' ? 'ok' : 'error'"
+            >
+              {{ cedula.ventas_efe.validacion_reporte.estatus }}
+            </span>
+          </td>
+          <td colspan="2"></td>
+        </tr>
+
+        <!-- D. VENTAS INTERCOMPAÑÍAS (Rubro 9) -->
+        <tr class="section-banner">
+          <td colspan="6">VENTAS INTERCOMPAÑÍAS Y VALIDACIÓN DE VOLUMEN DIARIO</td>
+        </tr>
+
+        <tr class="data-row">
+          <td class="col-cuenta"></td>
+          <td class="col-concepto">{{ cedula.ventas_intercompanias.intercias.concepto }}</td>
+          <td class="col-num input-cell">
+            <input
+              type="number"
+              step="0.01"
+              [(ngModel)]="cedula.ventas_intercompanias.intercias.importe_pesos"
+              (ngModelChange)="recalcularEnVivo()"
+            />
+          </td>
+          <td class="col-num input-cell">
+            <input
+              type="number"
+              step="0.01"
+              [(ngModel)]="cedula.ventas_intercompanias.intercias.volumen_kg_lt"
+              (ngModelChange)="recalcularEnVivo()"
+            />
+          </td>
+          <td class="col-num readonly-val">
+            {{ cedula.ventas_intercompanias.intercias.unitario | number:'1.4-4' }}
+          </td>
+          <td class="col-num readonly-val">
+            {{ (cedula.ventas_intercompanias.intercias.calidad_vta * 100) | number:'1.2-2' }}%
+          </td>
+        </tr>
+
+        <tr class="reconcile-row">
+          <td class="col-cuenta"></td>
+          <td class="col-concepto">VENTAS INTERCOMPAÑIAS (PLAN … A FAVOR)</td>
+          <td class="col-num input-cell">
+            <input
+              type="number"
+              step="0.01"
+              [(ngModel)]="cedula.ventas_intercompanias.ventas_intercias_plan_favor"
+              (ngModelChange)="recalcularEnVivo()"
+            />
+          </td>
+          <td colspan="3"></td>
+        </tr>
+        <tr class="reconcile-row">
+          <td class="col-cuenta">0702-8000</td>
+          <td class="col-concepto">VENTAS INTERCOMPAÑIAS (Balanza)</td>
+          <td class="col-num readonly-val">
+            {{ cedula.ventas_intercompanias.cuenta_0702_8000_contable | number:'1.2-2' }}
+          </td>
+          <td colspan="3"></td>
+        </tr>
+        <tr class="reconcile-diff-row">
+          <td class="col-cuenta"></td>
+          <td class="col-concepto">Diferencia vs Contabilidad (Intercias)</td>
+          <td class="col-num font-bold">
+            {{ cedula.ventas_intercompanias.diferencia_vs_contabilidad | number:'1.2-2' }}
+          </td>
+          <td colspan="3"></td>
+        </tr>
+
+        <!-- E. CUADRE DE VOLUMEN TOTAL VS INFORME DIARIO -->
+        <tr class="group-subtotal-row">
+          <td class="col-cuenta"></td>
+          <td class="col-concepto">TOTAL VENTA EN {{ etiquetaVolumen | uppercase }}</td>
+          <td class="col-num muted-cell">—</td>
+          <td class="col-num total-cell">
+            {{ cedula.cuadre_volumen_operativo.total_venta_vol | number:'1.2-2' }}
+          </td>
+          <td colspan="2"></td>
+        </tr>
+        <tr class="reconcile-row">
+          <td class="col-cuenta"></td>
+          <td class="col-concepto">
+            TOTAL VENTA EN {{ etiquetaVolumen | uppercase }} SEGÚN INFORME DIARIO
+          </td>
+          <td class="col-num muted-cell">—</td>
+          <td class="col-num input-cell">
+            <input
+              type="number"
+              step="0.01"
+              [(ngModel)]="cedula.cuadre_volumen_operativo.venta_segun_informe_diario_vol"
+              (ngModelChange)="recalcularEnVivo()"
+            />
+          </td>
+          <td colspan="2"></td>
+        </tr>
+        <tr class="reconcile-diff-row">
+          <td class="col-cuenta"></td>
+          <td class="col-concepto">Diferencia ( = Rto ) vs Volumen EFE</td>
+          <td class="col-num muted-cell">—</td>
+          <td class="col-num font-bold">
+            {{ cedula.cuadre_volumen_operativo.diferencia_rto_vol | number:'1.2-2' }}
+          </td>
+          <td class="status-cell">
+            <span
+              class="status-pill"
+              [ngClass]="cedula.cuadre_volumen_operativo.estatus === 'OK' ? 'ok' : 'error'"
+            >
+              {{ cedula.cuadre_volumen_operativo.estatus }}
+            </span>
+          </td>
+          <td class="col-num readonly-val" title="Diferencia contra Volumen EFE">
+            Dif: {{ cedula.cuadre_volumen_operativo.diferencia_vs_efe_vol | number:'1.2-2' }}
+          </td>
+        </tr>
+      </tbody>
+    </table>
+
+    <!-- ======================================================================= -->
+    <!-- 2. SECCIÓN: OTROS INGRESOS Y PRODUCTOS FINANCIEROS (CTAS 0704)          -->
+    <!-- ======================================================================= -->
+    <table class="excel-table mt-table">
+      <thead>
+        <tr class="month-banner">
+          <th colspan="2">OTROS INGRESOS (CUENTAS 0704)</th>
+          <th colspan="4">{{ nombreMesActual }} {{ cedula.periodo.anio }}</th>
+        </tr>
+        <tr class="columns-header">
+          <th class="col-cuenta">CUENTA</th>
+          <th class="col-concepto">CONCEPTO</th>
+          <th class="col-num">CONTABLE</th>
+          <th class="col-num">AJUSTE OTROS INGRESOS</th>
+          <th class="col-num">PLAN… A FAVOR</th>
+          <th class="col-num col-total-header">TOTAL</th>
+        </tr>
+      </thead>
+      <tbody>
+        <!-- Conceptos 511..516 -> Rubro 11 (Varios) -->
+        <tr
+          *ngFor="let item of cedula.otros_ingresos.conceptos_varios; trackBy: trackByConceptoOtro"
+          class="data-row"
+        >
+          <td class="col-cuenta">{{ item.codigo_cuenta }}</td>
+          <td class="col-concepto">{{ item.concepto_nombre }}</td>
+          <td class="col-num readonly-val">{{ item.contable | number:'1.2-2' }}</td>
+          <td class="col-num input-cell">
+            <input
+              type="number"
+              step="0.01"
+              [(ngModel)]="item.ajuste_otros_ingresos"
+              (ngModelChange)="recalcularEnVivo()"
+            />
+          </td>
+          <td class="col-num input-cell">
+            <input
+              type="number"
+              step="0.01"
+              [(ngModel)]="item.plan_a_favor"
+              (ngModelChange)="recalcularEnVivo()"
+            />
+          </td>
+          <td class="col-num total-cell">{{ item.total | number:'1.2-2' }}</td>
+        </tr>
+
+        <!-- Subtotal Varios (Rubro 11 UBO) -->
+        <tr class="group-subtotal-row">
+          <td class="col-cuenta"></td>
+          <td class="col-concepto">SUBTOTAL VARIOS (Rubro 11 UBO)</td>
+          <td class="col-num">
+            {{ cedula.otros_ingresos.subtotal_varios.contable | number:'1.2-2' }}
+          </td>
+          <td class="col-num">
+            {{ cedula.otros_ingresos.subtotal_varios.ajuste_otros_ingresos | number:'1.2-2' }}
+          </td>
+          <td class="col-num">
+            {{ cedula.otros_ingresos.subtotal_varios.plan_a_favor | number:'1.2-2' }}
+          </td>
+          <td class="col-num total-cell">
+            {{ cedula.otros_ingresos.subtotal_varios.total | number:'1.2-2' }}
+          </td>
+        </tr>
+
+        <!-- Concepto 517: 0704-0002 PRODUCTOS FINANCIEROS (Rubro 10 UBO) -->
+        <tr class="data-row">
+          <td class="col-cuenta">
+            {{ cedula.otros_ingresos.productos_financieros.codigo_cuenta }}
+          </td>
+          <td class="col-concepto font-bold">
+            {{ cedula.otros_ingresos.productos_financieros.concepto_nombre }} (Rubro 10 UBO)
+          </td>
+          <td class="col-num readonly-val">
+            {{ cedula.otros_ingresos.productos_financieros.contable | number:'1.2-2' }}
+          </td>
+          <td class="col-num input-cell">
+            <input
+              type="number"
+              step="0.01"
+              [(ngModel)]="cedula.otros_ingresos.productos_financieros.ajuste_otros_ingresos"
+              (ngModelChange)="recalcularEnVivo()"
+            />
+          </td>
+          <td class="col-num input-cell">
+            <input
+              type="number"
+              step="0.01"
+              [(ngModel)]="cedula.otros_ingresos.productos_financieros.plan_a_favor"
+              (ngModelChange)="recalcularEnVivo()"
+            />
+          </td>
+          <td class="col-num total-cell">
+            {{ cedula.otros_ingresos.productos_financieros.total | number:'1.2-2' }}
+          </td>
+        </tr>
+
+        <!-- Cuadre Contable contra Cuenta Mayor 704 -->
+        <tr class="reconcile-row">
+          <td class="col-cuenta"></td>
+          <td class="col-concepto">SUMA CONTABLE CÉDULA OTROS INGRESOS</td>
+          <td class="col-num readonly-val font-bold">
+            {{ cedula.otros_ingresos.cuadre_contable_704.suma_contable_cedula | number:'1.2-2' }}
+          </td>
+          <td colspan="3"></td>
+        </tr>
+        <tr class="reconcile-row">
+          <td class="col-cuenta">704.0</td>
+          <td class="col-concepto">OTROS INGRESOS (Balanza)</td>
+          <td class="col-num readonly-val">
+            {{ cedula.otros_ingresos.cuadre_contable_704.cuenta_704_balanza | number:'1.2-2' }}
+          </td>
+          <td colspan="3"></td>
+        </tr>
+        <tr class="reconcile-diff-row">
+          <td class="col-cuenta"></td>
+          <td class="col-concepto">Diferencia vs Contabilidad (704)</td>
+          <td class="col-num font-bold">
+            {{ cedula.otros_ingresos.cuadre_contable_704.diferencia_vs_contabilidad | number:'1.2-2' }}
+          </td>
+          <td class="status-cell">
+            <span
+              class="status-pill"
+              [ngClass]="cedula.otros_ingresos.cuadre_contable_704.estatus === 'OK' ? 'ok' : 'error'"
+            >
+              {{ cedula.otros_ingresos.cuadre_contable_704.estatus }}
+            </span>
+          </td>
+          <td colspan="2"></td>
+        </tr>
+      </tbody>
+    </table>
   </div>
 </div>

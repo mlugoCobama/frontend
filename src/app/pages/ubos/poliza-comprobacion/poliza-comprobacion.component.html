@@ -1,0 +1,183 @@
+<div class="balanza-container">
+  <!-- BARRA SUPERIOR DE FILTROS Y ACCIÓN PRINCIPAL -->
+  <header class="toolbar-header">
+    <div class="toolbar-title">
+      <h2>SINCRONIZAR BALANZA DE COMPROBACIÓN</h2>
+      <span class="subtitle" *ngIf="datosPeriodo">
+        {{ datosPeriodo.unidad_operativa?.nombre }} — {{ nombreMesActual }} {{ datosPeriodo.periodo.anio }}
+        <span class="badge-periodo" [ngClass]="datosPeriodo.periodo.estatus.toLowerCase()">
+          {{ datosPeriodo.periodo.estatus }}
+        </span>
+      </span>
+    </div>
+
+    <div class="toolbar-controls">
+      <label class="control-item">
+        <span>Unidad Operativa:</span>
+        <select [(ngModel)]="unidadSeleccionada" [compareWith]="compararUnidad" (change)="onCambioUnidad()">
+          <option value="0">Selecciona una opción</option>
+          <option *ngFor="let u of unidadesOperativas" [ngValue]="u">
+            {{ u.nombre }}
+          </option>
+          <option *ngIf="unidadesOperativas.length === 0" [ngValue]="1">
+            GARZA GAS (ID 1)
+          </option>
+        </select>
+      </label>
+
+      <label class="control-item">
+        <span>Año:</span>
+        <input
+          type="number"
+          [(ngModel)]="anioSeleccionado"
+          min="2020"
+          max="2050"
+          (change)="consultarBalanzaExistente()"
+        />
+      </label>
+
+      <label class="control-item">
+        <span>Mes:</span>
+        <select [(ngModel)]="mesSeleccionado" (change)="consultarBalanzaExistente()">
+          <option *ngFor="let m of meses" [ngValue]="m.valor">
+            {{ m.nombre }}
+          </option>
+        </select>
+      </label>
+
+      <button
+        type="button"
+        class="btn btn-secondary"
+        (click)="consultarBalanzaExistente()"
+        [disabled]="cargando || sincronizando"
+      >
+        {{ cargando ? 'Consultando...' : 'Consultar Guardada' }}
+      </button>
+
+      <button
+        type="button"
+        class="btn btn-primary"
+        (click)="sincronizarBalanza()"
+        [disabled]="sincronizando || cargando"
+      >
+        {{ sincronizando ? 'Sincronizando y Calculando UBO...' : 'Sincronizar Balanza' }}
+      </button>
+    </div>
+  </header>
+
+  <!-- ALERTAS DE FEEDBACK -->
+  <div class="alert alert-success" *ngIf="mensajeExito">{{ mensajeExito }}</div>
+  <div class="alert alert-error" *ngIf="mensajeError">{{ mensajeError }}</div>
+
+  <!-- RESUMEN Y BARRA DE BÚSQUEDA -->
+  <section class="summary-bar" *ngIf="filasBalanza.length > 0">
+    <div class="kpi-cards">
+      <div class="kpi-card">
+        <span class="kpi-label">Cuentas Cargadas</span>
+        <strong class="kpi-value">{{ filasBalanza.length }}</strong>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Suma Cargos (Últ. Nivel)</span>
+        <strong class="kpi-value">{{ totalCargosUltimoNivel | number:'1.2-2' }}</strong>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Suma Abonos (Últ. Nivel)</span>
+        <strong class="kpi-value">{{ totalAbonosUltimoNivel | number:'1.2-2' }}</strong>
+      </div>
+    </div>
+
+    <div class="search-filters">
+      <input
+        type="text"
+        class="search-input"
+        placeholder="Buscar por cuenta (ej. 0806) o descripción..."
+        [(ngModel)]="busquedaTexto"
+      />
+
+      <select class="level-select" [(ngModel)]="filtroNivel">
+        <option value="TODOS">Todos los niveles ({{ filasBalanza.length }})</option>
+        <option value="MAYOR">Solo Cuentas de Mayor (Nivel 1)</option>
+        <option value="ULTIMO_NIVEL">Solo Cuentas de Último Nivel (S)</option>
+      </select>
+    </div>
+  </section>
+
+  <!-- TABLA DE BALANZA DE COMPROBACIÓN -->
+  <div class="sheet-wrapper" *ngIf="filasBalanza.length > 0; else emptyState">
+    <table class="excel-table">
+      <thead>
+        <tr class="columns-header">
+          <th class="col-cuenta">CUENTA CONTABLE</th>
+          <th class="col-concepto">DESCRIPCIÓN</th>
+          <th class="col-center">NIVEL</th>
+          <th class="col-center">ÚLT. NIVEL</th>
+          <th class="col-num">SALDO INICIAL</th>
+          <th class="col-num">CARGOS</th>
+          <th class="col-num">ABONOS</th>
+          <th class="col-num">SALDO FINAL</th>
+          <th class="col-num">DIFERENCIA</th>
+          <th class="col-num">% DIF.</th>
+        </tr>
+      </thead>
+
+      <tbody>
+        <tr
+          *ngFor="let item of filasFiltradas"
+          [ngClass]="{
+            'row-nivel-1': item.nivel === 1,
+            'row-nivel-2': item.nivel === 2,
+            'row-ultimo-nivel': item.ultimonivel === 'S'
+          }"
+        >
+          <td class="col-cuenta">{{ item.cuentacontable || item.cuenta_contable }}</td>
+          <td
+            class="col-concepto"
+            [style.paddingLeft.rem]="(item.nivel - 1) * 0.85 + 0.75"
+          >
+            {{ item.descripcion }}
+          </td>
+          <td class="col-center">{{ item.nivel }}</td>
+          <td class="col-center">
+            <span
+              class="badge-nivel"
+              [ngClass]="item.ultimonivel === 'S' ? 'es-ultimo' : 'es-acumuladora'"
+            >
+              {{ item.ultimonivel }}
+            </span>
+          </td>
+          <td class="col-num" [class.negativo]="aNumero(item.saldoinicial) < 0">
+            {{ aNumero(item.saldoinicial) | number:'1.2-2' }}
+          </td>
+          <td class="col-num">
+            {{ aNumero(item.cargos) | number:'1.2-2' }}
+          </td>
+          <td class="col-num">
+            {{ aNumero(item.abonos) | number:'1.2-2' }}
+          </td>
+          <td class="col-num" [class.negativo]="aNumero(item.saldofinal) < 0">
+            {{ aNumero(item.saldofinal) | number:'1.2-2' }}
+          </td>
+          <td class="col-num" [class.negativo]="aNumero(item.diferencia) < 0">
+            {{ aNumero(item.diferencia) | number:'1.2-2' }}
+          </td>
+          <td class="col-num" [class.negativo]="aNumero(item.porcentajediferencia) < 0">
+            {{ aNumero(item.porcentajediferencia) | number:'1.2-2' }}%
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <ng-template #emptyState>
+    <div class="empty-card" *ngIf="!cargando">
+      <p>
+        No hay movimientos de balanza cargados para
+        <strong>{{ nombreMesActual }} {{ anioSeleccionado }}</strong>.
+      </p>
+      <p class="empty-hint">
+        Haz clic en <strong>"Sincronizar Balanza"</strong> para consultar la base de datos,
+        importar las cuentas, actualizar las cédulas y calcular el UBO automáticamente.
+      </p>
+    </div>
+  </ng-template>
+</div>

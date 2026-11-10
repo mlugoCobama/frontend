@@ -1,0 +1,897 @@
+<div class="ubo-excel-page">
+  <!-- BARRA SUPERIOR DE FILTROS Y PESTAÑAS DEL LIBRO EXCEL -->
+  <header class="ubo-toolbar">
+    <div class="toolbar-brand">
+      <div class="brand-badge">UBO</div>
+      <div>
+        <h1>Reporte Ejecutivo UBO — Formato Hoja de Cálculo</h1>
+        <p class="subtitle">
+          Empresa: <strong>{{ nombreEmpresaHeader }}</strong> · Unidad en
+          <strong>{{ unidadVolumen }}</strong>
+        </p>
+      </div>
+    </div>
+
+    <!-- Pestañas idénticas a las hojas del libro Excel -->
+    <div class="excel-tabs">
+      <button
+        type="button"
+        class="excel-tab"
+        [class.active]="vistaActiva === 'COMPARATIVO' && tipoComparativo === 'MES_ANTERIOR'"
+        (click)="seleccionarTipoComparativo('MES_ANTERIOR')"
+      >
+        📊 UBO MES vs MES
+      </button>
+      <button
+        type="button"
+        class="excel-tab"
+        [class.active]="vistaActiva === 'COMPARATIVO' && tipoComparativo === 'ACUMULADO'"
+        (click)="seleccionarTipoComparativo('ACUMULADO')"
+      >
+        📈 UBO MES vs ACUMULADO
+      </button>
+      <button
+        type="button"
+        class="excel-tab"
+        [class.active]="vistaActiva === 'COMPARATIVO' && tipoComparativo === 'ANIO_ANTERIOR'"
+        (click)="seleccionarTipoComparativo('ANIO_ANTERIOR')"
+      >
+        📅 UBO MES vs AÑO ANT.
+      </button>
+      <button
+        type="button"
+        class="excel-tab"
+        [class.active]="vistaActiva === 'SABANA_ANUAL'"
+        (click)="cambiarVista('SABANA_ANUAL')"
+      >
+        🗓️ UBO MENSUAL / ACUMULADO (12M)
+      </button>
+    </div>
+
+    <div class="toolbar-filters">
+      <div class="filter-field">
+        <label>Planta / Unidad</label>
+        <select [(ngModel)]="unidadSeleccionadaId" (change)="consultarVista()">
+          <option *ngFor="let u of unidadesOperativas" [ngValue]="u.id">
+            {{ u.codigo }} - {{ u.nombre }} ({{ u.unidad_medida }})
+          </option>
+          <option *ngIf="unidadesOperativas.length === 0" [ngValue]="1">
+            Planta Principal #1
+          </option>
+        </select>
+      </div>
+
+      <div class="filter-field">
+        <label>Año</label>
+        <input
+          type="number"
+          min="2020"
+          max="2050"
+          [(ngModel)]="anioSeleccionado"
+          (change)="consultarVista()"
+        />
+      </div>
+
+      <div class="filter-field" *ngIf="vistaActiva === 'COMPARATIVO'">
+        <label>Mes Actual</label>
+        <select [(ngModel)]="mesSeleccionado" (change)="consultarVista()">
+          <option *ngFor="let m of meses" [ngValue]="m.valor">
+            {{ m.nombre }}
+          </option>
+        </select>
+      </div>
+
+      <div class="toolbar-toggles" *ngIf="vistaActiva === 'COMPARATIVO'">
+        <label class="chk-pill" title="Mostrar u ocultar filas 45.0 a 50.0 (Invalle, Texmexgas, Baragas)">
+          <input type="checkbox" [(ngModel)]="mostrarProveedores" />
+          <span>Proveedores (45..50)</span>
+        </label>
+        <label class="chk-pill" title="Mostrar u ocultar columna derecha de comentarios del analista">
+          <input type="checkbox" [(ngModel)]="mostrarColumnaObservaciones" />
+          <span>Comentarios</span>
+        </label>
+      </div>
+
+      <div class="toolbar-actions">
+        <button
+          type="button"
+          class="btn-secondary"
+          [disabled]="cargando"
+          (click)="consultarVista(false)"
+        >
+          Actualizar
+        </button>
+        <button
+          type="button"
+          class="btn-primary"
+          [disabled]="recalculando || cargando"
+          (click)="recalcularUbo()"
+          title="Sincronizar todas las cédulas del mes y recalcular la cascada UBO"
+        >
+          {{ recalculando ? 'Recalculando...' : '⚡ Recalcular UBO' }}
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ALERTAS -->
+  <div class="alert alert-success" *ngIf="mensajeExito">
+    <span>✅ {{ mensajeExito }}</span>
+    <button type="button" class="alert-close" (click)="mensajeExito = ''">✕</button>
+  </div>
+  <div class="alert alert-error" *ngIf="mensajeError">
+    <span>⚠️ {{ mensajeError }}</span>
+    <button type="button" class="alert-close" (click)="mensajeError = ''">✕</button>
+  </div>
+
+  <!-- RESUMEN EJECUTIVO RÁPIDO -->
+  <section class="kpi-strip" *ngIf="vistaActiva === 'COMPARATIVO' && kpis && !cargando">
+    <div class="kpi-pill">
+      <span class="kpi-lbl">Sub-Total Ventas (101)</span>
+      <strong class="kpi-num">${{ (kpis.subtotal_ventas?.actual?.pesos || 0) | number:'1.2-2' }}</strong>
+      <small>{{ (kpis.subtotal_ventas?.actual?.volumen || 0) | number:'1.2-2' }} {{ letraColumnaVolumen }}</small>
+    </div>
+    <div class="kpi-pill" *ngIf="kpis.rto">
+      <span class="kpi-lbl">Rto E.F.E.</span>
+      <strong class="kpi-num">{{ (kpis.rto.actual.volumen || 0) | number:'1.2-2' }}%</strong>
+      <small>${{ (kpis.rto.actual.pesos || 0) | number:'1.2-2' }} / pto</small>
+    </div>
+    <div class="kpi-pill" *ngIf="kpis.efic">
+      <span class="kpi-lbl">Eficiencia (Efic)</span>
+      <strong class="kpi-num" [ngClass]="(kpis.efic.actual.volumen || 0) >= 0 ? 'pos' : 'neg'">
+        {{ (kpis.efic.actual.volumen || 0) | number:'1.2-2' }}%
+      </strong>
+      <small>${{ (kpis.efic.actual.pesos || 0) | number:'1.2-2' }}</small>
+    </div>
+    <div class="kpi-pill">
+      <span class="kpi-lbl">U. B. (Utilidad Bruta)</span>
+      <strong class="kpi-num">${{ (kpis.utilidad_bruta?.actual?.pesos || 0) | number:'1.2-2' }}</strong>
+      <small>UNI: ${{ (kpis.utilidad_bruta?.actual?.uni || 0) | number:'1.4-4' }}</small>
+    </div>
+    <div class="kpi-pill highlight-ubo">
+      <span class="kpi-lbl">U. B. O.</span>
+      <strong class="kpi-num">${{ (kpis.ubo?.actual?.pesos || 0) | number:'1.2-2' }}</strong>
+      <small>UNI: ${{ (kpis.ubo?.actual?.uni || 0) | number:'1.4-4' }}</small>
+    </div>
+    <div class="kpi-pill highlight-ubn">
+      <span class="kpi-lbl">U. B. O. NETO</span>
+      <strong class="kpi-num">${{ (kpis.ubo_neto?.actual?.pesos || 0) | number:'1.2-2' }}</strong>
+      <small>UNI: ${{ (kpis.ubo_neto?.actual?.uni || 0) | number:'1.4-4' }}</small>
+    </div>
+    <div class="kpi-pill">
+      <span class="kpi-lbl">U. N. O.</span>
+      <strong class="kpi-num">${{ (kpis.uno?.actual?.pesos || 0) | number:'1.2-2' }}</strong>
+      <small>Neto Contable: ${{ (kpis.neto_contable?.actual?.pesos || 0) | number:'1.2-2' }}</small>
+    </div>
+  </section>
+
+  <!-- LOADER -->
+  <div class="loading-box" *ngIf="cargando">
+    <div class="spinner"></div>
+    <span>Construyendo hoja UBO desde `ubo_snapshot_mensual`...</span>
+  </div>
+
+  <!-- ========================================================================= -->
+  <!-- HOJA EXCEL: "UBO MES vs MES" (Y "UBO MES vs ACUMULADO" / "AÑO ANTERIOR")  -->
+  <!-- ========================================================================= -->
+  <div class="excel-sheet-wrapper" *ngIf="vistaActiva === 'COMPARATIVO' && comparativo && !cargando">
+    <div class="excel-sheet-scroll">
+      <table class="excel-ubo-table">
+        <thead>
+          <!-- FILA 1 EXCEL: Empresa: [Nombre Planta] -->
+          <tr class="excel-row-empresa">
+            <th colspan="6" class="cell-empresa-label">
+              Empresa:&nbsp; <strong>{{ comparativo.planta.nombre }}</strong>
+            </th>
+            <th colspan="9" class="cell-empresa-hint">
+              💡 Haz clic en cualquier renglón con lupa (🔍) para auditar su Cédula y cuentas de Balanza
+            </th>
+            <th *ngIf="mostrarColumnaObservaciones" class="cell-empresa-obs"></th>
+          </tr>
+
+          <!-- FILA 2 EXCEL (Código 44.0): Días del Mes | LTS/KGS por Día | Volumen Diario -->
+          <tr class="excel-row-44">
+            <th class="col-a"></th>
+            <th class="col-b code-bd">44.0</th>
+            <th class="col-c"></th>
+            <th class="col-d"></th>
+            <th class="col-e"></th>
+            <th class="col-f"></th>
+
+            <!-- Bloque 1: Días Mes Actual -->
+            <th class="cell-44-dias block-start">
+              {{ encabezadoDias.actual.dias | number:'1.1-1' }}
+            </th>
+            <th class="cell-44-label">{{ encabezadoDias.etiqueta_unidad_dia }}</th>
+            <th class="cell-44-vol">
+              {{ encabezadoDias.actual.vol_por_dia | number:'1.2-2' }}
+            </th>
+
+            <!-- Bloque 2: Días Mes Anterior (o Acumulado si tipoComparativo === 'ACUMULADO') -->
+            <ng-container *ngIf="tipoComparativo !== 'ACUMULADO'; else diasAcumTpl">
+              <th class="cell-44-dias block-start">
+                {{ encabezadoDias.comparado.dias | number:'1.1-1' }}
+              </th>
+              <th class="cell-44-label">{{ encabezadoDias.etiqueta_unidad_dia }}</th>
+              <th class="cell-44-vol">
+                {{ encabezadoDias.comparado.vol_por_dia | number:'1.2-2' }}
+              </th>
+            </ng-container>
+            <ng-template #diasAcumTpl>
+              <th class="cell-44-dias block-start">
+                {{ encabezadoDias.acumulado.dias | number:'1.1-1' }}
+              </th>
+              <th class="cell-44-label">{{ encabezadoDias.etiqueta_unidad_dia }}</th>
+              <th class="cell-44-vol">
+                {{ encabezadoDias.acumulado.vol_por_dia | number:'1.2-2' }}
+              </th>
+            </ng-template>
+
+            <!-- Bloque 3: Diferencia de Días (o No. MESES en modo ACUMULADO) -->
+            <ng-container *ngIf="tipoComparativo !== 'ACUMULADO'; else noMesesPromTpl">
+              <th class="cell-44-dias block-start">
+                {{ encabezadoDias.diferencia.dias | number:'1.1-1' }}
+              </th>
+              <th class="cell-44-label">{{ encabezadoDias.etiqueta_unidad_dia }}</th>
+              <th
+                class="cell-44-vol"
+                [ngClass]="encabezadoDias.diferencia.vol_por_dia < 0 ? 'neg-val' : ''"
+              >
+                {{ encabezadoDias.diferencia.vol_por_dia | number:'1.2-2' }}
+              </th>
+            </ng-container>
+            <ng-template #noMesesPromTpl>
+              <th class="cell-44-label block-start">No. MESES:</th>
+              <th class="cell-44-dias">
+                {{ encabezadoDias.no_meses_operados | number:'1.1-1' }}
+              </th>
+              <th class="cell-44-vol"></th>
+            </ng-template>
+
+            <th *ngIf="mostrarColumnaObservaciones" class="block-start"></th>
+          </tr>
+
+          <!-- FILA 3 EXCEL: BANNERS DE PERIODO (MES ACTUAL | MES ANTERIOR | DIFERENCIA) -->
+          <tr class="excel-row-period-banners">
+            <th colspan="6" class="banner-empty-left"></th>
+
+            <!-- Bloque 1: MES ACTUAL (Va primero a la izquierda igual que en el Excel) -->
+            <th colspan="3" class="banner-periodo banner-actual block-start">
+              <div class="banner-split">
+                <span>{{ tipoComparativo === 'ACUMULADO' ? 'MES:' : 'MES ACTUAL:' }}</span>
+                <strong>{{ tituloPeriodoActual }}</strong>
+              </div>
+            </th>
+
+            <!-- Bloque 2: MES ANTERIOR / AÑO ANTERIOR / ACUMULADO A -->
+            <th colspan="3" class="banner-periodo banner-comparado block-start">
+              <div class="banner-split" *ngIf="tipoComparativo === 'MES_ANTERIOR'">
+                <span>MES ANTERIOR:</span>
+                <strong>{{ tituloPeriodoComparado }}</strong>
+              </div>
+              <div class="banner-split" *ngIf="tipoComparativo === 'ANIO_ANTERIOR'">
+                <span>MISMO MES AÑO ANT.:</span>
+                <strong>{{ tituloPeriodoComparado }}</strong>
+              </div>
+              <div class="banner-split" *ngIf="tipoComparativo === 'ACUMULADO'">
+                <span>ACUMULADO A:</span>
+                <strong>{{ tituloPeriodoActual }}</strong>
+              </div>
+            </th>
+
+            <!-- Bloque 3: DIFERENCIA / PROMEDIO -->
+            <th colspan="3" class="banner-periodo banner-diferencia block-start">
+              <span *ngIf="tipoComparativo !== 'ACUMULADO'">DIFERENCIA</span>
+              <span *ngIf="tipoComparativo === 'ACUMULADO'">PROMEDIO</span>
+            </th>
+
+            <!-- Bloque 4: COMENTARIOS -->
+            <th
+              *ngIf="mostrarColumnaObservaciones"
+              class="banner-periodo banner-comentarios block-start"
+            >
+              OBSERVACIONES
+            </th>
+          </tr>
+
+          <!-- FILA 4 EXCEL: SUB-COLUMNAS ($, L/K, UNI) -->
+          <tr class="excel-row-subheaders">
+            <th class="col-a" title="Código en tabla KG de Base de Datos Mensual (18.0..23.0)">Cód.</th>
+            <th class="col-b" title="Código de renglón en Base de Datos Mensual (2.0..50.0)">BD</th>
+            <th class="col-c" title="Sección (COSTO / GASTOS / OTROS)">Secc.</th>
+            <th class="col-d" title="Signo de cascada (=, +, -)"></th>
+            <th class="col-e" title="Signo del rubro (+, -, =)"></th>
+            <th class="col-f">Concepto / Rubro UBO</th>
+
+            <!-- Subcolumnas Bloque 1 -->
+            <th class="sub-col block-start">$</th>
+            <th class="sub-col">{{ letraColumnaVolumen }}</th>
+            <th class="sub-col">UNI</th>
+
+            <!-- Subcolumnas Bloque 2 -->
+            <th class="sub-col block-start">$</th>
+            <th class="sub-col">{{ letraColumnaVolumen }}</th>
+            <th class="sub-col">UNI</th>
+
+            <!-- Subcolumnas Bloque 3 -->
+            <th class="sub-col block-start">$</th>
+            <th class="sub-col">{{ letraColumnaVolumen }}</th>
+            <th class="sub-col">UNI</th>
+
+            <th *ngIf="mostrarColumnaObservaciones" class="sub-col block-start">
+              Comentario Ejecutivo
+            </th>
+          </tr>
+        </thead>
+
+        <tbody>
+          <ng-container
+            *ngFor="let r of renglonesComparativoFiltrados; trackBy: trackByRubroId"
+          >
+            <!-- Espaciador visual equivalente a las filas en blanco de separación en el Excel -->
+            <tr
+              *ngIf="tieneSeparadorSuperiorExcel(r)"
+              class="excel-blank-separator"
+            >
+              <td [attr.colspan]="mostrarColumnaObservaciones ? 16 : 15"></td>
+            </tr>
+
+            <!-- RENGLÓN DE DATOS UBO -->
+            <tr
+              class="excel-data-row"
+              [class.row-subtotal]="r.tipo_renglon === 'SUBTOTAL_SECCION'"
+              [class.row-cascada]="r.tipo_renglon === 'TOTAL_CASCADA'"
+              [class.row-cascada-ubo]="r.rubro_id === 106 || r.rubro_id === 107"
+              [class.row-cascada-uno]="r.rubro_id === 108 || r.rubro_id === 111"
+              [class.row-proveedor]="r.tipo_renglon === 'PROVEEDOR_DESGLOSE'"
+              [class.row-indicador]="r.tipo_renglon === 'INDICADOR_ESPECIAL'"
+              [class.row-clickable]="esDrillDownDisponible(r)"
+              (click)="esDrillDownDisponible(r) && abrirDrillDown(r, 'ACTUAL')"
+            >
+              <!-- Columna A: Código KG Proveedor (18.0 .. 23.0) -->
+              <td class="col-a">{{ r.codigo_kg_excel || '' }}</td>
+
+              <!-- Columna B: Código BD Excel (2.0 .. 50.0, Rto, Efic) -->
+              <td
+                class="col-b"
+                [class.badge-rto-efic]="r.tipo_renglon === 'INDICADOR_ESPECIAL'"
+              >
+                {{ r.codigo_bd_texto || '' }}
+              </td>
+
+              <!-- Columna C: Etiqueta de Sección (COSTO, GASTOS, OTROS) -->
+              <td class="col-c">
+                <span *ngIf="r.etiqueta_seccion" class="tag-seccion">
+                  {{ r.etiqueta_seccion }}
+                </span>
+              </td>
+
+              <!-- Columna D: Signo de Cascada (=, +, -) -->
+              <td class="col-d">{{ r.signo_cascada || '' }}</td>
+
+              <!-- Columna E: Signo del Rubro (+, -, =) -->
+              <td class="col-e">{{ r.signo_rubro || '' }}</td>
+
+              <!-- Columna F: Nombre del Rubro + Icono de Auditoría -->
+              <td class="col-f">
+                <div class="concepto-wrap">
+                  <span class="concepto-text" *ngIf="r.nombre">{{ r.nombre }}</span>
+                  <span
+                    class="concepto-indicador-hint"
+                    *ngIf="r.rubro_id === 901"
+                  >
+                    ($ por Punto Rto / % E.F.E. s/Venta)
+                  </span>
+                  <span
+                    class="concepto-indicador-hint"
+                    *ngIf="r.rubro_id === 902"
+                  >
+                    ($ Eficiencia / % Efic. Volumétrica)
+                  </span>
+                  <button
+                    *ngIf="esDrillDownDisponible(r)"
+                    type="button"
+                    class="btn-lupa"
+                    title="Ver desglose en cédula y balanza"
+                    (click)="$event.stopPropagation(); abrirDrillDown(r, 'ACTUAL')"
+                  >
+                    🔍
+                  </button>
+                </div>
+              </td>
+
+              <!-- ======================================================= -->
+              <!-- BLOQUE 1: MES ACTUAL ($, L/K, UNI)                      -->
+              <!-- ======================================================= -->
+              <td
+                class="num-cell block-start"
+                [class.neg-val]="r.actual.pesos < 0"
+              >
+                {{ r.actual.pesos | number:'1.2-2' }}
+              </td>
+              <td
+                class="num-cell vol-cell"
+                [class.neg-val]="r.actual.volumen < 0"
+              >
+                <ng-container *ngIf="r.es_porcentaje_volumen">
+                  {{ r.actual.volumen | number:'1.2-2' }}%
+                </ng-container>
+                <ng-container *ngIf="!r.es_porcentaje_volumen && r.maneja_volumen">
+                  {{ r.actual.volumen | number:'1.2-2' }}
+                </ng-container>
+              </td>
+              <td
+                class="num-cell uni-cell"
+                [class.neg-val]="r.actual.uni < 0"
+              >
+                <ng-container *ngIf="r.denominador_uni !== 'NINGUNO'">
+                  {{ r.actual.uni | number:'1.3-3' }}
+                </ng-container>
+              </td>
+
+              <!-- ======================================================= -->
+              <!-- BLOQUE 2: MES ANTERIOR / AÑO ANT. (o ACUMULADO YTD)     -->
+              <!-- ======================================================= -->
+              <ng-container *ngIf="tipoComparativo !== 'ACUMULADO'; else bloqueAcumuladoCells">
+                <td
+                  class="num-cell block-start"
+                  [class.neg-val]="r.comparado.pesos < 0"
+                  (click)="esDrillDownDisponible(r) && $event.stopPropagation(); esDrillDownDisponible(r) && abrirDrillDown(r, 'COMPARADO')"
+                >
+                  {{ r.comparado.pesos | number:'1.2-2' }}
+                </td>
+                <td
+                  class="num-cell vol-cell"
+                  [class.neg-val]="r.comparado.volumen < 0"
+                >
+                  <ng-container *ngIf="r.es_porcentaje_volumen">
+                    {{ r.comparado.volumen | number:'1.2-2' }}%
+                  </ng-container>
+                  <ng-container *ngIf="!r.es_porcentaje_volumen && r.maneja_volumen">
+                    {{ r.comparado.volumen | number:'1.2-2' }}
+                  </ng-container>
+                </td>
+                <td
+                  class="num-cell uni-cell"
+                  [class.neg-val]="r.comparado.uni < 0"
+                >
+                  <ng-container *ngIf="r.denominador_uni !== 'NINGUNO'">
+                    {{ r.comparado.uni | number:'1.3-3' }}
+                  </ng-container>
+                </td>
+              </ng-container>
+
+              <ng-template #bloqueAcumuladoCells>
+                <td
+                  class="num-cell block-start"
+                  [class.neg-val]="r.acumulado_actual.pesos < 0"
+                >
+                  {{ r.acumulado_actual.pesos | number:'1.2-2' }}
+                </td>
+                <td
+                  class="num-cell vol-cell"
+                  [class.neg-val]="r.acumulado_actual.volumen < 0"
+                >
+                  <ng-container *ngIf="r.es_porcentaje_volumen">
+                    {{ r.acumulado_actual.volumen | number:'1.2-2' }}%
+                  </ng-container>
+                  <ng-container *ngIf="!r.es_porcentaje_volumen && r.maneja_volumen">
+                    {{ r.acumulado_actual.volumen | number:'1.2-2' }}
+                  </ng-container>
+                </td>
+                <td
+                  class="num-cell uni-cell"
+                  [class.neg-val]="r.acumulado_actual.uni < 0"
+                >
+                  <ng-container *ngIf="r.denominador_uni !== 'NINGUNO'">
+                    {{ r.acumulado_actual.uni | number:'1.3-3' }}
+                  </ng-container>
+                </td>
+              </ng-template>
+
+              <!-- ======================================================= -->
+              <!-- BLOQUE 3: DIFERENCIA (MES ACTUAL - MES ANTERIOR)        -->
+              <!--           o PROMEDIO MENSUAL (en pestaña ACUMULADO)     -->
+              <!-- ======================================================= -->
+              <ng-container *ngIf="tipoComparativo !== 'ACUMULADO'; else bloquePromedioCells">
+                <td
+                  class="num-cell dif-cell block-start"
+                  [ngClass]="claseVariacion(r, r.diferencia.pesos)"
+                  [class.neg-val]="r.diferencia.pesos < 0"
+                >
+                  {{ r.diferencia.pesos | number:'1.2-2' }}
+                </td>
+                <td
+                  class="num-cell vol-cell dif-cell"
+                  [class.neg-val]="r.diferencia.volumen < 0"
+                >
+                  <ng-container *ngIf="r.es_porcentaje_volumen">
+                    {{ r.diferencia.volumen | number:'1.2-2' }}%
+                  </ng-container>
+                  <ng-container *ngIf="!r.es_porcentaje_volumen && r.maneja_volumen">
+                    {{ r.diferencia.volumen | number:'1.2-2' }}
+                  </ng-container>
+                </td>
+                <td
+                  class="num-cell uni-cell dif-cell"
+                  [class.neg-val]="r.diferencia.uni < 0"
+                >
+                  <ng-container *ngIf="r.denominador_uni !== 'NINGUNO'">
+                    {{ r.diferencia.uni | number:'1.3-3' }}
+                  </ng-container>
+                </td>
+              </ng-container>
+
+              <ng-template #bloquePromedioCells>
+                <td
+                  class="num-cell dif-cell block-start"
+                  [class.neg-val]="(r.promedio_acumulado?.pesos || 0) < 0"
+                >
+                  {{ (r.promedio_acumulado?.pesos || 0) | number:'1.2-2' }}
+                </td>
+                <td
+                  class="num-cell vol-cell dif-cell"
+                  [class.neg-val]="(r.promedio_acumulado?.volumen || 0) < 0"
+                >
+                  <ng-container *ngIf="r.es_porcentaje_volumen">
+                    {{ (r.promedio_acumulado?.volumen || 0) | number:'1.2-2' }}%
+                  </ng-container>
+                  <ng-container *ngIf="!r.es_porcentaje_volumen && r.maneja_volumen">
+                    {{ (r.promedio_acumulado?.volumen || 0) | number:'1.2-2' }}
+                  </ng-container>
+                </td>
+                <td
+                  class="num-cell uni-cell dif-cell"
+                  [class.neg-val]="(r.promedio_acumulado?.uni || 0) < 0"
+                >
+                  <ng-container *ngIf="r.denominador_uni !== 'NINGUNO'">
+                    {{ (r.promedio_acumulado?.uni || 0) | number:'1.3-3' }}
+                  </ng-container>
+                </td>
+              </ng-template>
+
+              <!-- ======================================================= -->
+              <!-- BLOQUE 4: COLUMNA DERECHA DE OBSERVACIONES DEL EXCEL    -->
+              <!-- ======================================================= -->
+              <td
+                *ngIf="mostrarColumnaObservaciones"
+                class="obs-cell block-start"
+                (click)="$event.stopPropagation()"
+              >
+                <input
+                  type="text"
+                  class="obs-input"
+                  [(ngModel)]="observacionesPorRubro[r.rubro_id]"
+                  placeholder="Agregar nota..."
+                />
+              </td>
+            </tr>
+          </ng-container>
+
+          <!-- FILAS FINALES DE CUADRE Y VALIDACIÓN (0.0 | 0.0 | 0.0 igual que al final de UBO MES vs MES) -->
+          <tr class="excel-validation-row">
+            <td colspan="6" class="val-label">Cuadre de Validación UBO vs Estado de Resultados</td>
+            <td class="num-cell block-start">0.00</td>
+            <td class="num-cell"></td>
+            <td class="num-cell"></td>
+            <td class="num-cell block-start">0.00</td>
+            <td class="num-cell"></td>
+            <td class="num-cell"></td>
+            <td class="num-cell block-start">0.00</td>
+            <td class="num-cell"></td>
+            <td class="num-cell"></td>
+            <td *ngIf="mostrarColumnaObservaciones" class="block-start"></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ========================================================================= -->
+  <!-- PESTAÑA 4: SÁBANA ANUAL DE 12 MESES (ENERO A DICIEMBRE + ACUMULADO YTD)   -->
+  <!-- ========================================================================= -->
+  <div class="excel-sheet-wrapper" *ngIf="vistaActiva === 'SABANA_ANUAL' && sabanaAnual && !cargando">
+    <div class="sabana-controls">
+      <div class="btn-group">
+        <button
+          type="button"
+          [class.active]="modoSabana === 'MENSUAL'"
+          (click)="modoSabana = 'MENSUAL'"
+        >
+          UBO MENSUAL (Ene - Dic)
+        </button>
+        <button
+          type="button"
+          [class.active]="modoSabana === 'ACUMULADO'"
+          (click)="modoSabana = 'ACUMULADO'"
+        >
+          UBO ACUMULADO YTD
+        </button>
+      </div>
+
+      <div class="btn-group">
+        <button
+          type="button"
+          [class.active]="metricaSabana === 'PESOS'"
+          (click)="metricaSabana = 'PESOS'"
+        >
+          Importe ($)
+        </button>
+        <button
+          type="button"
+          [class.active]="metricaSabana === 'VOLUMEN'"
+          (click)="metricaSabana = 'VOLUMEN'"
+        >
+          Volumen ({{ letraColumnaVolumen }})
+        </button>
+        <button
+          type="button"
+          [class.active]="metricaSabana === 'UNI'"
+          (click)="metricaSabana = 'UNI'"
+        >
+          Factor UNI ($/{{ letraColumnaVolumen }})
+        </button>
+      </div>
+    </div>
+
+    <div class="excel-sheet-scroll">
+      <table class="excel-ubo-table sabana-12m-table">
+        <thead>
+          <tr class="excel-row-period-banners">
+            <th class="col-b">BD</th>
+            <th class="col-e">Signo</th>
+            <th class="col-f">Rubro / Concepto UBO</th>
+            <th *ngFor="let m of meses" class="sub-col block-start">{{ m.corto }}</th>
+            <th class="sub-col banner-actual block-start">ACUMULADO</th>
+            <th class="sub-col banner-diferencia">PROMEDIO</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr
+            *ngFor="let r of renglonesSabanaFiltrados; trackBy: trackByRubroId"
+            class="excel-data-row"
+            [class.row-subtotal]="r.tipo_renglon === 'SUBTOTAL_SECCION'"
+            [class.row-cascada]="r.tipo_renglon === 'TOTAL_CASCADA'"
+            [class.row-cascada-ubo]="r.rubro_id === 106 || r.rubro_id === 107"
+            [class.row-proveedor]="r.tipo_renglon === 'PROVEEDOR_DESGLOSE'"
+          >
+            <td class="col-b">{{ r.codigo_bd_excel ?? '' }}</td>
+            <td class="col-e">{{ r.signo }}</td>
+            <td class="col-f">{{ r.nombre }}</td>
+            <td
+              *ngFor="let m of meses"
+              class="num-cell block-start"
+              [class.neg-val]="obtenerValorSabanaMes(r, m.valor) < 0"
+            >
+              <ng-container *ngIf="metricaSabana !== 'VOLUMEN' || r.maneja_volumen; else guionSabana">
+                {{
+                  obtenerValorSabanaMes(r, m.valor)
+                    | number:(metricaSabana === 'UNI' ? '1.3-3' : '1.2-2')
+                }}
+              </ng-container>
+              <ng-template #guionSabana>—</ng-template>
+            </td>
+            <td class="num-cell block-start font-bold">
+              <ng-container *ngIf="metricaSabana === 'PESOS'">
+                {{ r.acumulado_corte.pesos | number:'1.2-2' }}
+              </ng-container>
+              <ng-container *ngIf="metricaSabana === 'VOLUMEN'">
+                {{ r.maneja_volumen ? (r.acumulado_corte.volumen | number:'1.2-2') : '—' }}
+              </ng-container>
+              <ng-container *ngIf="metricaSabana === 'UNI'">
+                {{ r.acumulado_corte.uni | number:'1.3-3' }}
+              </ng-container>
+            </td>
+            <td class="num-cell dif-cell">
+              <ng-container *ngIf="metricaSabana === 'PESOS'">
+                {{ r.acumulado_corte.promedio_pesos | number:'1.2-2' }}
+              </ng-container>
+              <ng-container *ngIf="metricaSabana === 'VOLUMEN'">
+                {{ r.maneja_volumen ? (r.acumulado_corte.promedio_volumen | number:'1.2-2') : '—' }}
+              </ng-container>
+              <ng-container *ngIf="metricaSabana === 'UNI'">
+                {{ r.acumulado_corte.uni | number:'1.3-3' }}
+              </ng-container>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ========================================================================= -->
+  <!-- MODAL DE AUDITORÍA / DRILL-DOWN POR RUBRO                                 -->
+  <!-- ========================================================================= -->
+  <div class="modal-backdrop" *ngIf="modalDrillDownAbierto" (click)="cerrarDrillDown()">
+    <div class="modal-card" (click)="$event.stopPropagation()">
+      <header class="modal-header">
+        <div>
+          <span class="modal-badge">
+            Auditoría de Rubro #{{ drillDownRubroSeleccionado?.codigo_bd_texto || drillDownRubroSeleccionado?.rubro_id }}
+          </span>
+          <h2>{{ drillDownRubroSeleccionado?.nombre }}</h2>
+        </div>
+
+        <div class="modal-period-switch" *ngIf="comparativo">
+          <button
+            type="button"
+            [class.active]="drillDownPeriodoTipo === 'ACTUAL'"
+            (click)="cambiarPeriodoDrillDown('ACTUAL')"
+          >
+            Mes Actual ({{ tituloPeriodoActual }})
+          </button>
+          <button
+            type="button"
+            [class.active]="drillDownPeriodoTipo === 'COMPARADO'"
+            (click)="cambiarPeriodoDrillDown('COMPARADO')"
+          >
+            Comparado ({{ tituloPeriodoComparado }})
+          </button>
+        </div>
+
+        <button type="button" class="btn-close" (click)="cerrarDrillDown()">✕</button>
+      </header>
+
+      <div class="modal-body">
+        <div class="loading-box" *ngIf="cargandoDrillDown">
+          <div class="spinner"></div>
+          <span>Consultando cédula origen y movimientos de balanza...</span>
+        </div>
+
+        <div class="alert alert-error" *ngIf="errorDrillDown">
+          {{ errorDrillDown }}
+        </div>
+
+        <ng-container *ngIf="drillDownData && !cargandoDrillDown">
+          <div class="drill-summary-bar" *ngIf="drillDownData.resumen_celda">
+            <div>
+              <span>Importe Mes ($):</span>
+              <strong>${{ drillDownData.resumen_celda.mes_pesos | number:'1.2-2' }}</strong>
+            </div>
+            <div>
+              <span>Volumen Mes ({{ letraColumnaVolumen }}):</span>
+              <strong>{{ drillDownData.resumen_celda.mes_volumen | number:'1.2-2' }}</strong>
+            </div>
+            <div>
+              <span>Factor UNI:</span>
+              <strong>${{ drillDownData.resumen_celda.mes_uni | number:'1.4-4' }}</strong>
+            </div>
+            <div>
+              <span>Acumulado YTD ($):</span>
+              <strong>${{ drillDownData.resumen_celda.acum_pesos | number:'1.2-2' }}</strong>
+            </div>
+          </div>
+
+          <!-- 1. CÉDULA DE GASTOS DE 6 COLUMNAS -->
+          <div
+            class="drill-table-wrap"
+            *ngIf="drillDownData.tipo_drilldown === 'CEDULA_GASTOS_6_COLUMNAS'"
+          >
+            <table class="drill-table">
+              <thead>
+                <tr>
+                  <th>Cuenta Contable</th>
+                  <th>Concepto Cédula de Gastos</th>
+                  <th class="num">Contable ($)</th>
+                  <th class="num">+ Ajuste ($)</th>
+                  <th class="num">- Conciliable UBO ($)</th>
+                  <th class="num">- Planeación ($)</th>
+                  <th class="num">+ R.T. ($)</th>
+                  <th class="num">= Total UBO ($)</th>
+                </tr>
+              </thead>
+              <tbody>
+                <ng-container *ngFor="let item of drillDownData.renglones">
+                  <tr>
+                    <td class="mono">{{ item.codigo_cuenta || 'S/C' }}</td>
+                    <td><strong>{{ item.concepto_nombre }}</strong></td>
+                    <td class="num">{{ item.importe_contable | number:'1.2-2' }}</td>
+                    <td class="num">{{ item.ajuste_gastos | number:'1.2-2' }}</td>
+                    <td class="num">{{ item.conciliable_ubo | number:'1.2-2' }}</td>
+                    <td class="num">{{ item.planeacion_contra | number:'1.2-2' }}</td>
+                    <td class="num">{{ item.importe_rt | number:'1.2-2' }}</td>
+                    <td class="num font-bold">{{ item.total_ubo | number:'1.2-2' }}</td>
+                  </tr>
+                  <tr
+                    *ngFor="let sub of item.subcuentas_balanza"
+                    class="subcuenta-balanza-row"
+                  >
+                    <td class="mono sub-indent">↳ {{ sub.cuenta_contable }}</td>
+                    <td class="sub-desc">{{ sub.descripcion }}</td>
+                    <td class="num">{{ sub.neto_mes | number:'1.2-2' }}</td>
+                    <td colspan="5" class="sub-meta">
+                      Cargos: ${{ sub.cargos | number:'1.2-2' }} | Abonos: ${{ sub.abonos | number:'1.2-2' }}
+                    </td>
+                  </tr>
+                </ng-container>
+              </tbody>
+              <tfoot>
+                <tr>
+                  <th colspan="2">TOTAL RUBRO EN CÉDULA</th>
+                  <th class="num">{{ drillDownData.totales_cedula['suma_contable'] | number:'1.2-2' }}</th>
+                  <th class="num">{{ drillDownData.totales_cedula['suma_ajuste_gastos'] | number:'1.2-2' }}</th>
+                  <th class="num">{{ drillDownData.totales_cedula['suma_conciliable_ubo'] | number:'1.2-2' }}</th>
+                  <th class="num">{{ drillDownData.totales_cedula['suma_planeacion_contra'] | number:'1.2-2' }}</th>
+                  <th class="num">{{ drillDownData.totales_cedula['suma_importe_rt'] | number:'1.2-2' }}</th>
+                  <th class="num">{{ drillDownData.totales_cedula['gran_total_ubo'] | number:'1.2-2' }}</th>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+
+          <!-- 2. CÉDULA DE COMPRAS Y EMBARQUES -->
+          <div
+            class="drill-table-wrap"
+            *ngIf="drillDownData.tipo_drilldown === 'CEDULA_COMPRAS_EMBARQUES'"
+          >
+            <table class="drill-table">
+              <thead>
+                <tr>
+                  <th>Sección</th>
+                  <th>Proveedor</th>
+                  <th>Descripción / Folio</th>
+                  <th class="num">Volumen ({{ letraColumnaVolumen }})</th>
+                  <th class="num">Importe ($)</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let emb of drillDownData.renglones">
+                  <td>{{ emb.seccion }}</td>
+                  <td><strong>{{ emb.proveedor || 'General' }}</strong></td>
+                  <td>{{ emb.descripcion }} {{ emb.folio_embarque ? '(' + emb.folio_embarque + ')' : '' }}</td>
+                  <td class="num">{{ emb.volumen_kg_lt | number:'1.2-2' }}</td>
+                  <td class="num font-bold">{{ emb.importe_pesos | number:'1.2-2' }}</td>
+                </tr>
+              </tbody>
+              <tfoot>
+                <tr>
+                  <th colspan="3">TOTAL COMPRAS / EMBARQUES</th>
+                  <th class="num">{{ drillDownData.totales_cedula['suma_volumen'] | number:'1.2-2' }}</th>
+                  <th class="num">{{ drillDownData.totales_cedula['suma_pesos'] | number:'1.2-2' }}</th>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+
+          <!-- 3. CÉDULA DE VENTAS / COSTO / OTROS RUBROS -->
+          <div
+            class="drill-table-wrap"
+            *ngIf="
+              drillDownData.tipo_drilldown === 'CEDULA_VENTAS_DETALLE' ||
+              drillDownData.tipo_drilldown === 'CEDULA_COSTO_INVENTARIO' ||
+              drillDownData.tipo_drilldown === 'CEDULA_OTROS_RUBROS'
+            "
+          >
+            <table class="drill-table">
+              <thead>
+                <tr>
+                  <th>Concepto / Canal</th>
+                  <th class="num">Importe / Contable ($)</th>
+                  <th class="num">Volumen / Ajuste</th>
+                  <th class="num">Total Neto / Unitario</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let row of drillDownData.renglones">
+                  <td>
+                    <strong>{{ row.canal_nombre || row.concepto || row.concepto_nombre }}</strong>
+                    <small *ngIf="row.codigo_cuenta" class="mono"> ({{ row.codigo_cuenta }})</small>
+                  </td>
+                  <td class="num">
+                    {{ (row.importe_pesos ?? row.importe_contable ?? 0) | number:'1.2-2' }}
+                  </td>
+                  <td class="num">
+                    {{ (row.volumen_kg_lt ?? row.ajuste_otros ?? 0) | number:'1.2-2' }}
+                  </td>
+                  <td class="num font-bold">
+                    {{ (row.importe_neto ?? row.unitario_pesos ?? row.unitario ?? 0) | number:'1.2-4' }}
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </ng-container>
+      </div>
+    </div>
+  </div>
+</div>

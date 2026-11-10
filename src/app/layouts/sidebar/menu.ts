@@ -986,7 +986,7 @@ export const MENU: MenuItem[] = [
     subItems: [
       {
         id: 8,
-        label: "Cargar Polizas",
+        label: "Balanza de Comprobación",
         link: "/ubos/cargar-poliza",
         parentId: 45,
         permission: "view sub modulo asistencia",
@@ -1002,6 +1002,20 @@ export const MENU: MenuItem[] = [
         id: 12,
         label: "Cédula de Gastos",
         link: "/ubos/cedula-gastos",
+        parentId: 45,
+        permission: "view sub modulo empleados",
+      },
+      {
+        id: 12,
+        label: "Cédula de Costos",
+        link: "/ubos/cedula-costos",
+        parentId: 45,
+        permission: "view sub modulo empleados",
+      },
+      {
+        id: 12,
+        label: "UBO",
+        link: "/ubos/ubo-energeticos",
         parentId: 45,
         permission: "view sub modulo empleados",
       },

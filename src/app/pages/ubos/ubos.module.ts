@@ -9,13 +9,17 @@ import { UIModule } from 'src/app/shared/ui/ui.module';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { CedulaCostoComponent } from './cedula-costo/cedula-costo.component';
 import { CedulaIngresosComponent } from './cedula-ingresos/cedula-ingresos.component';
+import { PolizaComprobacionComponent } from './poliza-comprobacion/poliza-comprobacion.component';
+import { UboEnergeticosComponent } from './ubo-energeticos/ubo-energeticos.component';
 
 
 @NgModule({
   declarations: [
     CedulaGastosComponent,
     CedulaCostoComponent,
-    CedulaIngresosComponent
+    CedulaIngresosComponent,
+    PolizaComprobacionComponent,
+    UboEnergeticosComponent
   ],
   imports: [
     CommonModule,
