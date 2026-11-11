@@ -5,6 +5,7 @@ import { CedulaIngresosComponent } from './cedula-ingresos/cedula-ingresos.compo
 import { PolizaComprobacionComponent } from './poliza-comprobacion/poliza-comprobacion.component';
 import { UboEnergeticosComponent } from './ubo-energeticos/ubo-energeticos.component';
 import { CedulaCostoComponent } from './cedula-costo/cedula-costo.component';
+import { ReporteEnerComponent } from './reporte-ener/reporte-ener.component';
 
 const routes: Routes = [
   { path: 'cedula-gastos', component: CedulaGastosComponent },
@@ -12,6 +13,7 @@ const routes: Routes = [
   { path: 'cedula-ingresos', component: CedulaIngresosComponent },
   { path: 'cargar-poliza', component: PolizaComprobacionComponent },
   { path: 'ubo-energeticos', component: UboEnergeticosComponent },
+    { path: 'dashboard-energeticos', component: ReporteEnerComponent },
 ];
 
 @NgModule({

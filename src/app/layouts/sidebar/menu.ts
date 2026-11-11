@@ -1019,6 +1019,13 @@ export const MENU: MenuItem[] = [
         parentId: 45,
         permission: "view sub modulo empleados",
       },
+      {
+        id: 12,
+        label: "Dashboard UBO",
+        link: "/ubos/dashboard-energeticos",
+        parentId: 45,
+        permission: "view sub modulo empleados",
+      },
     ],
   },
 ];

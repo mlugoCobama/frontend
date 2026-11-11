@@ -1,0 +1,1135 @@
+<div class="dir-dashboard-page">
+  <!-- =====================================================================
+       CABECERA EJECUTIVA Y CONTROLES GLOBALES DE DIRECCIÓN
+       ===================================================================== -->
+  <header class="dir-topbar">
+    <div class="brand-block">
+      <div class="brand-icon">DIR</div>
+      <div>
+        <h1>Dashboard Ejecutivo de Dirección UBO / UNO</h1>
+        <p class="subtitle" *ngIf="datos as d">
+          <strong>{{ d.alcance.titulo }}</strong>
+          · {{ nombreMes(d.alcance.mes_actual) }} {{ d.alcance.anio_actual }}
+          vs {{ nombreMes(d.alcance.mes_comparado) }} {{ d.alcance.anio_comparado }}
+        </p>
+      </div>
+    </div>
+
+    <div class="controls-row">
+      <!-- Selector Consolidado vs Planta -->
+      <div class="ctrl-group">
+        <label>Alcance Operativo</label>
+        <select [(ngModel)]="unidadOperativaId" (change)="cargarDashboard()">
+          <option [ngValue]="0">🏢 CONSOLIDADO (14 PLANTAS)</option>
+          <option *ngFor="let p of datos?.plantas_catalogo" [ngValue]="p.id">
+            {{ p.codigo }} - {{ p.nombre }}
+          </option>
+        </select>
+      </div>
+
+      <div class="ctrl-group">
+        <label>Año</label>
+        <input
+          type="number"
+          min="2020"
+          max="2050"
+          [(ngModel)]="anioSeleccionado"
+          (change)="cargarDashboard()"
+        />
+      </div>
+
+      <div class="ctrl-group">
+        <label>Mes</label>
+        <select [(ngModel)]="mesSeleccionado" (change)="cargarDashboard()">
+          <option *ngFor="let m of meses" [ngValue]="m.valor">{{ m.nombre }}</option>
+        </select>
+      </div>
+
+      <div class="ctrl-group">
+        <label>Comparar vs</label>
+        <select [(ngModel)]="tipoComparativo" (change)="cargarDashboard()">
+          <option value="MES_ANTERIOR">Mes Anterior</option>
+          <option value="ANIO_ANTERIOR">Año Anterior</option>
+        </select>
+      </div>
+
+      <!-- Switch Horizonte Temporal: MES vs ACUMULADO YTD -->
+      <div class="ctrl-group">
+        <label>Horizonte</label>
+        <div class="pill-switch">
+          <button
+            type="button"
+            [class.active]="horizonteTemporal === 'MES'"
+            (click)="horizonteTemporal = 'MES'"
+          >
+            Mes
+          </button>
+          <button
+            type="button"
+            [class.active]="horizonteTemporal === 'ACUMULADO'"
+            (click)="horizonteTemporal = 'ACUMULADO'"
+          >
+            Acumulado YTD
+          </button>
+        </div>
+      </div>
+
+      <!-- Switch Modo de Lectura: PESOS ($) vs UNITARIO ($/L) -->
+      <div class="ctrl-group">
+        <label>Lectura</label>
+        <div class="pill-switch highlight-unit">
+          <button
+            type="button"
+            [class.active]="modoUnidad === 'PESOS'"
+            (click)="modoUnidad = 'PESOS'"
+          >
+            $ Pesos
+          </button>
+          <button
+            type="button"
+            [class.active]="modoUnidad === 'UNI'"
+            (click)="modoUnidad = 'UNI'"
+          >
+            {{ etiquetaUnitario }} Unitario
+          </button>
+        </div>
+      </div>
+
+      <button
+        *ngIf="unidadOperativaId > 0"
+        type="button"
+        class="btn-reset-scope"
+        (click)="limpiarFiltroPlanta()"
+        title="Volver a ver las 14 plantas consolidadas"
+      >
+        Ver Consolidado
+      </button>
+    </div>
+  </header>
+
+  <div *ngIf="mensajeError" class="alert-error">
+    <span>{{ mensajeError }}</span>
+    <button type="button" (click)="cargarDashboard()">Reintentar</button>
+  </div>
+
+  <div *ngIf="cargando" class="loading-banner">
+    <span class="spinner"></span>
+    <span>Calculando indicadores ejecutivos de dirección...</span>
+  </div>
+
+  <ng-container *ngIf="!cargando && datos as d">
+    <!-- ===================================================================
+         FILA 1: LOS 6 INDICADORES EJECUTIVOS PRINCIPALES (SCORECARDS)
+         Ventas ($) | Ventas (Litros) | U.B. | Gastos | U.B.O. | U.N.O.
+         =================================================================== -->
+    <section class="kpi-executive-grid">
+      <!-- 1. VENTAS EN PESOS -->
+      <article class="kpi-card card-ventas-pesos">
+        <div class="kpi-top">
+          <span class="kpi-title">1. Ventas en Pesos</span>
+          <span
+            class="kpi-badge"
+            [class.pos]="esVariacionFavorable(false, difRubro(d.kpis_principales.ventas_pesos))"
+            [class.neg]="!esVariacionFavorable(false, difRubro(d.kpis_principales.ventas_pesos))"
+          >
+            {{ pctRubro(d.kpis_principales.ventas_pesos) >= 0 ? '▲' : '▼' }}
+            {{ pctRubro(d.kpis_principales.ventas_pesos) | number : '1.1-1' }}%
+          </span>
+        </div>
+        <div class="kpi-main-value">
+          <ng-container *ngIf="modoUnidad === 'PESOS'; else tplVentaUni">
+            ${{ bloquePeriodo(d.kpis_principales.ventas_pesos)?.actual_pesos | number : '1.0-0' }}
+          </ng-container>
+          <ng-template #tplVentaUni>
+            ${{ bloquePeriodo(d.kpis_principales.ventas_pesos)?.actual_uni | number : '1.2-4' }}
+            <small>{{ etiquetaUnitario }}</small>
+          </ng-template>
+        </div>
+        <div class="kpi-submetrics">
+          <span>
+            Precio Prom:
+            <strong>
+              ${{ bloquePeriodo(d.kpis_principales.ventas_pesos)?.actual_uni | number : '1.2-2' }}
+              {{ etiquetaUnitario }}
+            </strong>
+          </span>
+          <span>
+            Ant: ${{
+              (modoUnidad === 'PESOS'
+                ? bloquePeriodo(d.kpis_principales.ventas_pesos)?.comp_pesos
+                : bloquePeriodo(d.kpis_principales.ventas_pesos)?.comp_uni
+              ) | number : (modoUnidad === 'PESOS' ? '1.0-0' : '1.2-2')
+            }}
+          </span>
+        </div>
+      </article>
+
+      <!-- 2. VENTAS EN LITROS / KG -->
+      <article class="kpi-card card-ventas-vol">
+        <div class="kpi-top">
+          <span class="kpi-title">2. Ventas en {{ unidadVolumen }}</span>
+          <span
+            class="kpi-badge"
+            [class.pos]="(bloquePeriodo(d.kpis_principales.ventas_volumen)?.pct_volumen || 0) >= 0"
+            [class.neg]="(bloquePeriodo(d.kpis_principales.ventas_volumen)?.pct_volumen || 0) < 0"
+          >
+            {{ (bloquePeriodo(d.kpis_principales.ventas_volumen)?.pct_volumen || 0) >= 0 ? '▲' : '▼' }}
+            {{ bloquePeriodo(d.kpis_principales.ventas_volumen)?.pct_volumen | number : '1.1-1' }}%
+          </span>
+        </div>
+        <div class="kpi-main-value">
+          {{ bloquePeriodo(d.kpis_principales.ventas_volumen)?.actual_volumen | number : '1.0-0' }}
+          <small>{{ unidadVolumen }}</small>
+        </div>
+        <div class="kpi-submetrics">
+          <span>
+            Prom. Diario ({{
+              horizonteTemporal === 'MES'
+                ? d.kpis_principales.ventas_volumen.dias_mes_actual
+                : d.kpis_principales.ventas_volumen.dias_acum_actual
+            }}d):
+            <strong>
+              {{
+                (horizonteTemporal === 'MES'
+                  ? d.kpis_principales.ventas_volumen.promedio_diario_mes
+                  : d.kpis_principales.ventas_volumen.promedio_diario_acum
+                ) | number : '1.0-0'
+              }}
+              {{ unidadVolumen }}/día
+            </strong>
+          </span>
+        </div>
+      </article>
+
+      <!-- 3. UTILIDAD BRUTA (U.B.) -->
+      <article class="kpi-card card-ub">
+        <div class="kpi-top">
+          <span class="kpi-title">3. Utilidad Bruta (U.B.)</span>
+          <span
+            class="kpi-badge"
+            [class.pos]="esVariacionFavorable(false, difRubro(d.kpis_principales.ub))"
+            [class.neg]="!esVariacionFavorable(false, difRubro(d.kpis_principales.ub))"
+          >
+            {{ pctRubro(d.kpis_principales.ub) >= 0 ? '▲' : '▼' }}
+            {{ pctRubro(d.kpis_principales.ub) | number : '1.1-1' }}%
+          </span>
+        </div>
+        <div class="kpi-main-value">
+          <ng-container *ngIf="modoUnidad === 'PESOS'; else tplUbUni">
+            ${{ bloquePeriodo(d.kpis_principales.ub)?.actual_pesos | number : '1.0-0' }}
+          </ng-container>
+          <ng-template #tplUbUni>
+            ${{ bloquePeriodo(d.kpis_principales.ub)?.actual_uni | number : '1.2-4' }}
+            <small>{{ etiquetaUnitario }}</small>
+          </ng-template>
+        </div>
+        <div class="kpi-submetrics">
+          <span>
+            Unitario:
+            <strong>
+              ${{ bloquePeriodo(d.kpis_principales.ub)?.actual_uni | number : '1.2-2' }}
+              {{ etiquetaUnitario }}
+            </strong>
+          </span>
+          <span>
+            Margen:
+            <strong>
+              {{
+                (horizonteTemporal === 'MES'
+                  ? d.kpis_principales.ub.margen_sobre_venta_mes
+                  : d.kpis_principales.ub.margen_sobre_venta_acum
+                ) | number : '1.1-1'
+              }}%
+            </strong>
+          </span>
+        </div>
+      </article>
+
+      <!-- 4. GASTOS OPERATIVOS -->
+      <article class="kpi-card card-gastos">
+        <div class="kpi-top">
+          <span class="kpi-title">4. Gastos Operativos</span>
+          <span
+            class="kpi-badge"
+            [class.pos]="esVariacionFavorable(true, difRubro(d.kpis_principales.gastos))"
+            [class.neg]="!esVariacionFavorable(true, difRubro(d.kpis_principales.gastos))"
+          >
+            {{ pctRubro(d.kpis_principales.gastos) >= 0 ? '▲' : '▼' }}
+            {{ pctRubro(d.kpis_principales.gastos) | number : '1.1-1' }}%
+          </span>
+        </div>
+        <div class="kpi-main-value">
+          <ng-container *ngIf="modoUnidad === 'PESOS'; else tplGastoUni">
+            ${{ bloquePeriodo(d.kpis_principales.gastos)?.actual_pesos | number : '1.0-0' }}
+          </ng-container>
+          <ng-template #tplGastoUni>
+            ${{ bloquePeriodo(d.kpis_principales.gastos)?.actual_uni | number : '1.2-4' }}
+            <small>{{ etiquetaUnitario }}</small>
+          </ng-template>
+        </div>
+        <div class="kpi-submetrics">
+          <span>
+            Costo Op:
+            <strong>
+              ${{ bloquePeriodo(d.kpis_principales.gastos)?.actual_uni | number : '1.2-2' }}
+              {{ etiquetaUnitario }}
+            </strong>
+          </span>
+          <span>
+            s/Venta:
+            <strong>
+              {{
+                (horizonteTemporal === 'MES'
+                  ? d.kpis_principales.gastos.margen_sobre_venta_mes
+                  : d.kpis_principales.gastos.margen_sobre_venta_acum
+                ) | number : '1.1-1'
+              }}%
+            </strong>
+          </span>
+        </div>
+      </article>
+
+      <!-- 5. U.B.O. (UTILIDAD BRUTA OPERATIVA) -->
+      <article
+        class="kpi-card card-ubo"
+        [class.card-negative]="(bloquePeriodo(d.kpis_principales.ubo)?.actual_pesos || 0) < 0"
+      >
+        <div class="kpi-top">
+          <span class="kpi-title">5. U.B.O. Operativo</span>
+          <span
+            class="kpi-badge"
+            [class.pos]="esVariacionFavorable(false, difRubro(d.kpis_principales.ubo))"
+            [class.neg]="!esVariacionFavorable(false, difRubro(d.kpis_principales.ubo))"
+          >
+            {{ pctRubro(d.kpis_principales.ubo) >= 0 ? '▲' : '▼' }}
+            {{ pctRubro(d.kpis_principales.ubo) | number : '1.1-1' }}%
+          </span>
+        </div>
+        <div class="kpi-main-value">
+          <ng-container *ngIf="modoUnidad === 'PESOS'; else tplUboUni">
+            ${{ bloquePeriodo(d.kpis_principales.ubo)?.actual_pesos | number : '1.0-0' }}
+          </ng-container>
+          <ng-template #tplUboUni>
+            ${{ bloquePeriodo(d.kpis_principales.ubo)?.actual_uni | number : '1.2-4' }}
+            <small>{{ etiquetaUnitario }}</small>
+          </ng-template>
+        </div>
+        <div class="kpi-submetrics">
+          <span>
+            UBO Unit:
+            <strong>
+              ${{ bloquePeriodo(d.kpis_principales.ubo)?.actual_uni | number : '1.2-2' }}
+              {{ etiquetaUnitario }}
+            </strong>
+          </span>
+          <span>
+            Margen Op:
+            <strong>
+              {{
+                (horizonteTemporal === 'MES'
+                  ? d.kpis_principales.ubo.margen_sobre_venta_mes
+                  : d.kpis_principales.ubo.margen_sobre_venta_acum
+                ) | number : '1.1-1'
+              }}%
+            </strong>
+          </span>
+        </div>
+      </article>
+
+      <!-- 6. U.N.O. (UTILIDAD NETA OPERATIVA) -->
+      <article
+        class="kpi-card card-uno"
+        [class.card-negative]="(bloquePeriodo(d.kpis_principales.uno)?.actual_pesos || 0) < 0"
+      >
+        <div class="kpi-top">
+          <span class="kpi-title">6. U.N.O. Final</span>
+          <span
+            class="kpi-badge"
+            [class.pos]="esVariacionFavorable(false, difRubro(d.kpis_principales.uno))"
+            [class.neg]="!esVariacionFavorable(false, difRubro(d.kpis_principales.uno))"
+          >
+            {{ pctRubro(d.kpis_principales.uno) >= 0 ? '▲' : '▼' }}
+            {{ pctRubro(d.kpis_principales.uno) | number : '1.1-1' }}%
+          </span>
+        </div>
+        <div class="kpi-main-value">
+          <ng-container *ngIf="modoUnidad === 'PESOS'; else tplUnoUni">
+            ${{ bloquePeriodo(d.kpis_principales.uno)?.actual_pesos | number : '1.0-0' }}
+          </ng-container>
+          <ng-template #tplUnoUni>
+            ${{ bloquePeriodo(d.kpis_principales.uno)?.actual_uni | number : '1.2-4' }}
+            <small>{{ etiquetaUnitario }}</small>
+          </ng-template>
+        </div>
+        <div class="kpi-submetrics">
+          <span>
+            UNO Unit:
+            <strong>
+              ${{ bloquePeriodo(d.kpis_principales.uno)?.actual_uni | number : '1.2-2' }}
+              {{ etiquetaUnitario }}
+            </strong>
+          </span>
+          <span>
+            Margen Neto:
+            <strong>
+              {{
+                (horizonteTemporal === 'MES'
+                  ? d.kpis_principales.uno.margen_sobre_venta_mes
+                  : d.kpis_principales.uno.margen_sobre_venta_acum
+                ) | number : '1.1-1'
+              }}%
+            </strong>
+          </span>
+        </div>
+      </article>
+    </section>
+
+    <!-- ===================================================================
+         SELECTOR DE ENFOQUE DIRECTIVO (OPERATIVO VS ADMINISTRATIVO)
+         =================================================================== -->
+    <nav class="director-role-tabs">
+      <button
+        type="button"
+        class="role-tab"
+        [class.active]="enfoqueDirector === 'OPERATIVO'"
+        (click)="enfoqueDirector = 'OPERATIVO'"
+      >
+        <span class="tab-badge">VISTA 1</span>
+        <div>
+          <strong>Enfoque Director Operativo</strong>
+          <small>Ritmo de Litros, Mezcla de Canales, Gasto en Ruta/Planta ({{ etiquetaUnitario }}) y Cuadrante de las 14 Plantas</small>
+        </div>
+      </button>
+
+      <button
+        type="button"
+        class="role-tab"
+        [class.active]="enfoqueDirector === 'ADMINISTRATIVO'"
+        (click)="enfoqueDirector = 'ADMINISTRATIVO'"
+      >
+        <span class="tab-badge">VISTA 2</span>
+        <div>
+          <strong>Enfoque Director Administrativo y Financiero</strong>
+          <small>Cascada Ventas ➔ UB ➔ UBO ➔ UNO, Pareto y Conciliación de Gastos, Costo por Proveedor y Auditoría</small>
+        </div>
+      </button>
+    </nav>
+
+    <!-- ===================================================================
+         VISTA 1: DIRECTOR OPERATIVO (VOLUMEN, CANALES, FLOTA Y BENCHMARKING)
+         =================================================================== -->
+    <div *ngIf="enfoqueDirector === 'OPERATIVO'" class="role-view-container">
+      <!-- Cinta de Eficiencia Operativa Rápida -->
+      <div class="op-QuickStrip">
+        <div class="op-metric">
+          <span class="lbl">Ritmo de Venta Diaria ({{ d.vista_operativa.ritmo_y_eficiencia.dias_habiles_mes }} días)</span>
+          <strong>
+            {{ d.vista_operativa.ritmo_y_eficiencia.venta_diaria_mes_vol | number : '1.0-0' }}
+            {{ unidadVolumen }} / día
+          </strong>
+          <small>
+            Periodo Comp: {{ d.vista_operativa.ritmo_y_eficiencia.venta_diaria_comp_vol | number : '1.0-0' }}
+            {{ unidadVolumen }}/día
+          </small>
+        </div>
+
+        <div class="op-metric">
+          <span class="lbl">Eficiencia Volumétrica de Gas (Efic)</span>
+          <strong [class.neg]="d.vista_operativa.ritmo_y_eficiencia.eficiencia_pct_mes < 0">
+            {{ d.vista_operativa.ritmo_y_eficiencia.eficiencia_pct_mes | number : '1.2-2' }}%
+          </strong>
+          <small>
+            Impacto: ${{ d.vista_operativa.ritmo_y_eficiencia.eficiencia_pesos_mes | number : '1.0-0' }}
+          </small>
+        </div>
+
+        <div class="op-metric">
+          <span class="lbl">Rendimiento E.F.E. (Rto)</span>
+          <strong>{{ d.vista_operativa.ritmo_y_eficiencia.rto_efe_pct_mes | number : '1.2-2' }}%</strong>
+          <small>
+            Valor por punto: ${{ d.vista_operativa.ritmo_y_eficiencia.rto_efe_pesos_punto | number : '1.0-0' }}
+          </small>
+        </div>
+
+        <div class="op-metric">
+          <span class="lbl">Autoconsumo Operativo (Rubro 16)</span>
+          <strong>
+            {{ bloquePeriodo(d.vista_operativa.ritmo_y_eficiencia.autoconsumo)?.actual_volumen | number : '1.0-0' }}
+            {{ unidadVolumen }}
+          </strong>
+          <small>
+            Importe: ${{ bloquePeriodo(d.vista_operativa.ritmo_y_eficiencia.autoconsumo)?.actual_pesos | number : '1.0-0' }}
+          </small>
+        </div>
+      </div>
+
+      <!-- Fila Central Operativa: Tendencia Combinada 12 Meses + Cuadrante de las 14 Plantas -->
+      <div class="dashboard-two-cols">
+        <!-- GRÁFICA 1: Tendencia Mensual Volumen (Barras) vs UB / Gastos / UBO / UNO (Líneas) -->
+        <section class="panel-card">
+          <div class="panel-header">
+            <div>
+              <h2>Evolución Anual: Volumen ({{ unidadVolumen }}) vs. Rentabilidad ({{ modoUnidad === 'UNI' ? etiquetaUnitario : '$' }})</h2>
+              <p>Detecta si el incremento en litros se traduce en mayor UBO/UNO o si el gasto y descuento lo absorben</p>
+            </div>
+            <div class="chart-legend">
+              <span class="leg-item"><i class="swatch bar-vol"></i> Ventas ({{ unidadVolumen }})</span>
+              <span class="leg-item"><i class="swatch line-ub"></i> U.B.</span>
+              <span class="leg-item"><i class="swatch line-gasto"></i> Gastos</span>
+              <span class="leg-item"><i class="swatch line-ubo"></i> U.B.O.</span>
+              <span class="leg-item"><i class="swatch line-uno"></i> U.N.O.</span>
+            </div>
+          </div>
+
+          <div class="svg-chart-container">
+            <svg viewBox="0 0 760 265" class="combo-svg">
+              <!-- Línea Cero de referencia -->
+              <line
+                x1="50"
+                [attr.y1]="yValorRentabilidad(0)"
+                x2="720"
+                [attr.y2]="yValorRentabilidad(0)"
+                stroke="#94a3b8"
+                stroke-dasharray="4 3"
+                stroke-width="1"
+              />
+
+              <!-- Barras de Volumen Mensual -->
+              <g *ngFor="let item of d.tendencia_anual; let idx = index">
+                <rect
+                  [attr.x]="xMesCombo(idx) - 16"
+                  [attr.y]="225 - alturaBarraVolumen(item.ventas_volumen)"
+                  width="32"
+                  [attr.height]="alturaBarraVolumen(item.ventas_volumen)"
+                  rx="4"
+                  [attr.fill]="item.mes === mesSeleccionado ? '#bfdbfe' : '#e2e8f0'"
+                  [attr.stroke]="item.mes === mesSeleccionado ? '#2563eb' : '#cbd5e1'"
+                >
+                  <title>
+                    {{ item.mes_corto }}: {{ item.ventas_volumen | number : '1.0-0' }} {{ unidadVolumen }}
+                  </title>
+                </rect>
+
+                <!-- Etiqueta Mes X -->
+                <text
+                  [attr.x]="xMesCombo(idx)"
+                  y="246"
+                  text-anchor="middle"
+                  class="axis-label"
+                  [class.active-month]="item.mes === mesSeleccionado"
+                >
+                  {{ item.mes_corto }}
+                </text>
+              </g>
+
+              <!-- Polilíneas de Rentabilidad: UB, Gastos, UBO, UNO -->
+              <polyline
+                fill="none"
+                stroke="#f59e0b"
+                stroke-width="2.2"
+                [attr.points]="puntosPolilineaTendencia('ub')"
+              />
+              <polyline
+                fill="none"
+                stroke="#ef4444"
+                stroke-width="2"
+                stroke-dasharray="4 2"
+                [attr.points]="puntosPolilineaTendencia('gastos')"
+              />
+              <polyline
+                fill="none"
+                stroke="#0284c7"
+                stroke-width="3"
+                [attr.points]="puntosPolilineaTendencia('ubo')"
+              />
+              <polyline
+                fill="none"
+                stroke="#059669"
+                stroke-width="3"
+                [attr.points]="puntosPolilineaTendencia('uno')"
+              />
+
+              <!-- Nodos interactivos sobre UBO y UNO -->
+              <g *ngFor="let item of d.tendencia_anual; let idx = index">
+                <circle
+                  [attr.cx]="xMesCombo(idx)"
+                  [attr.cy]="yValorRentabilidad(valorPuntoTendencia(item, 'ubo'))"
+                  r="4"
+                  fill="#0284c7"
+                  stroke="#fff"
+                  stroke-width="1.5"
+                >
+                  <title>
+                    {{ item.mes_corto }} UBO: {{ valorPuntoTendencia(item, 'ubo') | number : '1.2-2' }}
+                  </title>
+                </circle>
+                <circle
+                  [attr.cx]="xMesCombo(idx)"
+                  [attr.cy]="yValorRentabilidad(valorPuntoTendencia(item, 'uno'))"
+                  r="4"
+                  fill="#059669"
+                  stroke="#fff"
+                  stroke-width="1.5"
+                >
+                  <title>
+                    {{ item.mes_corto }} UNO: {{ valorPuntoTendencia(item, 'uno') | number : '1.2-2' }}
+                  </title>
+                </circle>
+              </g>
+            </svg>
+          </div>
+        </section>
+
+        <!-- GRÁFICA 2: Matriz de Cuadrantes de las 14 Plantas (Volumen vs UBO Unitario $/L) -->
+        <section class="panel-card">
+          <div class="panel-header">
+            <div>
+              <h2>Cuadrante de Eficiencia Operativa (14 Plantas)</h2>
+              <p>Eje X: Volumen ({{ unidadVolumen }}) · Eje Y: U.B.O. Unitario ({{ etiquetaUnitario }}) · Clic en una planta para filtrarla</p>
+            </div>
+          </div>
+
+          <div class="svg-chart-container">
+            <svg viewBox="0 0 540 270" class="scatter-svg">
+              <!-- Fondos de los 4 cuadrantes -->
+              <rect
+                [attr.x]="xLineaPromedioVol"
+                y="25"
+                [attr.width]="505 - xLineaPromedioVol"
+                [attr.height]="yLineaPromedioUboUni - 25"
+                fill="rgba(16, 185, 129, 0.08)"
+              />
+              <rect
+                x="55"
+                y="25"
+                [attr.width]="xLineaPromedioVol - 55"
+                [attr.height]="yLineaPromedioUboUni - 25"
+                fill="rgba(59, 130, 246, 0.07)"
+              />
+              <rect
+                [attr.x]="xLineaPromedioVol"
+                [attr.y]="yLineaPromedioUboUni"
+                [attr.width]="505 - xLineaPromedioVol"
+                [attr.height]="235 - yLineaPromedioUboUni"
+                fill="rgba(245, 158, 11, 0.08)"
+              />
+              <rect
+                x="55"
+                [attr.y]="yLineaPromedioUboUni"
+                [attr.width]="xLineaPromedioVol - 55"
+                [attr.height]="235 - yLineaPromedioUboUni"
+                fill="rgba(239, 68, 68, 0.07)"
+              />
+
+              <!-- Líneas de Promedio del Grupo -->
+              <line
+                [attr.x1]="xLineaPromedioVol"
+                y1="25"
+                [attr.x2]="xLineaPromedioVol"
+                y2="235"
+                stroke="#64748b"
+                stroke-dasharray="4 3"
+              />
+              <line
+                x1="55"
+                [attr.y1]="yLineaPromedioUboUni"
+                x2="505"
+                [attr.y2]="yLineaPromedioUboUni"
+                stroke="#64748b"
+                stroke-dasharray="4 3"
+              />
+
+              <!-- Etiquetas de los 4 cuadrantes -->
+              <text x="498" y="40" text-anchor="end" class="quad-tag quad-star">★ ESTRELLAS (Alto Vol + Alto UBO/L)</text>
+              <text x="62" y="40" text-anchor="start" class="quad-tag quad-niche">NICHO RENTABLE (Alto UBO/L)</text>
+              <text x="498" y="228" text-anchor="end" class="quad-tag quad-giant">ALTO VOL / BAJO MARGEN</text>
+              <text x="62" y="228" text-anchor="start" class="quad-tag quad-crit">CRÍTICAS (Bajo Vol + Bajo UBO/L)</text>
+
+              <!-- Puntos de cada Planta -->
+              <g
+                *ngFor="let p of plantasBenchmarking"
+                class="scatter-node"
+                (click)="seleccionarPlantaDesdeGrafica(p.unidad_operativa_id)"
+              >
+                <circle
+                  [attr.cx]="xScatterPlanta(p)"
+                  [attr.cy]="yScatterPlanta(p)"
+                  [attr.r]="unidadOperativaId === p.unidad_operativa_id ? 9 : 6.5"
+                  [attr.fill]="
+                    p.cuadrante === 'ESTRELLA'
+                      ? '#059669'
+                      : p.cuadrante === 'NICHO_RENTABLE'
+                      ? '#2563eb'
+                      : p.cuadrante === 'GIGANTE_INEFICIENTE'
+                      ? '#d97706'
+                      : '#dc2626'
+                  "
+                  stroke="#ffffff"
+                  stroke-width="2"
+                >
+                  <title>
+                    {{ p.nombre }} | Vol: {{ (horizonteTemporal === 'MES' ? p.mes.ventas_volumen : p.acumulado.ventas_volumen) | number : '1.0-0' }} {{ unidadVolumen }} | UBO: ${{ (horizonteTemporal === 'MES' ? p.mes.ubo_uni : p.acumulado.ubo_uni) | number : '1.2-2' }} {{ etiquetaUnitario }}
+                  </title>
+                </circle>
+                <text
+                  [attr.x]="xScatterPlanta(p)"
+                  [attr.y]="yScatterPlanta(p) - 9"
+                  text-anchor="middle"
+                  class="scatter-lbl"
+                >
+                  {{ p.nombre }}
+                </text>
+              </g>
+            </svg>
+          </div>
+        </section>
+      </div>
+
+      <!-- Fila Inferior Operativa: Mezcla Comercial de Canales + Semáforo de Gasto en Ruta/Planta + Ranking 14 Plantas -->
+      <div class="dashboard-three-cols">
+        <!-- Mezcla de Canales de Venta (Rubros 2..8) -->
+        <section class="panel-card">
+          <div class="panel-header">
+            <div>
+              <h2>Mezcla de Ventas por Canal Comercial</h2>
+              <p>Participación de volumen ({{ unidadVolumen }}) y precio unitario ({{ etiquetaUnitario }}) por modalidad</p>
+            </div>
+          </div>
+
+          <div class="channel-list">
+            <div *ngFor="let c of d.vista_operativa.mezcla_canales" class="channel-row">
+              <div class="ch-head">
+                <strong>{{ c.nombre }}</strong>
+                <span class="ch-share">
+                  {{
+                    (horizonteTemporal === 'MES' ? c.participacion_vol_mes : c.participacion_vol_acum)
+                      | number : '1.1-1'
+                  }}% del vol.
+                </span>
+              </div>
+              <div class="ch-bar-track">
+                <div
+                  class="ch-bar-fill"
+                  [style.width.%]="
+                    horizonteTemporal === 'MES' ? c.participacion_vol_mes : c.participacion_vol_acum
+                  "
+                ></div>
+              </div>
+              <div class="ch-meta">
+                <span>
+                  {{ bloquePeriodo(c)?.actual_volumen | number : '1.0-0' }} {{ unidadVolumen }}
+                </span>
+                <span>
+                  ${{ bloquePeriodo(c)?.actual_pesos | number : '1.0-0' }}
+                </span>
+                <strong class="ch-price">
+                  ${{ bloquePeriodo(c)?.actual_uni | number : '1.2-2' }} {{ etiquetaUnitario }}
+                </strong>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Semáforo de Gasto Operativo de Flota y Planta ($/Litro) -->
+        <section class="panel-card">
+          <div class="panel-header">
+            <div>
+              <h2>Semáforo de Gasto en Ruta y Planta ({{ etiquetaUnitario }})</h2>
+              <p>Rubros operativos directos que impactan el UBO y Post-UBO</p>
+            </div>
+          </div>
+
+          <div class="op-expense-list">
+            <div
+              *ngFor="let g of d.vista_operativa.semaforo_gastos_operativos"
+              class="op-expense-item"
+              [class.clickable-row]="unidadOperativaId > 0"
+              (click)="abrirDrillDownRubro(g.rubro_id, g.nombre)"
+            >
+              <div class="exp-top">
+                <div>
+                  <span class="sec-tag" [class.post-ubo]="g.seccion === 'POST_UBO'">
+                    {{ g.seccion === 'POST_UBO' ? 'POST-UBO' : 'OPERATIVO' }}
+                  </span>
+                  <strong>{{ g.nombre }}</strong>
+                </div>
+                <span
+                  class="var-pill"
+                  [class.good]="esVariacionFavorable(true, difRubro(g))"
+                  [class.bad]="!esVariacionFavorable(true, difRubro(g))"
+                >
+                  {{ bloquePeriodo(g)?.dif_uni! >= 0 ? '+' : '' }}{{ bloquePeriodo(g)?.dif_uni | number : '1.2-3' }}
+                  {{ etiquetaUnitario }}
+                </span>
+              </div>
+
+              <div class="exp-values">
+                <span class="unit-cost">
+                  ${{ bloquePeriodo(g)?.actual_uni | number : '1.2-3' }} {{ etiquetaUnitario }}
+                </span>
+                <span class="total-cost">
+                  ${{ bloquePeriodo(g)?.actual_pesos | number : '1.0-0' }}
+                  <small>({{ g.pct_sobre_gasto_total_mes | number : '1.1-1' }}% del gasto)</small>
+                </span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Ranking de las 14 Plantas -->
+        <section class="panel-card">
+          <div class="panel-header">
+            <div>
+              <h2>Ranking entre Plantas</h2>
+              <p>Comparativa directa de desempeño</p>
+            </div>
+            <select [(ngModel)]="criterioRanking" class="mini-select">
+              <option value="UBO_UNI">UBO Unitario ({{ etiquetaUnitario }})</option>
+              <option value="UBO_PESOS">U.B.O. en Pesos ($)</option>
+              <option value="UNO_PESOS">U.N.O. en Pesos ($)</option>
+              <option value="GASTO_UNI">Menor Gasto ({{ etiquetaUnitario }})</option>
+            </select>
+          </div>
+
+          <div class="ranking-list">
+            <div
+              *ngFor="let p of plantasRankingOrdenadas; let i = index"
+              class="rank-row"
+              [class.selected]="unidadOperativaId === p.unidad_operativa_id"
+              (click)="seleccionarPlantaDesdeGrafica(p.unidad_operativa_id)"
+            >
+              <div class="rank-head">
+                <span class="rank-pos">#{{ i + 1 }}</span>
+                <strong class="rank-name">{{ p.nombre }}</strong>
+                <span
+                  class="rank-val"
+                  [class.neg]="valorRankingPlanta(p) < 0"
+                >
+                  <ng-container *ngIf="criterioRanking === 'UBO_PESOS' || criterioRanking === 'UNO_PESOS'; else tplRankUni">
+                    ${{ valorRankingPlanta(p) | number : '1.0-0' }}
+                  </ng-container>
+                  <ng-template #tplRankUni>
+                    ${{ valorRankingPlanta(p) | number : '1.2-2' }} {{ etiquetaUnitario }}
+                  </ng-template>
+                </span>
+              </div>
+              <div class="rank-bar-bg">
+                <div
+                  class="rank-bar-fill"
+                  [class.neg]="valorRankingPlanta(p) < 0"
+                  [style.width.%]="anchoBarraRanking(p)"
+                ></div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <!-- ===================================================================
+         VISTA 2: DIRECTOR ADMINISTRATIVO Y FINANCIERO (CASCADA, GASTOS, ABASTO Y CIERRE)
+         =================================================================== -->
+    <div *ngIf="enfoqueDirector === 'ADMINISTRATIVO'" class="role-view-container">
+      <div class="dashboard-two-cols">
+        <!-- GRÁFICA 1 ADMIN: Cascada de Erosión Financiera (De Ingresos a UNO y Neto Contable) -->
+        <section class="panel-card">
+          <div class="panel-header">
+            <div>
+              <h2>Cascada de Resultados: ¿Dónde se queda el margen de Venta a U.N.O.?</h2>
+              <p>
+                Conversión paso a paso en {{ modoUnidad === 'UNI' ? etiquetaUnitario : 'Pesos ($)' }} ({{
+                  horizonteTemporal === 'MES' ? 'Mes Actual' : 'Acumulado YTD'
+                }})
+              </p>
+            </div>
+          </div>
+
+          <div class="waterfall-list">
+            <div
+              *ngFor="let paso of pasosCascada"
+              class="wf-row"
+              [ngClass]="'wf-' + paso.tipo.toLowerCase()"
+            >
+              <div class="wf-label">
+                <span>{{ paso.etiqueta }}</span>
+              </div>
+              <div class="wf-bar-area">
+                <div
+                  class="wf-bar"
+                  [class.neg]="valorPasoCascada(paso) < 0"
+                  [style.width.%]="anchoBarraCascada(paso)"
+                ></div>
+              </div>
+              <div class="wf-value" [class.neg]="valorPasoCascada(paso) < 0">
+                <ng-container *ngIf="modoUnidad === 'PESOS'; else tplWfUni">
+                  ${{ valorPasoCascada(paso) | number : '1.0-0' }}
+                </ng-container>
+                <ng-template #tplWfUni>
+                  ${{ valorPasoCascada(paso) | number : '1.2-3' }} {{ etiquetaUnitario }}
+                </ng-template>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- GRÁFICA 2 ADMIN: Costo de Abasto por Proveedor + Conciliación EFE / RT -->
+        <section class="panel-card">
+          <div class="panel-header">
+            <div>
+              <h2>Costo de Abasto por Proveedor y Conciliación Financiera</h2>
+              <p>Comparativa de precio unitario de compra ({{ etiquetaUnitario }}) y participación en abasto</p>
+            </div>
+          </div>
+
+          <div class="supplier-table-wrap">
+            <table class="exec-table">
+              <thead>
+                <tr>
+                  <th>Proveedor Mayorista / Tercero</th>
+                  <th class="num">Volumen ({{ unidadVolumen }})</th>
+                  <th class="num">% Abasto</th>
+                  <th class="num">Importe ($)</th>
+                  <th class="num">Costo ({{ etiquetaUnitario }})</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let prov of d.vista_administrativa.abasto_proveedores">
+                  <td><strong>{{ prov.nombre }}</strong></td>
+                  <td class="num">{{ bloquePeriodo(prov)?.actual_volumen | number : '1.0-0' }}</td>
+                  <td class="num">{{ prov.participacion_compras_vol_mes | number : '1.1-1' }}%</td>
+                  <td class="num">${{ bloquePeriodo(prov)?.actual_pesos | number : '1.0-0' }}</td>
+                  <td class="num highlight-cell">
+                    ${{ bloquePeriodo(prov)?.actual_uni | number : '1.2-4' }}
+                  </td>
+                </tr>
+                <tr class="bonif-row">
+                  <td><strong>(-) {{ d.vista_administrativa.bonificacion_invalle.nombre }}</strong></td>
+                  <td class="num">
+                    {{ bloquePeriodo(d.vista_administrativa.bonificacion_invalle)?.actual_volumen | number : '1.0-0' }}
+                  </td>
+                  <td class="num">—</td>
+                  <td class="num pos">
+                    -${{ bloquePeriodo(d.vista_administrativa.bonificacion_invalle)?.actual_pesos | number : '1.0-0' }}
+                  </td>
+                  <td class="num pos">
+                    -${{ bloquePeriodo(d.vista_administrativa.bonificacion_invalle)?.actual_uni | number : '1.2-4' }}
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Resumen Puente UNO -> Neto Contable -->
+          <div class="admin-bridge-cards">
+            <div class="bridge-item">
+              <span>EFE Neto (Rubro 109)</span>
+              <strong>${{ bloquePeriodo(d.vista_administrativa.efe_neto)?.actual_pesos | number : '1.0-0' }}</strong>
+            </div>
+            <div class="bridge-item">
+              <span>RT Neto (Rubro 110)</span>
+              <strong>${{ bloquePeriodo(d.vista_administrativa.rt_neto)?.actual_pesos | number : '1.0-0' }}</strong>
+            </div>
+            <div class="bridge-item highlight">
+              <span>Neto Contable (Rubro 111)</span>
+              <strong>${{ bloquePeriodo(d.vista_administrativa.neto_contable)?.actual_pesos | number : '1.0-0' }}</strong>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- TABLA PARETO DE GASTOS Y CONCILIACIÓN CONTABLE (BALANZA VS AJUSTES VS CAS/CAE VS RT) -->
+      <section class="panel-card">
+        <div class="panel-header">
+          <div>
+            <h2>Pareto de Gastos y Conciliación Contable (Balanza vs. Cédula UBO)</h2>
+            <p>
+              Ordenado de mayor a menor impacto financiero.
+              <span *ngIf="unidadOperativaId > 0" class="drill-hint">
+                🔍 Haz clic en cualquier rubro para abrir las subcuentas de Balanza.
+              </span>
+              <span *ngIf="unidadOperativaId === 0" class="drill-hint">
+                💡 Selecciona una planta arriba para inspeccionar sus pólizas y subcuentas de Balanza.
+              </span>
+            </p>
+          </div>
+        </div>
+
+        <div class="table-responsive">
+          <table class="exec-table">
+            <thead>
+              <tr>
+                <th>Rubro de Gasto</th>
+                <th>Sección</th>
+                <th class="num">Balanza Contable ($)</th>
+                <th class="num">(+) Ajuste Gastos</th>
+                <th class="num">(-) CAS / CAE</th>
+                <th class="num">(-) Planeación</th>
+                <th class="num">(+) Importe RT</th>
+                <th class="num">(=) Total UBO ($)</th>
+                <th class="num">Unitario ({{ etiquetaUnitario }})</th>
+                <th class="num">Variación vs Comp</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr
+                *ngFor="let g of d.vista_administrativa.pareto_gastos"
+                [class.clickable-row]="unidadOperativaId > 0"
+                (click)="abrirDrillDownRubro(g.rubro_id, g.nombre)"
+              >
+                <td>
+                  <strong>{{ g.nombre }}</strong>
+                </td>
+                <td>
+                  <span class="sec-tag" [class.post-ubo]="g.seccion === 'POST_UBO'">
+                    {{ g.seccion }}
+                  </span>
+                </td>
+                <td class="num">${{ g.conciliacion_mes.importe_contable | number : '1.0-0' }}</td>
+                <td class="num">${{ g.conciliacion_mes.ajuste_gastos | number : '1.0-0' }}</td>
+                <td class="num">${{ g.conciliacion_mes.conciliable_ubo | number : '1.0-0' }}</td>
+                <td class="num">${{ g.conciliacion_mes.planeacion_contra | number : '1.0-0' }}</td>
+                <td class="num">${{ g.conciliacion_mes.importe_rt | number : '1.0-0' }}</td>
+                <td class="num highlight-cell">
+                  <strong>${{ bloquePeriodo(g)?.actual_pesos | number : '1.0-0' }}</strong>
+                </td>
+                <td class="num">
+                  ${{ bloquePeriodo(g)?.actual_uni | number : '1.2-3' }}
+                </td>
+                <td
+                  class="num"
+                  [class.pos]="esVariacionFavorable(true, difRubro(g))"
+                  [class.neg]="!esVariacionFavorable(true, difRubro(g))"
+                >
+                  {{ difRubro(g) >= 0 ? '+' : '' }}${{ difRubro(g) | number : '1.0-0' }}
+                  ({{ pctRubro(g) | number : '1.1-1' }}%)
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- MATRIZ DE CONTROL DE CIERRE Y AUDITORÍA DE LAS 14 PLANTAS -->
+      <section class="panel-card">
+        <div class="panel-header">
+          <div>
+            <h2>Tablero de Control de Cierre Contable y Auditoría (14 Plantas)</h2>
+            <p>Validación de diferencias entre Cédula UBO, Contabilidad (Cta 802), Informe Diario de Ventas y Bancos</p>
+          </div>
+        </div>
+
+        <div class="table-responsive">
+          <table class="exec-table">
+            <thead>
+              <tr>
+                <th>Planta</th>
+                <th>Estatus Periodo</th>
+                <th class="num">Precio Púb c/IVA</th>
+                <th class="num">Venta Cédula ({{ unidadVolumen }})</th>
+                <th class="num">Dif. vs Informe Diario</th>
+                <th class="num">Costo UBO ($)</th>
+                <th class="num">Costo Cta 802 ($)</th>
+                <th class="num">Dif. Costo vs 802</th>
+                <th class="num">Saldo Bancos ($)</th>
+                <th class="num">Neto Contable ($)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr
+                *ngFor="let cp of d.vista_administrativa.control_cierre_plantas"
+                class="clickable-row"
+                (click)="seleccionarPlantaDesdeGrafica(cp.unidad_operativa_id)"
+              >
+                <td>
+                  <strong>{{ cp.codigo }} - {{ cp.nombre }}</strong>
+                </td>
+                <td>
+                  <span class="status-pill" [ngClass]="'st-' + cp.estatus.toLowerCase()">
+                    {{ cp.estatus }}
+                  </span>
+                </td>
+                <td class="num">${{ cp.precio_publico_c_iva | number : '1.2-2' }}</td>
+                <td class="num">{{ cp.venta_cedula_vol | number : '1.0-0' }}</td>
+                <td
+                  class="num"
+                  [class.neg]="cp.dif_volumen_diario !== 0"
+                  [class.pos]="cp.dif_volumen_diario === 0"
+                >
+                  {{ cp.dif_volumen_diario | number : '1.0-0' }}
+                </td>
+                <td class="num">${{ cp.costo_ubo_pesos | number : '1.0-0' }}</td>
+                <td class="num">${{ cp.costo_contable_802 | number : '1.0-0' }}</td>
+                <td
+                  class="num"
+                  [class.neg]="cp.dif_costo_contable !== 0"
+                  [class.pos]="cp.dif_costo_contable === 0"
+                >
+                  ${{ cp.dif_costo_contable | number : '1.0-0' }}
+                </td>
+                <td class="num">${{ cp.saldo_bancos_edo_cta | number : '1.0-0' }}</td>
+                <td class="num" [class.neg]="cp.neto_contable_pesos < 0">
+                  <strong>${{ cp.neto_contable_pesos | number : '1.0-0' }}</strong>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </ng-container>
+
+  <!-- =====================================================================
+       MODAL DE AUDITORÍA / DRILL-DOWN A SUBCUENTAS DE BALANZA
+       ===================================================================== -->
+  <div *ngIf="modalDrillDownAbierto" class="modal-backdrop" (click)="cerrarModalDrillDown()">
+    <div class="modal-card" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <div>
+          <span class="modal-tag">AUDITORÍA DE RUBRO UBO</span>
+          <h3>{{ drillDownTituloRubro }}</h3>
+        </div>
+        <button type="button" class="btn-close" (click)="cerrarModalDrillDown()">✕</button>
+      </div>
+
+      <div class="modal-body">
+        <div *ngIf="cargandoDrillDown" class="loading-banner">
+          <span class="spinner"></span>
+          <span>Consultando cédula y subcuentas de Balanza...</span>
+        </div>
+
+        <div *ngIf="errorDrillDown" class="alert-error">{{ errorDrillDown }}</div>
+
+        <ng-container *ngIf="!cargandoDrillDown && drillDownData as dd">
+          <table class="exec-table" *ngIf="dd.tipo_drilldown === 'CEDULA_GASTOS_6_COLUMNAS'">
+            <thead>
+              <tr>
+                <th>Cuenta</th>
+                <th>Concepto Cédula</th>
+                <th class="num">Balanza ($)</th>
+                <th class="num">Ajuste ($)</th>
+                <th class="num">CAS/CAE ($)</th>
+                <th class="num">Planeación ($)</th>
+                <th class="num">RT ($)</th>
+                <th class="num">Total UBO ($)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let row of dd.renglones">
+                <td><code>{{ row.codigo_cuenta || 'EXTRACONTABLE' }}</code></td>
+                <td><strong>{{ row.concepto_nombre }}</strong></td>
+                <td class="num">${{ row.importe_contable | number : '1.2-2' }}</td>
+                <td class="num">${{ row.ajuste_gastos | number : '1.2-2' }}</td>
+                <td class="num">${{ row.conciliable_ubo | number : '1.2-2' }}</td>
+                <td class="num">${{ row.planeacion_contra | number : '1.2-2' }}</td>
+                <td class="num">${{ row.importe_rt | number : '1.2-2' }}</td>
+                <td class="num highlight-cell">
+                  <strong>${{ row.total_ubo | number : '1.2-2' }}</strong>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </ng-container>
+      </div>
+    </div>
+  </div>
+</div>
