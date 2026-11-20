@@ -2,16 +2,9 @@ import { Component, OnInit } from '@angular/core';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { FuncionesTablas } from 'src/app/core/helpers/funciones-tablas';
 import { PermisosService } from 'src/app/core/services/permisos.service';
+import { CedulaOtrosResponse, ConceptoImpuestoRow, ConceptoOtroSimpleRow, ConceptoPlaneacionRow, GuardarCedulaOtrosPayload, UnidadOperativa } from 'src/app/core/models/ubos/cedula-otros';
+import { CedulaGastosResponse, ConceptoGastoRow, GrupoGastoCedula, GuardarCedulaGastosPayload, GuardarConceptoGastoItem, SubtotalSeisColumnas } from 'src/app/core/models/ubos/cedula-gastos';
 import { CedulaGastosService } from 'src/app/core/services/ubos/cedula-gastos.service';
-import {
-  CedulaGastosResponse,
-  ConceptoGastoRow,
-  GrupoGastoCedula,
-  GuardarCedulaGastosPayload,
-  GuardarConceptoGastoItem,
-  SubtotalSeisColumnas,
-  UnidadOperativa,
-} from '../../../core/models/ubos/cedula-gastos';
 
 @Component({
   selector: 'app-cedula-gastos',
@@ -154,7 +147,7 @@ export class CedulaGastosComponent implements OnInit{
       opRt + totalEgresosEfe + totalIngresosEfe
     );
     const granTotalGastosUbo = this.redondear(
-      opTotal + totalEgresosEfe + totalIngresosEfe
+      opTotal + totalEgresosEfe - totalIngresosEfe
     );
 
     this.cedula.totales_gastos_ubo = {
@@ -202,8 +195,8 @@ export class CedulaGastosComponent implements OnInit{
         sumaContableSegunCedula
     );
 
-    const totalGastosRtEfe = this.redondear(opRt + totalEgresosEfe);
-    const totalIngresosRtSigno = this.redondear(totalIngresosEfe);
+    const totalGastosRtEfe = Number(cuadre.total_gastos_rt_efe) || 0;
+    const totalIngresosRtSigno = Number(cuadre.total_ingresos_rt_efe) || 0;
     const difRt = this.redondear(
       totalColumnaRtCedula - totalGastosRtEfe + totalIngresosRtSigno
     );
@@ -253,7 +246,8 @@ export class CedulaGastosComponent implements OnInit{
       acc.contable += c.contable;
       acc.ajuste_gastos += c.ajuste_gastos;
       acc.conciliable_ubo += c.conciliable_ubo;
-      if (!this.esCasYCAE(c)) {
+      // Regla C-Gastos: CAS y CAE (0806-0009-0001-0001) no suma su Plan en Contra al subtotal/total de la columna
+      if (!this.esCasYCae(c)) {
         acc.planeacion_contra += c.planeacion_contra;
       }
       acc.rt += c.rt;
@@ -270,10 +264,10 @@ export class CedulaGastosComponent implements OnInit{
     };
   }
 
-  private esCasYCAE( c: ConceptoGastoRow): boolean {
+  private esCasYCae(c: ConceptoGastoRow): boolean {
     return (
       c.codigo_cuenta === '0806-0009-0001-0001' || c.concepto_id === 161
-    )
+    );
   }
 
   guardarCambios(): void {
@@ -311,7 +305,13 @@ export class CedulaGastosComponent implements OnInit{
       }
     }
 
-    const payload: GuardarCedulaGastosPayload = { gastos: items };
+    const payload: GuardarCedulaGastosPayload = {
+      total_gastos_rt_efe:
+        Number(this.cedula.cuadre_contable_superior.total_gastos_rt_efe) || 0,
+      total_ingresos_rt_efe:
+        Number(this.cedula.cuadre_contable_superior.total_ingresos_rt_efe) || 0,
+      gastos: items,
+    };
 
     this.gastosService
       .guardarCedulaGastos(this.cedula.periodo.id, payload)
@@ -352,4 +352,5 @@ export class CedulaGastosComponent implements OnInit{
   trackByGrupoRubro(_index: number, grupo: GrupoGastoCedula): number {
     return grupo.rubro_ubo_id;
   }
+
 }

@@ -1014,6 +1014,13 @@ export const MENU: MenuItem[] = [
       },
       {
         id: 12,
+        label: "Cédula Otros",
+        link: "/ubos/cedula-otros",
+        parentId: 45,
+        permission: "view sub modulo empleados",
+      },
+      {
+        id: 12,
         label: "UBO",
         link: "/ubos/ubo-energeticos",
         parentId: 45,

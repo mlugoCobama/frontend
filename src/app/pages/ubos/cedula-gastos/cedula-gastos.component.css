@@ -294,6 +294,11 @@
   .reconcile-row td {
     background-color: #f8fafc;
     font-size: 0.78rem;
+
+    &.input-cell {
+      padding: 0;
+      background-color: #fffef7;
+    }
   }
 
   .reconcile-diff-row td {

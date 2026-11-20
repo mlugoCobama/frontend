@@ -100,5 +100,7 @@ export interface GuardarConceptoGastoItem {
 }
 
 export interface GuardarCedulaGastosPayload {
+  total_gastos_rt_efe?: number;
+  total_ingresos_rt_efe?: number;
   gastos: GuardarConceptoGastoItem[];
 }

@@ -32,6 +32,8 @@ export class EmpleadosService {
   } 
 
   public update(data: any, id: number): Observable<any> {
+    console.log(data);
+    
     return this.http.put(environment.apiBiometricosUrl + 'v1/employees/' + id, data ,{headers});
   } 
 

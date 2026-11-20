@@ -1,0 +1,721 @@
+<div class="c-otros-container">
+  <!-- BARRA SUPERIOR DE FILTROS Y ACCIONES -->
+  <header class="toolbar-header">
+    <div class="toolbar-title">
+      <h2>CÉDULA PARA LA DETERMINACIÓN DE OTROS RUBROS, PLANEACIÓN Y CONCILIACIÓN RT (C-otros)</h2>
+      <span class="subtitle" *ngIf="cedula">
+        {{ cedula.unidad_operativa?.nombre }} — {{ nombreMesActual }} {{ cedula.periodo.anio }}
+        <span class="badge-periodo" [ngClass]="cedula.periodo.estatus.toLowerCase()">
+          {{ cedula.periodo.estatus }}
+        </span>
+      </span>
+    </div>
+
+    <div class="toolbar-controls">
+      <label class="control-item">
+        <span>Planta:</span>
+        <select [(ngModel)]="unidadSeleccionadaId" (change)="consultarCedula()">
+          <option *ngFor="let u of unidadesOperativas" [ngValue]="u.id">
+            {{ u.nombre }}
+          </option>
+          <option *ngIf="unidadesOperativas.length === 0" [ngValue]="1">
+            GARZA GAS (ID 1)
+          </option>
+        </select>
+      </label>
+
+      <label class="control-item">
+        <span>Año:</span>
+        <input
+          type="number"
+          [(ngModel)]="anioSeleccionado"
+          min="2020"
+          max="2050"
+          (change)="consultarCedula()"
+        />
+      </label>
+
+      <label class="control-item">
+        <span>Mes:</span>
+        <select [(ngModel)]="mesSeleccionado" (change)="consultarCedula()">
+          <option *ngFor="let m of meses" [ngValue]="m.valor">
+            {{ m.nombre }}
+          </option>
+        </select>
+      </label>
+
+      <button
+        type="button"
+        class="btn btn-secondary"
+        (click)="consultarCedula()"
+        [disabled]="cargando || guardando || sincronizando"
+      >
+        {{ cargando ? 'Cargando...' : 'Consultar' }}
+      </button>
+
+      <button
+        type="button"
+        class="btn btn-outline-accent"
+        (click)="sincronizarEspejosServidor()"
+        [disabled]="!cedula || sincronizando || guardando || cargando"
+        title="Traer automáticamente los montos de Planeación e Ingresos EFE capturados en C-Ingresos, C-Costos y C-Gastos"
+      >
+        {{ sincronizando ? 'Sincronizando...' : '⇄ Sincronizar Espejos' }}
+      </button>
+
+      <button
+        type="button"
+        class="btn btn-primary"
+        (click)="guardarCambios()"
+        [disabled]="!cedula || guardando || cargando || sincronizando"
+      >
+        {{ guardando ? 'Guardando...' : 'Guardar C-otros' }}
+      </button>
+    </div>
+  </header>
+
+  <!-- ALERTAS DE FEEDBACK -->
+  <div class="alert alert-success" *ngIf="mensajeExito">{{ mensajeExito }}</div>
+  <div class="alert alert-error" *ngIf="mensajeError">{{ mensajeError }}</div>
+
+  <div class="sheet-wrapper" *ngIf="cedula">
+    <!-- ======================================================================= -->
+    <!-- 1. SECCIÓN: PROVISIÓN DE IMPUESTOS (RUBRO 35: ISR 810 Y PTU 812)        -->
+    <!-- ======================================================================= -->
+    <table class="excel-table">
+      <thead>
+        <tr class="month-banner">
+          <th colspan="2">1. PROVISIÓN DE IMPUESTOS (RUBRO 35 UBO)</th>
+          <th colspan="4">{{ nombreMesActual }} {{ cedula.periodo.anio }}</th>
+        </tr>
+        <tr class="columns-header">
+          <th class="col-cuenta">CUENTA</th>
+          <th class="col-concepto">CONCEPTO</th>
+          <th class="col-num">CONTABLE ($)</th>
+          <th class="col-num">+ AJUSTE OTROS ($)</th>
+          <th class="col-num">- PLAN. A FAVOR ($)</th>
+          <th class="col-num col-total-header">= TOTAL IMPUESTOS ($)</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr
+          *ngFor="let item of cedula.impuestos.conceptos; trackBy: trackByConceptoId"
+          class="data-row"
+        >
+          <td class="col-cuenta">{{ item.codigo_cuenta }}.0</td>
+          <td class="col-concepto">{{ item.concepto_nombre }}</td>
+          <td class="col-num readonly-val">{{ item.contable | number:'1.2-2' }}</td>
+          <td class="col-num input-cell">
+            <input
+              type="number"
+              step="0.01"
+              [(ngModel)]="item.ajuste_otros"
+              (ngModelChange)="recalcularEnVivo()"
+            />
+          </td>
+          <td class="col-num input-cell">
+            <input
+              type="number"
+              step="0.01"
+              [(ngModel)]="item.planeacion_favor"
+              (ngModelChange)="recalcularEnVivo()"
+            />
+          </td>
+          <td class="col-num total-cell" [class.negative]="item.importe_neto < 0">
+            {{ item.importe_neto | number:'1.2-2' }}
+          </td>
+        </tr>
+
+        <!-- Subtotal Impuestos (Rubro 35) -->
+        <tr class="group-subtotal-row">
+          <td class="col-cuenta">35.0</td>
+          <td class="col-concepto">TOTAL PROVISIÓN DE IMPUESTOS (Rubro 35 UBO)</td>
+          <td class="col-num">{{ cedula.impuestos.subtotal.contable | number:'1.2-2' }}</td>
+          <td class="col-num">{{ cedula.impuestos.subtotal.ajuste_otros | number:'1.2-2' }}</td>
+          <td class="col-num">{{ cedula.impuestos.subtotal.planeacion_favor | number:'1.2-2' }}</td>
+          <td class="col-num total-cell" [class.negative]="cedula.impuestos.subtotal.importe_neto < 0">
+            {{ cedula.impuestos.subtotal.importe_neto | number:'1.2-2' }}
+          </td>
+        </tr>
+
+        <!-- Validación contra Balanza (810 + 812) -->
+        <tr class="reconcile-row">
+          <td class="col-cuenta">810+812</td>
+          <td class="col-concepto">IMPUESTOS SEGÚN BALANZA DE COMPROBACIÓN</td>
+          <td class="col-num readonly-val">
+            {{ cedula.impuestos.cuadre_contable.cuentas_810_812_balanza | number:'1.2-2' }}
+          </td>
+          <td colspan="3"></td>
+        </tr>
+        <tr class="reconcile-diff-row">
+          <td class="col-cuenta"></td>
+          <td class="col-concepto">Diferencia vs Contabilidad (810 + 812)</td>
+          <td class="col-num font-bold">
+            {{ cedula.impuestos.cuadre_contable.diferencia_vs_contabilidad | number:'1.2-2' }}
+          </td>
+          <td class="status-cell">
+            <span
+              class="status-pill"
+              [ngClass]="cedula.impuestos.cuadre_contable.estatus === 'OK' ? 'ok' : 'error'"
+            >
+              {{ cedula.impuestos.cuadre_contable.estatus }}
+            </span>
+          </td>
+          <td colspan="2"></td>
+        </tr>
+      </tbody>
+    </table>
+
+    <!-- ======================================================================= -->
+    <!-- 2. UTILIDAD EXTRAORDINARIA (36) Y OTROS INGRESOS POR RT NO UBO          -->
+    <!-- ======================================================================= -->
+    <div class="dual-grid mt-table">
+      <!-- 2A. UTILIDAD EXTRAORDINARIA (RUBRO 36 UBO) -->
+      <table class="excel-table">
+        <thead>
+          <tr class="month-banner">
+            <th colspan="2">2. UTILIDAD EXTRAORDINARIA (RUBRO 36 UBO)</th>
+            <th>{{ nombreMesActual }} {{ cedula.periodo.anio }}</th>
+          </tr>
+          <tr class="columns-header">
+            <th class="col-cuenta">CÓD.</th>
+            <th class="col-concepto">CONCEPTO</th>
+            <th class="col-num col-total-header">IMPORTE ($)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr
+            *ngFor="let item of cedula.utilidad_extraordinaria.conceptos; trackBy: trackByConceptoId"
+            class="data-row"
+          >
+            <td class="col-cuenta">{{ item.concepto_id }}</td>
+            <td class="col-concepto">{{ item.concepto_nombre }}</td>
+            <td class="col-num input-cell">
+              <input
+                type="number"
+                step="0.01"
+                [(ngModel)]="item.importe_neto"
+                (ngModelChange)="recalcularEnVivo()"
+              />
+            </td>
+          </tr>
+          <tr class="group-subtotal-row">
+            <td class="col-cuenta">36.0</td>
+            <td class="col-concepto">TOTAL UTILIDAD EXTRAORDINARIA ( + )</td>
+            <td
+              class="col-num total-cell"
+              [class.negative]="cedula.utilidad_extraordinaria.subtotal.importe_neto < 0"
+            >
+              {{ cedula.utilidad_extraordinaria.subtotal.importe_neto | number:'1.2-2' }}
+            </td>
+          </tr>
+        </tbody>
+      </table>
+
+      <!-- 2B. OTROS INGRESOS POR RT (NO AFECTAN UBO -> ESPEJO CONCEPTO 460) -->
+      <table class="excel-table">
+        <thead>
+          <tr class="month-banner">
+            <th colspan="2">3. OTROS INGRESOS POR RT (NO AFECTAN UBO)</th>
+            <th>ESPEJO → PLAN. EN CONTRA (#460)</th>
+          </tr>
+          <tr class="columns-header">
+            <th class="col-cuenta">CÓD.</th>
+            <th class="col-concepto">CONCEPTO</th>
+            <th class="col-num col-total-header">IMPORTE ($)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr
+            *ngFor="let item of cedula.otros_ingresos_rt_no_ubo.conceptos; trackBy: trackByConceptoId"
+            class="data-row"
+          >
+            <td class="col-cuenta">{{ item.concepto_id }}</td>
+            <td class="col-concepto">{{ item.concepto_nombre }}</td>
+            <td class="col-num input-cell">
+              <input
+                type="number"
+                step="0.01"
+                [(ngModel)]="item.importe_neto"
+                (ngModelChange)="recalcularEnVivo(true)"
+              />
+            </td>
+          </tr>
+          <tr class="group-subtotal-row">
+            <td class="col-cuenta">→ 460</td>
+            <td class="col-concepto">SUBTOTAL OTROS INGRESOS POR RT (NO AFECTAN UBO)</td>
+            <td class="col-num total-cell">
+              {{ cedula.otros_ingresos_rt_no_ubo.subtotal.importe_neto | number:'1.2-2' }}
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- ======================================================================= -->
+    <!-- 3. GASTOS PRORRATEADOS (RUBRO 37) Y CONCILIACIÓN E.F.E. (38, 39, 109)   -->
+    <!-- ======================================================================= -->
+    <div class="dual-grid mt-table">
+      <!-- 3A. GASTOS PRORRATEADOS (RUBRO 37 UBO) -->
+      <table class="excel-table">
+        <thead>
+          <tr class="month-banner">
+            <th colspan="2">4. GASTOS PRORRATEADOS CORPORATIVOS (RUBRO 37 UBO)</th>
+            <th>{{ nombreMesActual }} {{ cedula.periodo.anio }}</th>
+          </tr>
+          <tr class="columns-header">
+            <th class="col-cuenta">REF.</th>
+            <th class="col-concepto">CONCEPTO / FÓRMULA</th>
+            <th class="col-num col-total-header">IMPORTE ($)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr class="data-row">
+            <td class="col-cuenta">BASE</td>
+            <td class="col-concepto">
+              GASTOS PRORRATEADOS BASE (Cédula Otros Rubros, negativo si es cargo)
+            </td>
+            <td class="col-num input-cell">
+              <input
+                type="number"
+                step="0.01"
+                [(ngModel)]="cedula.gastos_prorrateados.gastos_prorrateados_base"
+                (ngModelChange)="recalcularEnVivo()"
+              />
+            </td>
+          </tr>
+          <tr class="reconcile-row">
+            <td class="col-cuenta">C-Gastos</td>
+            <td class="col-concepto">
+              ( - ) CONCILIABLE EN UBO DE CAS Y CAE (Cta 0806-0009-0001-0001)
+            </td>
+            <td class="col-num readonly-val">
+              {{ cedula.gastos_prorrateados.conciliable_ubo_cas_cae | number:'1.2-2' }}
+            </td>
+          </tr>
+          <tr class="group-subtotal-row">
+            <td class="col-cuenta">37.0</td>
+            <td class="col-concepto">
+              ( = ) TOTAL GASTOS PRORRATEADOS (Rubro 37 UBO)
+            </td>
+            <td
+              class="col-num total-cell"
+              [class.negative]="cedula.gastos_prorrateados.total_gastos_prorrateados < 0"
+            >
+              {{ cedula.gastos_prorrateados.total_gastos_prorrateados | number:'1.2-2' }}
+            </td>
+          </tr>
+        </tbody>
+      </table>
+
+      <!-- 3B. CONCILIACIÓN E.F.E. (RUBROS 38, 39 Y 109 EFE NETO) -->
+      <table class="excel-table">
+        <thead>
+          <tr class="month-banner">
+            <th colspan="2">5. CONCILIACIÓN E.F.E. (RUBROS 38, 39 Y 109)</th>
+            <th>{{ nombreMesActual }} {{ cedula.periodo.anio }}</th>
+          </tr>
+          <tr class="columns-header">
+            <th class="col-cuenta">BD</th>
+            <th class="col-concepto">CONCEPTO E.F.E.</th>
+            <th class="col-num col-total-header">IMPORTE ($)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr class="data-row">
+            <td class="col-cuenta">38.0</td>
+            <td class="col-concepto">
+              ( + ) Total Ingresos EFE (Rubro 38 UBO)
+              <button
+                type="button"
+                class="btn-link-inline"
+                (click)="igualarIngresosEfeConReporte()"
+                title="Igualar con el Total EFE según Reporte de C-Ingresos"
+              >
+                [Igualar con C-Ingresos: ${{ cedula.conciliacion_efe.reporte_efe_c_ingresos | number:'1.2-2' }}]
+              </button>
+            </td>
+            <td class="col-num input-cell">
+              <input
+                type="number"
+                step="0.01"
+                [(ngModel)]="cedula.conciliacion_efe.total_ingresos_efe_rubro_38"
+                (ngModelChange)="recalcularEnVivo()"
+              />
+            </td>
+          </tr>
+          <tr class="reconcile-row">
+            <td class="col-cuenta">C-Gastos</td>
+            <td class="col-concepto">
+              Desglose Egresos EFE: RT Sueldos (${{ cedula.conciliacion_efe.rt_sueldos_c_gastos | number:'1.2-2' }}) + Egresos EFE #28 (${{ cedula.conciliacion_efe.egresos_efe_rubro_28 | number:'1.2-2' }})
+            </td>
+            <td class="col-num readonly-val">
+              {{ cedula.conciliacion_efe.total_egresos_efe_rubro_39 | number:'1.2-2' }}
+            </td>
+          </tr>
+          <tr class="data-row">
+            <td class="col-cuenta">39.0</td>
+            <td class="col-concepto">( - ) Total Egresos EFE (Rubro 39 UBO)</td>
+            <td class="col-num readonly-val font-bold">
+              {{ cedula.conciliacion_efe.total_egresos_efe_rubro_39 | number:'1.2-2' }}
+            </td>
+          </tr>
+          <tr class="group-subtotal-row">
+            <td class="col-cuenta">109</td>
+            <td class="col-concepto">( = ) EFE Neto (Rubro 109 UBO)</td>
+            <td
+              class="col-num total-cell"
+              [class.negative]="cedula.conciliacion_efe.efe_neto_rubro_109 < 0"
+            >
+              {{ cedula.conciliacion_efe.efe_neto_rubro_109 | number:'1.2-2' }}
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- ======================================================================= -->
+    <!-- 4. PLANEACIÓN A FAVOR (RUBRO 40) Y PLANEACIÓN EN CONTRA (RUBRO 41)      -->
+    <!-- ======================================================================= -->
+    <div class="dual-grid mt-table">
+      <!-- 4A. PLANEACIÓN A FAVOR (RUBRO 40 UBO: CONCEPTOS 431..442) -->
+      <table class="excel-table">
+        <thead>
+          <tr class="month-banner">
+            <th colspan="2">6. PLANEACIÓN A FAVOR (RUBRO 40 UBO)</th>
+            <th colspan="2">
+              <button
+                type="button"
+                class="btn-banner-action"
+                (click)="aplicarSugeridosPlanFavorEnVivo()"
+              >
+                Copiar Espejos C-Ingresos → Importe
+              </button>
+            </th>
+          </tr>
+          <tr class="columns-header">
+            <th class="col-cuenta">CÓD.</th>
+            <th class="col-concepto">CONCEPTO PLANEACIÓN A FAVOR</th>
+            <th class="col-num">ESPEJO CÉDULAS ($)</th>
+            <th class="col-num col-total-header">IMPORTE C-OTROS ($)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr
+            *ngFor="let item of cedula.planeacion_favor.conceptos; trackBy: trackByConceptoId"
+            class="data-row"
+          >
+            <td class="col-cuenta">{{ item.concepto_id }}</td>
+            <td class="col-concepto">
+              <div>{{ item.concepto_nombre }}</div>
+              <small class="mirror-hint" *ngIf="item.origen_espejo">{{ item.origen_espejo }}</small>
+            </td>
+            <td class="col-num readonly-val">
+              {{ item.sugerido_cedulas | number:'1.2-2' }}
+            </td>
+            <td class="col-num input-cell">
+              <input
+                type="number"
+                step="0.01"
+                [(ngModel)]="item.importe_neto"
+                (ngModelChange)="recalcularEnVivo()"
+              />
+            </td>
+          </tr>
+
+          <tr class="group-subtotal-row">
+            <td class="col-cuenta">40.0</td>
+            <td class="col-concepto">TOTAL PLANEACIÓN A FAVOR (Rubro 40 UBO)</td>
+            <td class="col-num">
+              {{ cedula.planeacion_favor.subtotal.sugerido_cedulas | number:'1.2-2' }}
+            </td>
+            <td class="col-num total-cell">
+              {{ cedula.planeacion_favor.subtotal.importe_neto | number:'1.2-2' }}
+            </td>
+          </tr>
+
+          <tr class="reconcile-diff-row">
+            <td class="col-cuenta"></td>
+            <td class="col-concepto">
+              Diferencia vs C-Ingresos (${{ cedula.planeacion_favor.validacion_c_ingresos.total_plan_favor_c_ingresos | number:'1.2-2' }})
+            </td>
+            <td class="status-cell">
+              <span
+                class="status-pill"
+                [ngClass]="cedula.planeacion_favor.validacion_c_ingresos.estatus === 'OK' ? 'ok' : 'error'"
+              >
+                {{ cedula.planeacion_favor.validacion_c_ingresos.estatus }}
+              </span>
+            </td>
+            <td class="col-num font-bold">
+              {{ cedula.planeacion_favor.validacion_c_ingresos.diferencia | number:'1.2-2' }}
+            </td>
+          </tr>
+        </tbody>
+      </table>
+
+      <!-- 4B. PLANEACIÓN EN CONTRA (RUBRO 41 UBO: CONCEPTOS 451..472) -->
+      <table class="excel-table">
+        <thead>
+          <tr class="month-banner">
+            <th colspan="2">7. PLANEACIÓN EN CONTRA (RUBRO 41 UBO)</th>
+            <th colspan="2">
+              <button
+                type="button"
+                class="btn-banner-action"
+                (click)="aplicarSugeridosPlanContraEnVivo()"
+              >
+                Copiar Espejos C-Gastos/Costos → Importe
+              </button>
+            </th>
+          </tr>
+          <tr class="columns-header">
+            <th class="col-cuenta">CÓD.</th>
+            <th class="col-concepto">CONCEPTO PLANEACIÓN EN CONTRA</th>
+            <th class="col-num">ESPEJO CÉDULAS ($)</th>
+            <th class="col-num col-total-header">IMPORTE C-OTROS ($)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr
+            *ngFor="let item of cedula.planeacion_contra.conceptos; trackBy: trackByConceptoId"
+            class="data-row"
+          >
+            <td class="col-cuenta">{{ item.concepto_id }}</td>
+            <td class="col-concepto">
+              <div>{{ item.concepto_nombre }}</div>
+              <small class="mirror-hint" *ngIf="item.origen_espejo">{{ item.origen_espejo }}</small>
+            </td>
+            <td class="col-num readonly-val">
+              {{ item.sugerido_cedulas | number:'1.2-2' }}
+            </td>
+            <td class="col-num input-cell">
+              <input
+                type="number"
+                step="0.01"
+                [(ngModel)]="item.importe_neto"
+                (ngModelChange)="recalcularEnVivo()"
+              />
+            </td>
+          </tr>
+
+          <tr class="group-subtotal-row">
+            <td class="col-cuenta">41.0</td>
+            <td class="col-concepto">TOTAL PLANEACIÓN EN CONTRA (Rubro 41 UBO)</td>
+            <td class="col-num">
+              {{ cedula.planeacion_contra.subtotal.sugerido_cedulas | number:'1.2-2' }}
+            </td>
+            <td class="col-num total-cell">
+              {{ cedula.planeacion_contra.subtotal.importe_neto | number:'1.2-2' }}
+            </td>
+          </tr>
+
+          <tr class="reconcile-diff-row">
+            <td class="col-cuenta"></td>
+            <td class="col-concepto">
+              Diferencia vs C-Costos + C-Gastos + RT No UBO (${{ cedula.planeacion_contra.validacion_cedulas.total_segun_cedulas | number:'1.2-2' }})
+            </td>
+            <td class="status-cell">
+              <span
+                class="status-pill"
+                [ngClass]="cedula.planeacion_contra.validacion_cedulas.estatus === 'OK' ? 'ok' : 'error'"
+              >
+                {{ cedula.planeacion_contra.validacion_cedulas.estatus }}
+              </span>
+            </td>
+            <td class="col-num font-bold">
+              {{ cedula.planeacion_contra.validacion_cedulas.diferencia | number:'1.2-2' }}
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- ======================================================================= -->
+    <!-- 5. CASCADA DE CIERRE U.N.O. → NETO CONTABLE → AUDITORÍA → BAL. DIV.     -->
+    <!-- ======================================================================= -->
+    <table class="excel-table mt-table">
+      <thead>
+        <tr class="month-banner">
+          <th colspan="2">
+            8. RESUMEN DE CASCADA FINAL (DE U.B.O. NETO A RESULTADO TOTAL BALANCE DIVIDENDOS) Y AUDITORÍA
+          </th>
+          <th colspan="2">{{ nombreMesActual }} {{ cedula.periodo.anio }}</th>
+        </tr>
+        <tr class="columns-header">
+          <th class="col-cuenta">BD / ID</th>
+          <th class="col-concepto">RUBRO DE LA CASCADA FINAL UBO</th>
+          <th class="col-num">SIGNO / FÓRMULA</th>
+          <th class="col-num col-total-header">IMPORTE MES ($)</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr class="reconcile-row">
+          <td class="col-cuenta">106</td>
+          <td class="col-concepto font-bold">U. B. O. (Utilidad Bruta Operativa)</td>
+          <td class="col-num signo-cell">( = )</td>
+          <td class="col-num readonly-val font-bold">
+            {{ cedula.resumen_cascada_final.ubo_106 | number:'1.2-2' }}
+          </td>
+        </tr>
+        <tr class="group-subtotal-row">
+          <td class="col-cuenta">107</td>
+          <td class="col-concepto">U. B. O. NETO (Después de Depreciaciones y Post-UBO)</td>
+          <td class="col-num signo-cell">( = )</td>
+          <td
+            class="col-num total-cell"
+            [class.negative]="cedula.resumen_cascada_final.ubo_neto_107 < 0"
+          >
+            {{ cedula.resumen_cascada_final.ubo_neto_107 | number:'1.2-2' }}
+          </td>
+        </tr>
+        <tr class="data-row">
+          <td class="col-cuenta">35.0</td>
+          <td class="col-concepto">IMPUESTOS (ISR + PTU)</td>
+          <td class="col-num signo-cell">( - )</td>
+          <td class="col-num readonly-val">
+            {{ cedula.resumen_cascada_final.impuestos_35 | number:'1.2-2' }}
+          </td>
+        </tr>
+        <tr class="data-row">
+          <td class="col-cuenta">36.0</td>
+          <td class="col-concepto">UTILIDAD EXTRAORDINARIA</td>
+          <td class="col-num signo-cell">( + )</td>
+          <td class="col-num readonly-val">
+            {{ cedula.resumen_cascada_final.utilidad_extra_36 | number:'1.2-2' }}
+          </td>
+        </tr>
+        <tr class="data-row">
+          <td class="col-cuenta">37.0</td>
+          <td class="col-concepto">GASTOS PRORRATEADOS</td>
+          <td class="col-num signo-cell">( + )</td>
+          <td
+            class="col-num readonly-val"
+            [class.negative]="cedula.resumen_cascada_final.gastos_prorrateados_37 < 0"
+          >
+            {{ cedula.resumen_cascada_final.gastos_prorrateados_37 | number:'1.2-2' }}
+          </td>
+        </tr>
+        <tr class="grand-total-row">
+          <td class="col-cuenta">108</td>
+          <td class="col-concepto">U. N. O. (Utilidad Neta Operativa)</td>
+          <td class="col-num">( = ) 107 - 35 + 36 + 37</td>
+          <td class="col-num">{{ cedula.resumen_cascada_final.uno_108 | number:'1.2-2' }}</td>
+        </tr>
+
+        <tr class="data-row">
+          <td class="col-cuenta">109</td>
+          <td class="col-concepto">EFE Neto (Total Ingresos EFE #38 - Total Egresos EFE #39)</td>
+          <td class="col-num signo-cell">( = )</td>
+          <td class="col-num readonly-val">
+            {{ cedula.resumen_cascada_final.efe_neto_109 | number:'1.2-2' }}
+          </td>
+        </tr>
+        <tr class="data-row">
+          <td class="col-cuenta">40.0</td>
+          <td class="col-concepto">Planeación a Favor</td>
+          <td class="col-num signo-cell">( - )</td>
+          <td class="col-num readonly-val">
+            {{ cedula.resumen_cascada_final.planeacion_favor_40 | number:'1.2-2' }}
+          </td>
+        </tr>
+        <tr class="data-row">
+          <td class="col-cuenta">41.0</td>
+          <td class="col-concepto">Planeación en Contra</td>
+          <td class="col-num signo-cell">( + )</td>
+          <td class="col-num readonly-val">
+            {{ cedula.resumen_cascada_final.planeacion_contra_41 | number:'1.2-2' }}
+          </td>
+        </tr>
+        <tr class="group-subtotal-row">
+          <td class="col-cuenta">110</td>
+          <td class="col-concepto">RT Neto (EFE Neto #109 - Plan. a Favor #40 + Plan. en Contra #41)</td>
+          <td class="col-num signo-cell">( = )</td>
+          <td
+            class="col-num total-cell"
+            [class.negative]="cedula.resumen_cascada_final.rt_neto_110 < 0"
+          >
+            {{ cedula.resumen_cascada_final.rt_neto_110 | number:'1.2-2' }}
+          </td>
+        </tr>
+
+        <tr class="grand-total-row">
+          <td class="col-cuenta">111</td>
+          <td class="col-concepto">Neto Contable (U.N.O. #108 - RT Neto #110)</td>
+          <td class="col-num">( = ) 108 - 110</td>
+          <td class="col-num">
+            {{ cedula.resumen_cascada_final.neto_contable_111 | number:'1.2-2' }}
+          </td>
+        </tr>
+
+        <!-- Ajustes por Auditoría (Rubros 42 y 43) -->
+        <tr class="data-row">
+          <td class="col-cuenta">42.0</td>
+          <td class="col-concepto">Ajustes a Favor x Auditoría (Rubro 42 UBO)</td>
+          <td class="col-num signo-cell">( + )</td>
+          <td class="col-num input-cell">
+            <input
+              type="number"
+              step="0.01"
+              [(ngModel)]="cedula.auditoria_y_bancos.ajuste_favor_auditoria_rubro_42"
+              (ngModelChange)="recalcularEnVivo()"
+            />
+          </td>
+        </tr>
+        <tr class="data-row">
+          <td class="col-cuenta">43.0</td>
+          <td class="col-concepto">Ajustes en Contra x Auditoría (Rubro 43 UBO)</td>
+          <td class="col-num signo-cell">( - )</td>
+          <td class="col-num input-cell">
+            <input
+              type="number"
+              step="0.01"
+              [(ngModel)]="cedula.auditoria_y_bancos.ajuste_contra_auditoria_rubro_43"
+              (ngModelChange)="recalcularEnVivo()"
+            />
+          </td>
+        </tr>
+
+        <tr class="group-subtotal-row">
+          <td class="col-cuenta">112</td>
+          <td class="col-concepto">RESULTADO PRE BAL. DIV.</td>
+          <td class="col-num signo-cell">( = ) 111 + 42 - 43</td>
+          <td class="col-num total-cell">
+            {{ cedula.resumen_cascada_final.res_pre_bal_div_112 | number:'1.2-2' }}
+          </td>
+        </tr>
+        <tr class="reconcile-row">
+          <td class="col-cuenta">113</td>
+          <td class="col-concepto">RESULTADO REV BAL. DIV. (= RT Neto #110)</td>
+          <td class="col-num signo-cell">( + )</td>
+          <td class="col-num readonly-val">
+            {{ cedula.resumen_cascada_final.res_rev_bal_div_113 | number:'1.2-2' }}
+          </td>
+        </tr>
+        <tr class="grand-total-row">
+          <td class="col-cuenta">114</td>
+          <td class="col-concepto">RESULTADO TOT BAL. DIV.</td>
+          <td class="col-num">( = ) 112 + 113</td>
+          <td class="col-num">
+            {{ cedula.resumen_cascada_final.res_tot_bal_div_114 | number:'1.2-2' }}
+          </td>
+        </tr>
+
+        <!-- Control de Saldo en Bancos según Estado de Cuenta -->
+        <tr class="data-row">
+          <td class="col-cuenta">BANCOS</td>
+          <td class="col-concepto font-bold">SALDO EN BANCOS SEGÚN ESTADO DE CUENTA</td>
+          <td class="col-num signo-cell">CONTROL</td>
+          <td class="col-num input-cell">
+            <input
+              type="number"
+              step="0.01"
+              [(ngModel)]="cedula.auditoria_y_bancos.saldo_bancos_edo_cta"
+              (ngModelChange)="recalcularEnVivo()"
+            />
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>

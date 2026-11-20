@@ -143,8 +143,13 @@
           <td class="col-concepto">TOTAL GASTOS "RT"</td>
           <td colspan="3"></td>
           <td class="col-num signo-cell">( - )</td>
-          <td class="col-num readonly-val">
-            {{ cedula.cuadre_contable_superior.total_gastos_rt_efe | number:'1.2-2' }}
+          <td class="col-num input-cell">
+            <input
+              type="number"
+              step="0.01"
+              [(ngModel)]="cedula.cuadre_contable_superior.total_gastos_rt_efe"
+              (ngModelChange)="recalcularEnVivo()"
+            />
           </td>
           <td></td>
         </tr>
@@ -153,8 +158,13 @@
           <td class="col-concepto">TOTAL INGRESOS "RT"</td>
           <td colspan="3"></td>
           <td class="col-num signo-cell">( + )</td>
-          <td class="col-num readonly-val">
-            {{ cedula.cuadre_contable_superior.total_ingresos_rt_efe | number:'1.2-2' }}
+          <td class="col-num input-cell">
+            <input
+              type="number"
+              step="0.01"
+              [(ngModel)]="cedula.cuadre_contable_superior.total_ingresos_rt_efe"
+              (ngModelChange)="recalcularEnVivo()"
+            />
           </td>
           <td></td>
         </tr>
@@ -169,7 +179,7 @@
           <td class="status-cell">
             <span
               class="status-pill"
-              [ngClass]="cedula.cuadre_contable_superior.estatus_rt === 'OK' ? 'ok' : 'ERROR'"
+              [ngClass]="cedula.cuadre_contable_superior.estatus_rt === 'OK' ? 'ok' : 'error'"
             >
               {{ cedula.cuadre_contable_superior.estatus_rt }}
             </span>

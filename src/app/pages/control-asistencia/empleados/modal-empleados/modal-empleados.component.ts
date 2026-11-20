@@ -40,9 +40,6 @@ export class ModalEmpleadosComponent {
         
         this.patchFormValues();
         
-        console.log(this.myForm);
-        
-        
       }
 
     }
@@ -92,9 +89,12 @@ export class ModalEmpleadosComponent {
       }
   
       const form =  this.myForm.value;
-      const data = { company_id : this.company_id, device_id: this.device_id, employees: [ form ]}
+      const data = { company_id : this.company_id, device_id: this.device_id, employees: [ form ]}  
 
       if (this.tipo == 'actualizar') {
+
+        console.log(form);
+        
 
         this.empleadosService.update(form, this.datos?.id).subscribe(
           (response) => {
