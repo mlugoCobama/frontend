@@ -8,19 +8,22 @@
         <span class="badge-periodo" [ngClass]="datosPeriodo.periodo.estatus.toLowerCase()">
           {{ datosPeriodo.periodo.estatus }}
         </span>
+        <span class="badge-periodo consolidado" *ngIf="grupoConsolidadoActual">
+          CONSOLIDADA: {{ grupoConsolidadoActual }}
+        </span>
       </span>
     </div>
 
     <div class="toolbar-controls">
       <label class="control-item">
         <span>Unidad Operativa:</span>
-        <select [(ngModel)]="unidadSeleccionada" [compareWith]="compararUnidad" (change)="onCambioUnidad()">
-          <option value="0">Selecciona una opción</option>
+        <select
+          [(ngModel)]="unidadSeleccionada"
+          [compareWith]="compararUnidad"
+          (change)="onCambioUnidad()"
+        >
           <option *ngFor="let u of unidadesOperativas" [ngValue]="u">
-            {{ u.nombre }}
-          </option>
-          <option *ngIf="unidadesOperativas.length === 0" [ngValue]="1">
-            GARZA GAS (ID 1)
+            {{ u.codigo }} - {{ u.nombre }}
           </option>
         </select>
       </label>

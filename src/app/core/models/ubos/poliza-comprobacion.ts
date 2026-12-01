@@ -1,10 +1,19 @@
+export interface EmpresaInfo {
+  id: number;
+  codigo: string;
+  razon_social: string;
+  consolidado?: string | null;
+}
+
 export interface UnidadOperativa {
   id: number;
   empresa_id: number;
   giro_id: number;
-  codigo: number;
+  codigo: string;
   nombre: string;
-  unidad_medida: 'KG' | 'LT';
+  unidad_medida: 'KG' | 'LT' | 'UNIDADES';
+  consolidado?: string | null;
+  empresa?: EmpresaInfo;
 }
 
 export interface FilaBalanza {
@@ -49,6 +58,8 @@ export interface SincronizarBalanzaResponse {
   message?: string;
   periodo: PeriodoInfo;
   unidad_operativa?: UnidadOperativa;
+  modo_balanza?: 'CONSOLIDADA' | 'INDIVIDUAL';
+  consolidado?: string | null;
   cuentas_procesadas: number;
   validaciones?: ValidacionesCuadre;
   balanza: FilaBalanza[];

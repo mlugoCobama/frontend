@@ -44,33 +44,27 @@ export class PolizaComprobacionService {
     );
   }
 
-
   /**
-   * Envía directamente el arreglo JSON de movimientos al proceso de importación y cálculo UBO
+   * Ejecuta en el backend la consulta a A3 (`a3web.co_com_balanza_comprobacion` si la entidad
+   * tiene configurado el campo `consolidado` en BD, o `a3web.co_rep_balanza_comprobacion` en caso contrario),
+   * importa las cuentas en UBOS, actualiza C-Costos, C-Gastos y C-Ingresos,
+   * recalcula la cascada UBO y devuelve la balanza lista para mostrar en pantalla.
    */
   sincronizarDesdeA3(
     unidadOperativaId: number,
-    codigo: number,
+    codigo: string,
     anio: number,
     mes: number,
     empresaId?: number
   ): Observable<SincronizarBalanzaResponse> {
-
-    console.log(unidadOperativaId);
-    console.log(codigo);
-    console.log(anio);
-    console.log(mes);
-    console.log(empresaId);
-    
-
     return this.http.post<SincronizarBalanzaResponse>(
       `${this.baseUrl}/periodos/sincronizar-balanza`,
       {
         unidad_operativa_id: unidadOperativaId,
-        codigo: codigo,
+        codigo,
         empresa_id: empresaId,
-        anio: anio,
-        mes: mes,
+        anio,
+        mes,
       }
     );
   }

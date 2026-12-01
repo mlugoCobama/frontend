@@ -11,9 +11,9 @@ export class PolizaComprobacionComponent {
   unidadesOperativas: UnidadOperativa[] = [];
   unidadSeleccionada: UnidadOperativa | null = null;
   unidadSeleccionadaId: number = 1;
+  codigoSeleccionado: string = '';
   anioSeleccionado: number = new Date().getFullYear();
   mesSeleccionado: number = 1;
-  codigoSeleccionado: number = 0;
 
   readonly meses = [
     { valor: 1, nombre: 'ENERO' },
@@ -51,10 +51,12 @@ export class PolizaComprobacionComponent {
     this.balanzaService.obtenerUnidadesOperativas(1).subscribe({
       next: (plantas) => {
         this.unidadesOperativas = plantas;
-        if (plantas.length > 0 && !this.unidadSeleccionadaId) {
+        if (plantas.length > 0) {
+          this.unidadSeleccionada = plantas[0];
           this.unidadSeleccionadaId = plantas[0].id;
+          this.codigoSeleccionado = plantas[0].codigo;
         }
-        //this.consultarBalanzaExistente();
+        this.consultarBalanzaExistente();
       },
       error: () => {
         this.consultarBalanzaExistente();
@@ -71,9 +73,6 @@ export class PolizaComprobacionComponent {
       this.unidadSeleccionadaId = this.unidadSeleccionada.id;
       this.codigoSeleccionado = this.unidadSeleccionada.codigo;
     }
-
-    this.unidadSeleccionada?.codigo
-
     this.consultarBalanzaExistente();
   }
 
@@ -82,6 +81,21 @@ export class PolizaComprobacionComponent {
       this.meses.find((m) => m.valor === Number(this.mesSeleccionado))?.nombre ??
       ''
     );
+  }
+
+  get grupoConsolidadoActual(): string | null {
+    const desdeRespuesta = this.datosPeriodo?.consolidado?.trim();
+    if (desdeRespuesta) {
+      return desdeRespuesta;
+    }
+
+    const desdeUnidad = this.unidadSeleccionada?.consolidado?.trim();
+    if (desdeUnidad) {
+      return desdeUnidad;
+    }
+
+    const desdeEmpresa = this.unidadSeleccionada?.empresa?.consolidado?.trim();
+    return desdeEmpresa || null;
   }
 
   /**
@@ -107,7 +121,7 @@ export class PolizaComprobacionComponent {
           this.filasBalanza = resp.balanza ?? [];
           this.cargando = false;
         },
-        error: (err: { error: { message: string; }; }) => {
+        error: (err) => {
           this.cargando = false;
           this.mensajeError =
             err?.error?.message || 'Error al consultar la balanza del periodo.';
@@ -133,7 +147,7 @@ export class PolizaComprobacionComponent {
     this.balanzaService
       .sincronizarDesdeA3(
         Number(this.unidadSeleccionadaId),
-        Number(this.codigoSeleccionado),
+        this.codigoSeleccionado,
         Number(this.anioSeleccionado),
         Number(this.mesSeleccionado),
         this.unidadSeleccionada?.empresa_id

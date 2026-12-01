@@ -54,6 +54,10 @@
     background: #e0e7ff;
     color: #1e40af;
   }
+  &.consolidado {
+    background: #f3e8ff;
+    color: #6b21a8;
+  }
 }
 
 .toolbar-controls {
