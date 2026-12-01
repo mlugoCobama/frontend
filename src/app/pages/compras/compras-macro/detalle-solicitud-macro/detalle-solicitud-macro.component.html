@@ -18,7 +18,7 @@
     (actualizarStatus)="updateStatus()"></app-table-detalles-solicitud>
 
   <!-- Se muestra si el estatus es orden de compra o posterior-->
-  <app-form-files-facturas @fadeInOut *ngIf="solicitudCompra.estatus >= enEsts.OrdenCompra"
+  <app-form-files-facturas @fadeInOut *ngIf="solicitudCompra.estatus > enEsts.OrdenCompra"
     [solicitudCompra]="solicitudCompra" (setDataOrdenCompra)="setDataOrdenCompra($event)"
     (actualizarStatus)="updateStatus()"></app-form-files-facturas>
 
@@ -29,9 +29,9 @@
     [solicitudCompra]="solicitudCompra" (actualizarStatus)="updateStatus()"
     (showTotal)="showTotal()"></app-panel-cotizaciones>
 
-  <app-btns-autorizacion @fadeInOut *ngIf="solicitudCompra.estatus === enEsts.OrdenCompra "
+  <!-- <app-btns-autorizacion @fadeInOut *ngIf="solicitudCompra.estatus === enEsts.OrdenCompra "
     [solicitudCompra]="solicitudCompra" (setDataOrdenCompra)="setDataOrdenCompra($event)"
-    (actualizarStatus)="updateStatus()"></app-btns-autorizacion>
+    (actualizarStatus)="updateStatus()"></app-btns-autorizacion> -->
 
   <!-- <app-btn-autorizacion-gerencia
       @fadeInOut

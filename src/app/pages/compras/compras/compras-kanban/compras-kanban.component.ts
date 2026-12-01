@@ -34,6 +34,9 @@ export class ComprasKanbanComponent implements OnInit, OnChanges {
   isLoad = true;
   @Input() datos: SolicitudCompra[] = [];
   datosAgrupados: { [key: string]: SolicitudCompra[] } = {};
+  estadosVisibles: Array<{ id: number; nombre: string; color: string; permiso: string }> = [];
+  puedeDescargarOrden = false;
+  puedeVerTotalOrden = false;
 
   estados = [
 
@@ -41,7 +44,7 @@ export class ComprasKanbanComponent implements OnInit, OnChanges {
   { id: 3, nombre: 'En cotización', color: 'bg-gradient bg-warning', permiso: 'view column en cotizacion'},                 //VISIBLE
   { id: 1, nombre: 'En espera de autorización', color: 'bg-gradient bg-info', permiso: 'view column esp auto'},             //VISIBLE
   { id: 6, nombre: 'Autorizado', color: 'bg-gradient bg-success', permiso: 'view column autorizado'},
-  { id: 5, nombre: 'Orden de compra', color: 'bg-gradient bg-warning', permiso: 'view column orden compra'},                //VISIBLE
+  { id: 5, nombre: 'Generar Orden de Compra', color: 'bg-gradient bg-warning', permiso: 'view column orden compra'},                //VISIBLE
 
   { id: 8, nombre: 'En surtido', color: 'bg-gradient bg-primary', permiso: 'view column en surtido'},                       //VISIBLE
   { id: 7, nombre: 'Esp. Autorización a pago', color: 'bg-gradient bg-primary', permiso: 'view column autorizado a pago'},  //VISIBLE
@@ -58,7 +61,7 @@ agrupaciones = {
   'En espera de autorización': ['ESP. AUT. PLANTA', 'ESP. AUT. MACRO'],
   'Solicitado': ['SOLICITADO'],
   'En cotización': ['EN COTIZACIÓN'],
-  'Orden de compra': ['ORDEN DE COMPRA'],
+  'Generar Orden de Compra': ['ORDEN DE COMPRA'],
   'Autorizado' : ['AUTORIZADA'],
   'Esp. Autorización a pago' : ['AUTO. A PAGO'],
   'En surtido': ['EN SURTIDO'],
@@ -74,10 +77,18 @@ agrupaciones = {
 
   constructor(
     private permisosService: PermisosService
-  ) {}
+  ) {
+    this.cargarPermisos();
+  }
+
+  private cargarPermisos(): void {
+    this.estadosVisibles = this.estados.filter((estado) => this.tienePermiso(estado.permiso));
+    this.puedeDescargarOrden = this.tienePermiso('view btn descargar orden');
+    this.puedeVerTotalOrden = this.tienePermiso('view total orden');
+  }
 
   ngOnInit(): void {
-    // this.agruparPorEstado();
+    this.cargarPermisos();
     this.agruparPorEstadoTexto();
   }
 
@@ -89,7 +100,7 @@ agrupaciones = {
 
   agruparPorEstado() {
     this.datosAgrupados = {};
-    this.estados.forEach((estado) => {
+    this.estadosVisibles.forEach((estado) => {
       this.datosAgrupados[estado.nombre] = this.datos.filter(
         (d) => d.estatus === estado.id
       );
@@ -140,6 +151,10 @@ agrupaciones = {
     return this.permisosService.tienePermiso(permiso);
   }
 
+
+  trackByEstado(index: number, item: any) {
+      return item.id;
+  }
 
   trackBySolicitud(index: number, item: any) {
       return item.id;

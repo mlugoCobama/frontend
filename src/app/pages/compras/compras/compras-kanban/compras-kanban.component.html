@@ -7,10 +7,9 @@
   <div *ngIf="!isLoad" class="d-flex flex-row overflow-auto pb-3">
     <!-- Columnas -->
     <div
-      *ngFor="let estado of estados"
-      [hidden]=" !tienePermiso(estado.permiso)"
+      *ngFor="let estado of estadosVisibles; trackBy: trackByEstado"
       class="me-3 bg-light border rounded-4 shadow-sm flex-shrink-0"
-      style="min-width: 320px;"
+      style="width: 320px;"
     >
       <!-- Encabezados-->
       <div
@@ -40,7 +39,6 @@
           *ngFor="let item of datosAgrupados[estado.nombre]; trackBy: trackBySolicitud"
           class="card mb-2 border-0 shadow-sm rounded-4"
           role="button"
-          cdkDrag
           (dblclick)="openDetallesSolicitud(item, $event)"
         >
         <!-- <span *ngIf="item.estatus != '4' && item.estatus != '14'" title="Dias desde el ultimo cambio" class="position-absolute top-0 start-10 translate-middle badge rounded-pill" [ngClass]="getColorPorDias(item.fecha)" >{{ diferenciaEnDias(item.fecha) }}<span class="visually-hidden"></span></span> -->
@@ -50,7 +48,7 @@
               <h6 class="mb-0 gap-1">
                 <strong> {{ item.folio }} </strong>
                 <a
-                  *ngIf="item.folio_oc && tienePermiso('view btn descargar orden') && item.folio_oc != '-'"
+                  *ngIf="item.folio_oc && puedeDescargarOrden && item.folio_oc != '-'"
                   [title]="'Vista previa de la orden de compra'"
                   class="badge font-size-11 bg-primary-subtle text-primary"
                   style="cursor: pointer"
@@ -81,15 +79,15 @@
             <!-- Información de solicitud -->
             <p class="mb-1"><strong> {{ item.empresa || 'No disponible' }} </strong></p>
             <p class="text-muted mb-1 small"><strong>Solicita:</strong> {{ item.usuario_solicita }}</p>
-            <p class="text-muted mb-1 small text-truncate">
+            <p class="text-muted mb-1 small text-truncate" [title]="item.c_c > 0 ? item.centro_costo : item.usuario_destino">
               <strong>Destino:</strong>
-              {{ item.c_c > 0 ? item.centro_costo : item.usuario_destino.substring(0, 42) }} {{ item.usuario_destino.length > 42 ? '...' : '' }}
+              {{ item.c_c > 0 ? item.centro_costo : item.usuario_destino }}
             </p>
             <p class="mb-1 small"><strong> {{ item.fecha }} </strong></p>
 
             <!-- Proveedor Seleccionado -->
-            <p *ngIf="item.proveedor != '-' " class="text-muted mb-1 small text-truncate">
-              <strong>Proveedor:</strong> {{ item.proveedor.substring(0, 42) }} {{ item.proveedor.length > 42 ? '...' : '' }}
+            <p *ngIf="item.proveedor != '-'" class="text-muted mb-1 small text-truncate" [title]="item.proveedor">
+              <strong>Proveedor:</strong> {{ item.proveedor }}
             </p>
 
             <!-- Información de pagos -->
@@ -98,7 +96,7 @@
                 class="badge small pt-1 font-size-11 bg-primary-subtle text-primary">
                 <strong>{{ item.modo_pago }}</strong>
               </span>
-              <span class="badge small pt-1 font-size-11 bg-dark-subtle text-dark" *ngIf="item.folio_oc &&  tienePermiso('view total orden') && +item.total_orden >= 0 && item.folio_oc != '-'">
+              <span class="badge small pt-1 font-size-11 bg-dark-subtle text-dark" *ngIf="item.folio_oc && puedeVerTotalOrden && +item.total_orden >= 0 && item.folio_oc != '-'">
                 <strong title="Total Facturado" *ngIf="item.facturas_xml > 0"> F: {{ item.total_facturas || 0 | currency }} - </strong>
                 <strong title="Total Orden Compra">  OC: {{ item.total_orden | currency }} </strong></span>
             </div>

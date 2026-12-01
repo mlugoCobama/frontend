@@ -91,12 +91,18 @@ export class TableFilesCotizacionesComponent implements AfterViewInit, OnChanges
     // }
 
     const provAutoAdmin = this.cotProv.find((prov: any) => prov?.auto_admin == 1);
+    const provCompras = this.cotProv.find((prov: any) => prov?.compras == 1);
+
+    if (provCompras) {
+      this.proveedorSeleccionado = provCompras;
+    }
+
     if (!provAutoAdmin && !this.tienePermiso("view chks seleccionar cotizacion")) {
-      this.alertasService.mostrarAlerta('Info.', 'Es necesario que gerencia administrativa seleccione un proveedor', 'info', 'info')
+      this.proveedorSeleccionado = provCompras;
       return;
     }
 
-    const estatusValidos = [this.enEsts.EspAutPlanta, this.enEsts.EnCotizacion];
+    const estatusValidos = [this.enEsts.EspAutPlanta, this.enEsts.EnCotizacion, this.enEsts.OrdenCompra];
     const isNecessary = estatusValidos.includes(this.solicitudCompra.estatus);
 
     if (this.totalCotizacion(provAutoAdmin) > 0 && isNecessary) {
@@ -200,8 +206,7 @@ export class TableFilesCotizacionesComponent implements AfterViewInit, OnChanges
    * Metodo para generar la orden de compra
    * @returns
    */
-  public generarOrden() {
-    this.sending = true;
+  public async generarOrden() {
     if (!this.formDatosOC.isValid()) {
       this.alertasService.mostrarAlerta(
         "Error",
@@ -209,11 +214,36 @@ export class TableFilesCotizacionesComponent implements AfterViewInit, OnChanges
         "warning",
         "warning"
       );
-      this.sending = false;
       return;
     }
 
     const datos = this.formatData();
+    const modoPago = Number(datos?.modoPago);
+    const formaPagoTexto = modoPago === 2 ? "Crédito" : modoPago === 1 ? "Contado" : "seleccionada";
+    const estadoDestinoTexto =
+      modoPago === 2
+        ? "En Surtido"
+        : modoPago === 1
+          ? "Solicitado a Pago"
+          : "siguiente";
+
+    const confirmacion = await Swal.fire({
+      title: "¿Confirmar generación de orden?",
+      html: `Seleccionaste la forma de pago <strong>${formaPagoTexto}</strong>, por lo que la solicitud se moverá al estado <strong>${estadoDestinoTexto}</strong>. ¿Deseas continuar?`,
+      icon: "question",
+      showCancelButton: true,
+      confirmButtonColor: "#3085d6",
+      cancelButtonColor: "#d33",
+      confirmButtonText: "Sí, generar orden",
+      cancelButtonText: "Cancelar",
+      reverseButtons: true
+    });
+
+    if (!confirmacion.isConfirmed) {
+      return;
+    }
+
+    this.sending = true;
 
     this.ordenesComprasService.save(datos).subscribe(
       (response) => {
@@ -254,13 +284,12 @@ export class TableFilesCotizacionesComponent implements AfterViewInit, OnChanges
    * formateo de datos para generar la orden de compra
    */
   public formatData() {
-
     const datos = {
       ...this.formDatosOC.getFormValues(),
       cotizaciones_id: this.proveedorSeleccionado?.cotizaciones_id,
       id_cotizacion_prov: this.proveedorSeleccionado?.id,
       id_solicitud_compra: this.solicitudCompra?.id,
-      total_orden: this.totalCotizacion(this.proveedorSeleccionado)
+      total_orden: this.totalCotizacion(this.proveedorSeleccionado),
     };
     return datos;
   }

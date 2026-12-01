@@ -243,7 +243,7 @@
           [tipo]="tipo"
         ></app-form-datos-entrega-oc>
         <!-- form observaciones orden de compra -->
-        <ng-container *ngIf="solicitudCompra?.estatus >= enEsts.OrdenCompra && cotProv?.length > 0">
+        <ng-container *ngIf="ordenCompra && cotProv?.length > 0 && ordenCompra">
           <app-info-entrega-orden-compra
           [ordenCompra]="ordenCompra"
           [cotProv]="cotProv"
@@ -252,7 +252,7 @@
       </div>
 
       <!-- !sending  -->
-      <div class="col-2 d-flex align-items-end justify-content-center" *ngIf="solicitudCompra?.estatus == enEsts.EnCotizacion">
+      <div class="col-2 d-flex align-items-end justify-content-center" *ngIf="solicitudCompra?.estatus <= enEsts.OrdenCompra">
         <div class="d-flex flex-column gap-4 w-100">
           <button
             *ngIf="solicitudCompra?.estatus === enEsts.EnCotizacion && !mostrarObs && tienePermiso('view btn save precios') && !proveedorSeleccionado"
