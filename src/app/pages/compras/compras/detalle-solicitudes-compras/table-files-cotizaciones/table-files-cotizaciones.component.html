@@ -80,11 +80,18 @@
                     prov?.proveedores_id.nombre
                   }}</span>
                   <span
-                    *ngIf="prov?.seleccionado === 1"
+                    *ngIf="prov?.seleccionado == 1 && prov.auto_admin == 1"
                     class="ms-2 badge text-bg-success font-size-11 fw-bold"
                   >
                   <i class="bx bx-check-circle bx-burst me-1"></i>
                     SELECCIONADO POR PLANTA
+                  </span>
+                  <span
+                    *ngIf="prov?.seleccionado == 0 && prov.auto_admin == 1"
+                    class="ms-2 badge text-bg-success font-size-11 fw-bold"
+                  >
+                  <i class="bx bx-check-circle bx-burst me-1"></i>
+                    SELECCIONADO POR G. ADMIN
                   </span>
                   <span
                     *ngIf="prov?.compras === 1"

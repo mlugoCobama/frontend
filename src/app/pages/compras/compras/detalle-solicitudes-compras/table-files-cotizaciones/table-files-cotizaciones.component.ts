@@ -67,7 +67,9 @@ export class TableFilesCotizacionesComponent implements AfterViewInit, OnChanges
 
   ngOnChanges(changes: SimpleChanges): void {
     if (changes["cotProv"] || changes["solicitudCompra"]) {
-      this.seleccionarPorAutoAdmin();
+      if(this.cotProv.length> 0){
+        this.seleccionarPorAutoAdmin();
+      }
     }
   }
 
@@ -329,7 +331,7 @@ export class TableFilesCotizacionesComponent implements AfterViewInit, OnChanges
    * @returns total de la cotizacion con impuestos
    */
   totalCotizacion(prov: any) {
-    const detalles = prov.detalles;
+    const detalles = prov?.detalles ?? [];
     let totalCotizacion = 0;
     detalles.forEach((detalle: any) => {
       const total =
@@ -540,12 +542,15 @@ export class TableFilesCotizacionesComponent implements AfterViewInit, OnChanges
     this.motivoCambioProveedor = '';
 
     const cotizacionSeleccionada = this.cotProv.find((u: any) => u.compras == 1);
+    const seleccionAutoGA = this.cotProv.find((prov: any) => prov?.auto_admin == 1);
     if (cotizacionSeleccionada) {
       hasChange = cotizacionSeleccionada != prov;
+      if(seleccionAutoGA && (prov == seleccionAutoGA)){
+        hasChange = false;
+      }
     }
 
     this.cambioSeleccion = hasChange;
-
     return hasChange;
   }
 
@@ -583,6 +588,7 @@ export class TableFilesCotizacionesComponent implements AfterViewInit, OnChanges
         if (response.status === "success") {
           this.alertasService.mostrarAlerta("Guardado", "Se agrego su autorizacion correctamente", "success", "success");
           this.autorizando = false;
+          this.cambioSeleccion = false;
           this.actDetalle();
         } else {
 
@@ -591,6 +597,7 @@ export class TableFilesCotizacionesComponent implements AfterViewInit, OnChanges
           );
           this.autorizando = false;
           this.actDetalle();
+          this.cambioSeleccion = false;
         }
       },
       (error) => {
