@@ -1,0 +1,919 @@
+<div class="intercias-page">
+  <!-- =======================================================================
+       BARRA SUPERIOR DE CONTROL Y FILTROS
+       ======================================================================= -->
+  <header class="topbar-card">
+    <div class="brand-block">
+      <div class="brand-icon">IC</div>
+      <div>
+        <h1>PORTAL DE MOVIMIENTOS INTERCOMPAÑÍAS</h1>
+        <p class="subtitle">
+          Identificación automática y conciliación espejo sobre balanzas sincronizadas
+          <span class="badge-modo" *ngIf="modoSimulacionCsv">MODO AUDITORÍA CSV</span>
+          <span class="badge-periodo" *ngIf="!modoSimulacionCsv">
+            {{ nombreMesActual }} {{ anioSeleccionado }}
+          </span>
+        </p>
+      </div>
+    </div>
+
+    <div class="controls-row">
+      <div class="ctrl-group">
+        <label>Giro</label>
+        <select [(ngModel)]="giroSeleccionadoId" (change)="onCambioGiro()">
+          <option [ngValue]="0">Todos los giros</option>
+          <option *ngFor="let g of giros" [ngValue]="g.id">{{ g.nombre }}</option>
+        </select>
+      </div>
+
+      <div class="ctrl-group">
+        <label>Empresa Origen</label>
+        <select [(ngModel)]="unidadOperativaId" (change)="consultarResumen()">
+          <option [ngValue]="0">Todas las sincronizadas</option>
+          <option *ngFor="let u of unidadesOperativas" [ngValue]="u.id">
+            {{ u.codigo }} - {{ u.nombre }}
+          </option>
+        </select>
+      </div>
+
+      <div class="ctrl-group">
+        <label>Contraparte (Catálogo)</label>
+        <select [(ngModel)]="interciaEmpresaId" (change)="consultarResumen()">
+          <option [ngValue]="0">Todas las compañías</option>
+          <option *ngFor="let e of catalogo?.empresas || []" [ngValue]="e.id">
+            {{ e.nombre_canonico }}
+          </option>
+        </select>
+      </div>
+
+      <div class="ctrl-group">
+        <label>Tipo Cta.</label>
+        <select [(ngModel)]="tipoCuentaFiltro" (change)="consultarResumen()">
+          <option value="">Todos</option>
+          <option *ngFor="let t of tiposCuentaOpciones" [ngValue]="t">{{ t }}</option>
+        </select>
+      </div>
+
+      <div class="ctrl-group ctrl-year">
+        <label>Año</label>
+        <input
+          type="number"
+          [(ngModel)]="anioSeleccionado"
+          min="2020"
+          max="2050"
+          (change)="consultarResumen()"
+        />
+      </div>
+
+      <div class="ctrl-group">
+        <label>Mes</label>
+        <select [(ngModel)]="mesSeleccionado" (change)="consultarResumen()">
+          <option *ngFor="let m of meses" [ngValue]="m.valor">{{ m.nombre }}</option>
+        </select>
+      </div>
+
+      <div class="actions-group">
+        <button
+          type="button"
+          class="btn btn-primary"
+          (click)="consultarResumen()"
+          [disabled]="cargando"
+        >
+          {{ cargando ? 'Analizando...' : 'Actualizar' }}
+        </button>
+
+        <label class="btn btn-secondary btn-file" title="Subir uno o más archivos CSV de balanza para auditar al vuelo">
+          Probar CSVs
+          <input
+            type="file"
+            accept=".csv,.txt"
+            multiple
+            (change)="onSubirBalanzasCsvPrueba($event)"
+          />
+        </label>
+
+        <button
+          type="button"
+          class="btn btn-outline"
+          (click)="exportarCoincidenciasCsv()"
+          [disabled]="!coincidenciasFiltradas.length"
+        >
+          Exportar CSV
+        </button>
+      </div>
+    </div>
+
+    <div class="toggles-bar">
+      <label class="toggle-item">
+        <input type="checkbox" [(ngModel)]="soloTipoCta" (change)="consultarResumen()" />
+        <span>Solo prefijos de catálogo TIPO CTA. (Cols A-B)</span>
+      </label>
+
+      <label class="toggle-item">
+        <input type="checkbox" [(ngModel)]="ocultarSinMovimiento" (change)="consultarResumen()" />
+        <span>Ocultar cuentas en $0 sin movimientos</span>
+      </label>
+
+      <label class="toggle-item">
+        <input type="checkbox" [(ngModel)]="incluirMismaEmpresa" (change)="consultarResumen()" />
+        <span>Incluir cuentas puente contra la misma empresa</span>
+      </label>
+    </div>
+  </header>
+
+  <!-- ALERTAS -->
+  <div class="alert alert-success" *ngIf="mensajeExito">{{ mensajeExito }}</div>
+  <div class="alert alert-error" *ngIf="mensajeError">{{ mensajeError }}</div>
+
+  <!-- =======================================================================
+       TARJETAS KPI EJECUTIVAS
+       ======================================================================= -->
+  <section class="kpi-grid" *ngIf="resumen">
+    <div class="kpi-card">
+      <span class="kpi-label">Balanzas Analizadas</span>
+      <strong class="kpi-value">{{ resumen.kpis.empresas_sincronizadas }}</strong>
+      <span class="kpi-meta">{{ resumen.kpis.contrapartes_detectadas }} contrapartes del grupo</span>
+    </div>
+
+    <div class="kpi-card">
+      <span class="kpi-label">Coincidencias Detectadas</span>
+      <strong class="kpi-value">{{ resumen.kpis.total_coincidencias }}</strong>
+      <span class="kpi-meta">
+        Cargos: {{ resumen.kpis.total_cargos_mes | number: '1.2-2' }} |
+        Abonos: {{ resumen.kpis.total_abonos_mes | number: '1.2-2' }}
+      </span>
+    </div>
+
+    <div class="kpi-card kpi-cobrar">
+      <span class="kpi-label">Por Cobrar Intercías</span>
+      <strong class="kpi-value">
+        $ {{ resumen.kpis.saldo_por_cobrar | number: '1.2-2' }}
+      </strong>
+      <span class="kpi-meta">Clientes y Deudores Intercompañías</span>
+    </div>
+
+    <div class="kpi-card kpi-pagar">
+      <span class="kpi-label">Por Pagar Intercías</span>
+      <strong class="kpi-value" [class.negativo]="resumen.kpis.saldo_por_pagar < 0">
+        $ {{ resumen.kpis.saldo_por_pagar | number: '1.2-2' }}
+      </strong>
+      <span class="kpi-meta">Proveedores y Acreedores Intercías</span>
+    </div>
+
+    <div class="kpi-card" [class.kpi-alerta]="resumen.kpis.pares_con_diferencia > 0">
+      <span class="kpi-label">Conciliación Espejo (A vs B)</span>
+      <strong class="kpi-value">
+        {{ resumen.kpis.pares_conciliados }} OK / {{ resumen.kpis.pares_con_diferencia }} Dif.
+      </strong>
+      <span class="kpi-meta">{{ resumen.kpis.pares_sin_contraparte }} sin balanza contraparte</span>
+    </div>
+
+    <div
+      class="kpi-card clickable"
+      [class.kpi-warn]="resumen.kpis.cuentas_sin_homologar > 0"
+      (click)="tabActiva = 'SIN_HOMOLOGAR'"
+    >
+      <span class="kpi-label">Posibles Sin Homologar</span>
+      <strong class="kpi-value">{{ resumen.kpis.cuentas_sin_homologar }}</strong>
+      <span class="kpi-meta">Clic para revisar y agregar al catálogo</span>
+    </div>
+  </section>
+
+  <!-- =======================================================================
+       NAVEGACIÓN DE PESTAÑAS
+       ======================================================================= -->
+  <nav class="tabs-nav">
+    <button
+      type="button"
+      [class.active]="tabActiva === 'COINCIDENCIAS'"
+      (click)="tabActiva = 'COINCIDENCIAS'"
+    >
+      Coincidencias en Balanzas
+      <span class="tab-pill">{{ coincidenciasFiltradas.length }}</span>
+    </button>
+
+    <button
+      type="button"
+      [class.active]="tabActiva === 'CONCILIACION'"
+      (click)="tabActiva = 'CONCILIACION'"
+    >
+      Conciliación Espejo (A vs B)
+      <span class="tab-pill" [class.pill-danger]="(resumen?.kpis?.pares_con_diferencia || 0) > 0">
+        {{ resumen?.conciliacion_pares?.length || 0 }}
+      </span>
+    </button>
+
+    <button
+      type="button"
+      [class.active]="tabActiva === 'MATRIZ'"
+      (click)="tabActiva = 'MATRIZ'"
+    >
+      Matriz Cruzada
+    </button>
+
+    <button
+      type="button"
+      [class.active]="tabActiva === 'SIN_HOMOLOGAR'"
+      (click)="tabActiva = 'SIN_HOMOLOGAR'"
+    >
+      Sin Homologar
+      <span class="tab-pill pill-warn" *ngIf="(resumen?.sin_homologar?.length || 0) > 0">
+        {{ resumen?.sin_homologar?.length }}
+      </span>
+    </button>
+
+    <button
+      type="button"
+      [class.active]="tabActiva === 'CATALOGO'"
+      (click)="tabActiva = 'CATALOGO'"
+    >
+      Catálogo Homologación (datos.xlsx)
+      <span class="tab-pill">{{ catalogo?.totales?.aliases || 0 }}</span>
+    </button>
+  </nav>
+
+  <!-- =======================================================================
+       PESTAÑA 1: DETALLE DE COINCIDENCIAS EN BALANZAS
+       ======================================================================= -->
+  <section class="panel-card" *ngIf="tabActiva === 'COINCIDENCIAS'">
+    <div class="panel-toolbar">
+      <div class="search-box">
+        <input
+          type="text"
+          placeholder="Buscar por empresa origen, cuenta (ej. 0112-8000), descripción o contraparte homologada..."
+          [(ngModel)]="busquedaDetalle"
+        />
+      </div>
+      <div class="panel-stats">
+        Mostrando <strong>{{ coincidenciasFiltradas.length }}</strong> coincidencias
+      </div>
+    </div>
+
+    <div class="table-wrapper" *ngIf="coincidenciasFiltradas.length > 0; else emptyCoincidencias">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th class="col-exp"></th>
+            <th>EMPRESA ORIGEN</th>
+            <th>CUENTA</th>
+            <th>DESCRIPCIÓN EN BALANZA</th>
+            <th>EMPRESA HOMOLOGADA (COL E)</th>
+            <th class="col-center">TIPO CTA.</th>
+            <th class="col-center">MATCH</th>
+            <th class="col-num">SALDO INICIAL</th>
+            <th class="col-num">CARGOS</th>
+            <th class="col-num">ABONOS</th>
+            <th class="col-num">SALDO FINAL</th>
+            <th class="col-num">DIF. MES</th>
+          </tr>
+        </thead>
+        <tbody>
+          <ng-container *ngFor="let item of coincidenciasFiltradas">
+            <tr [class.row-self]="item.es_misma_empresa">
+              <td class="col-exp">
+                <button
+                  *ngIf="item.subcuentas.length > 0"
+                  type="button"
+                  class="btn-expand"
+                  (click)="toggleSubcuentas(item)"
+                  [title]="'Ver ' + item.subcuentas.length + ' subcuenta(s)'"
+                >
+                  {{ estaExpandida(item) ? '−' : '+' }}
+                </button>
+              </td>
+              <td>
+                <div class="cell-primary">{{ item.empresa_origen_canonica }}</div>
+                <div class="cell-sub" *ngIf="item.empresa_origen !== item.empresa_origen_canonica">
+                  {{ item.empresa_origen }}
+                </div>
+              </td>
+              <td class="col-mono">
+                {{ item.cuenta_contable }}
+                <div class="cell-sub" *ngIf="item.cuenta_mayor_descripcion">
+                  {{ item.cuenta_mayor_descripcion }}
+                </div>
+              </td>
+              <td>
+                <div class="cell-primary">{{ item.descripcion_balanza }}</div>
+                <div class="cell-sub" *ngIf="item.subcuentas.length > 0">
+                  {{ item.subcuentas.length }} subcuenta(s) de concepto
+                </div>
+              </td>
+              <td>
+                <span class="chip-company">{{ item.empresa_destino_canonica }}</span>
+                <div class="cell-sub">Alias: {{ item.alias_coincidencia }}</div>
+              </td>
+              <td class="col-center">
+                <span class="badge-tipo" [ngClass]="'tipo-' + item.tipo_cuenta.toLowerCase()">
+                  {{ item.tipo_cuenta }}
+                </span>
+                <div class="cell-sub" *ngIf="!item.en_catalogo_tipo_cta">Fuera TIPO CTA.</div>
+              </td>
+              <td class="col-center">
+                <span class="badge-match" [ngClass]="'match-' + item.tipo_coincidencia.toLowerCase()">
+                  {{ etiquetaTipoMatch(item.tipo_coincidencia) }}
+                </span>
+              </td>
+              <td class="col-num" [class.negativo]="item.saldo_inicial < 0">
+                {{ item.saldo_inicial | number: '1.2-2' }}
+              </td>
+              <td class="col-num">{{ item.cargos | number: '1.2-2' }}</td>
+              <td class="col-num">{{ item.abonos | number: '1.2-2' }}</td>
+              <td class="col-num font-bold" [class.negativo]="item.saldo_final < 0">
+                {{ item.saldo_final | number: '1.2-2' }}
+              </td>
+              <td class="col-num" [class.negativo]="item.diferencia < 0">
+                {{ item.diferencia | number: '1.2-2' }}
+              </td>
+            </tr>
+
+            <!-- SUBCUENTAS HIJAS (SERVICIOS, ARRENDAMIENTOS, PRÉSTAMOS, INSUMOS) -->
+            <ng-container *ngIf="estaExpandida(item)">
+              <tr class="row-subcuenta" *ngFor="let sub of item.subcuentas">
+                <td></td>
+                <td class="cell-sub">↳ Concepto</td>
+                <td class="col-mono">{{ sub.cuenta_contable }}</td>
+                <td colspan="4">{{ sub.descripcion }}</td>
+                <td class="col-num" [class.negativo]="sub.saldo_inicial < 0">
+                  {{ sub.saldo_inicial | number: '1.2-2' }}
+                </td>
+                <td class="col-num">{{ sub.cargos | number: '1.2-2' }}</td>
+                <td class="col-num">{{ sub.abonos | number: '1.2-2' }}</td>
+                <td class="col-num" [class.negativo]="sub.saldo_final < 0">
+                  {{ sub.saldo_final | number: '1.2-2' }}
+                </td>
+                <td class="col-num" [class.negativo]="sub.diferencia < 0">
+                  {{ sub.diferencia | number: '1.2-2' }}
+                </td>
+              </tr>
+            </ng-container>
+          </ng-container>
+        </tbody>
+        <tfoot>
+          <tr class="row-totals">
+            <td colspan="7">TOTAL FILTRADO ({{ coincidenciasFiltradas.length }} cuentas)</td>
+            <td class="col-num" [class.negativo]="totalesDetalleFiltrado.saldoInicial < 0">
+              {{ totalesDetalleFiltrado.saldoInicial | number: '1.2-2' }}
+            </td>
+            <td class="col-num">{{ totalesDetalleFiltrado.cargos | number: '1.2-2' }}</td>
+            <td class="col-num">{{ totalesDetalleFiltrado.abonos | number: '1.2-2' }}</td>
+            <td class="col-num" [class.negativo]="totalesDetalleFiltrado.saldoFinal < 0">
+              {{ totalesDetalleFiltrado.saldoFinal | number: '1.2-2' }}
+            </td>
+            <td></td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+
+    <ng-template #emptyCoincidencias>
+      <div class="empty-state" *ngIf="!cargando">
+        <p>No se encontraron coincidencias intercompañías con los filtros seleccionados.</p>
+        <p class="empty-hint">
+          Verifica que las balanzas del periodo <strong>{{ nombreMesActual }} {{ anioSeleccionado }}</strong>
+          estén sincronizadas en UBOS o utiliza <strong>"Probar CSVs"</strong> para auditar archivos locales.
+        </p>
+      </div>
+    </ng-template>
+  </section>
+
+  <!-- =======================================================================
+       PESTAÑA 2: CONCILIACIÓN ESPEJO (CRUCE EMPRESA A VS EMPRESA B)
+       ======================================================================= -->
+  <section class="panel-card" *ngIf="tabActiva === 'CONCILIACION'">
+    <div class="panel-toolbar">
+      <div class="toolbar-info">
+        <strong>Cruce Contable Espejo:</strong> En balanzas contables, un movimiento conciliado suma
+        <code>Saldo A (Activo +) + Saldo B (Pasivo −) = $0.00</code>.
+      </div>
+      <div class="pill-filter">
+        <button
+          type="button"
+          [class.active]="filtroEstatusCruce === ''"
+          (click)="filtroEstatusCruce = ''"
+        >
+          Todos ({{ resumen?.conciliacion_pares?.length || 0 }})
+        </button>
+        <button
+          type="button"
+          [class.active]="filtroEstatusCruce === 'DIFERENCIA'"
+          (click)="filtroEstatusCruce = 'DIFERENCIA'"
+        >
+          Con Diferencia ({{ resumen?.kpis?.pares_con_diferencia || 0 }})
+        </button>
+        <button
+          type="button"
+          [class.active]="filtroEstatusCruce === 'CONCILIADO'"
+          (click)="filtroEstatusCruce = 'CONCILIADO'"
+        >
+          Conciliados ({{ resumen?.kpis?.pares_conciliados || 0 }})
+        </button>
+        <button
+          type="button"
+          [class.active]="filtroEstatusCruce === 'SIN_BALANZA_CONTRAPARTE'"
+          (click)="filtroEstatusCruce = 'SIN_BALANZA_CONTRAPARTE'"
+        >
+          Sin Balanza Contraparte ({{ resumen?.kpis?.pares_sin_contraparte || 0 }})
+        </button>
+      </div>
+    </div>
+
+    <div class="table-wrapper" *ngIf="paresFiltrados.length > 0; else emptyPares">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th class="col-exp"></th>
+            <th>EMPRESA A</th>
+            <th class="col-num">SALDO FINAL A</th>
+            <th>EMPRESA B</th>
+            <th class="col-num">SALDO FINAL B</th>
+            <th class="col-num">DIF. SALDO (A + B)</th>
+            <th class="col-num">DIF. MOV. MES</th>
+            <th class="col-center">ESTATUS</th>
+          </tr>
+        </thead>
+        <tbody>
+          <ng-container *ngFor="let par of paresFiltrados">
+            <tr class="row-par" (click)="togglePar(par)">
+              <td class="col-exp">
+                <button type="button" class="btn-expand">
+                  {{ parEstaExpandido(par) ? '−' : '+' }}
+                </button>
+              </td>
+              <td>
+                <div class="cell-primary">{{ par.empresa_a }}</div>
+                <div class="cell-sub">
+                  {{ par.a_sincronizada ? par.lado_a.total_cuentas + ' cta(s) registrada(s)' : 'Sin balanza sincronizada' }}
+                </div>
+              </td>
+              <td class="col-num font-bold" [class.negativo]="par.lado_a.saldo_final < 0">
+                {{ par.lado_a.saldo_final | number: '1.2-2' }}
+              </td>
+              <td>
+                <div class="cell-primary">{{ par.empresa_b }}</div>
+                <div class="cell-sub">
+                  {{ par.b_sincronizada ? par.lado_b.total_cuentas + ' cta(s) registrada(s)' : 'Sin balanza sincronizada' }}
+                </div>
+              </td>
+              <td class="col-num font-bold" [class.negativo]="par.lado_b.saldo_final < 0">
+                {{ par.lado_b.saldo_final | number: '1.2-2' }}
+              </td>
+              <td
+                class="col-num font-bold"
+                [class.dif-alert]="par.estatus === 'DIFERENCIA'"
+                [class.negativo]="par.diferencia_saldo_final < 0"
+              >
+                {{ par.diferencia_saldo_final | number: '1.2-2' }}
+              </td>
+              <td class="col-num" [class.negativo]="par.diferencia_mov_mes < 0">
+                {{ par.diferencia_mov_mes | number: '1.2-2' }}
+              </td>
+              <td class="col-center">
+                <span class="badge-estatus" [ngClass]="'est-' + par.estatus.toLowerCase()">
+                  {{ etiquetaEstatusCruce(par.estatus) }}
+                </span>
+              </td>
+            </tr>
+
+            <!-- DETALLE LADO A LADO DEL PAR -->
+            <tr *ngIf="parEstaExpandido(par)" class="row-cruce-detalle">
+              <td colspan="8">
+                <div class="cruce-split">
+                  <div class="cruce-side">
+                    <h4>
+                      {{ par.empresa_a }} → registra sobre {{ par.empresa_b }}
+                      <span class="side-tag" *ngIf="!par.a_sincronizada">Sin balanza</span>
+                    </h4>
+                    <table class="mini-table" *ngIf="par.lado_a.cuentas.length > 0; else sinCtasA">
+                      <thead>
+                        <tr>
+                          <th>Cuenta</th>
+                          <th>Tipo</th>
+                          <th class="col-num">Inicial</th>
+                          <th class="col-num">Cargos</th>
+                          <th class="col-num">Abonos</th>
+                          <th class="col-num">Final</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <tr *ngFor="let c of par.lado_a.cuentas">
+                          <td class="col-mono">{{ c.cuenta_contable }}</td>
+                          <td>{{ c.tipo_cuenta }}</td>
+                          <td class="col-num">{{ c.saldo_inicial | number: '1.2-2' }}</td>
+                          <td class="col-num">{{ c.cargos | number: '1.2-2' }}</td>
+                          <td class="col-num">{{ c.abonos | number: '1.2-2' }}</td>
+                          <td class="col-num font-bold" [class.negativo]="c.saldo_final < 0">
+                            {{ c.saldo_final | number: '1.2-2' }}
+                          </td>
+                        </tr>
+                      </tbody>
+                    </table>
+                    <ng-template #sinCtasA>
+                      <p class="side-empty">Sin cuentas registradas en este lado.</p>
+                    </ng-template>
+                  </div>
+
+                  <div class="cruce-side">
+                    <h4>
+                      {{ par.empresa_b }} → registra sobre {{ par.empresa_a }}
+                      <span class="side-tag" *ngIf="!par.b_sincronizada">Sin balanza</span>
+                    </h4>
+                    <table class="mini-table" *ngIf="par.lado_b.cuentas.length > 0; else sinCtasB">
+                      <thead>
+                        <tr>
+                          <th>Cuenta</th>
+                          <th>Tipo</th>
+                          <th class="col-num">Inicial</th>
+                          <th class="col-num">Cargos</th>
+                          <th class="col-num">Abonos</th>
+                          <th class="col-num">Final</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <tr *ngFor="let c of par.lado_b.cuentas">
+                          <td class="col-mono">{{ c.cuenta_contable }}</td>
+                          <td>{{ c.tipo_cuenta }}</td>
+                          <td class="col-num">{{ c.saldo_inicial | number: '1.2-2' }}</td>
+                          <td class="col-num">{{ c.cargos | number: '1.2-2' }}</td>
+                          <td class="col-num">{{ c.abonos | number: '1.2-2' }}</td>
+                          <td class="col-num font-bold" [class.negativo]="c.saldo_final < 0">
+                            {{ c.saldo_final | number: '1.2-2' }}
+                          </td>
+                        </tr>
+                      </tbody>
+                    </table>
+                    <ng-template #sinCtasB>
+                      <p class="side-empty">Sin cuentas registradas en este lado.</p>
+                    </ng-template>
+                  </div>
+                </div>
+              </td>
+            </tr>
+          </ng-container>
+        </tbody>
+      </table>
+    </div>
+
+    <ng-template #emptyPares>
+      <div class="empty-state">No hay pares de conciliación para mostrar con el filtro actual.</div>
+    </ng-template>
+  </section>
+
+  <!-- =======================================================================
+       PESTAÑA 3: MATRIZ CRUZADA (ORIGEN × CONTRAPARTE)
+       ======================================================================= -->
+  <section class="panel-card" *ngIf="tabActiva === 'MATRIZ'">
+    <div class="panel-toolbar">
+      <div class="toolbar-info">
+        <strong>Matriz de Saldos Finales Intercompañías:</strong> Filas = Empresa Origen (Balanza) · Columnas = Empresa Contraparte Homologada (Col E).
+      </div>
+    </div>
+
+    <div
+      class="table-wrapper"
+      *ngIf="(resumen?.matriz_saldos?.filas?.length || 0) > 0; else emptyMatriz"
+    >
+      <table class="data-table matrix-table">
+        <thead>
+          <tr>
+            <th class="sticky-col">ORIGEN \ CONTRAPARTE</th>
+            <th class="col-num" *ngFor="let col of resumen!.matriz_saldos.columnas_destino">
+              {{ col }}
+            </th>
+            <th class="col-num col-total-col">TOTAL FILA</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let fila of resumen!.matriz_saldos.filas">
+            <td class="sticky-col font-bold">{{ fila.empresa_origen }}</td>
+            <td
+              class="col-num"
+              *ngFor="let col of resumen!.matriz_saldos.columnas_destino"
+              [class.cell-pos]="(fila.valores[col]?.saldo_final || 0) > 0"
+              [class.cell-neg]="(fila.valores[col]?.saldo_final || 0) < 0"
+            >
+              <ng-container *ngIf="fila.valores[col] as celda; else guion">
+                <div>{{ celda.saldo_final | number: '1.2-2' }}</div>
+                <div class="cell-sub">{{ celda.cuentas }} cta(s)</div>
+              </ng-container>
+              <ng-template #guion><span class="muted">—</span></ng-template>
+            </td>
+            <td class="col-num font-bold col-total-col" [class.negativo]="fila.total_fila < 0">
+              {{ fila.total_fila | number: '1.2-2' }}
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <ng-template #emptyMatriz>
+      <div class="empty-state">No hay datos suficientes para construir la matriz cruzada.</div>
+    </ng-template>
+  </section>
+
+  <!-- =======================================================================
+       PESTAÑA 4: POSIBLES INTERCOMPAÑÍAS SIN HOMOLOGAR (ALERTAS)
+       ======================================================================= -->
+  <section class="panel-card" *ngIf="tabActiva === 'SIN_HOMOLOGAR'">
+    <div class="panel-toolbar">
+      <div class="toolbar-info">
+        Cuentas ubicadas dentro de ramas intercompañías (<code>0108-*</code>, <code>0112-8000-*</code>,
+        <code>0402-8000-*</code>, <code>0404-8000-*</code>, <code>0125-*</code>) cuya descripción aún no
+        existe en el catálogo de homologación.
+      </div>
+    </div>
+
+    <div
+      class="table-wrapper"
+      *ngIf="(resumen?.sin_homologar?.length || 0) > 0; else emptyAlertas"
+    >
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>EMPRESA ORIGEN</th>
+            <th>CUENTA</th>
+            <th>DESCRIPCIÓN NO RECONOCIDA</th>
+            <th class="col-center">TIPO CTA.</th>
+            <th class="col-num">SALDO INICIAL</th>
+            <th class="col-num">CARGOS</th>
+            <th class="col-num">ABONOS</th>
+            <th class="col-num">SALDO FINAL</th>
+            <th class="col-center">ACCIÓN</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let a of resumen!.sin_homologar">
+            <td class="font-bold">{{ a.empresa_origen_canonica }}</td>
+            <td class="col-mono">{{ a.cuenta_contable }}</td>
+            <td>
+              <div class="cell-primary">{{ a.descripcion_balanza }}</div>
+              <div class="cell-sub">Normalizado: {{ a.nombre_normalizado }}</div>
+            </td>
+            <td class="col-center">
+              <span class="badge-tipo">{{ a.tipo_cuenta }}</span>
+            </td>
+            <td class="col-num">{{ a.saldo_inicial | number: '1.2-2' }}</td>
+            <td class="col-num">{{ a.cargos | number: '1.2-2' }}</td>
+            <td class="col-num">{{ a.abonos | number: '1.2-2' }}</td>
+            <td class="col-num font-bold" [class.negativo]="a.saldo_final < 0">
+              {{ a.saldo_final | number: '1.2-2' }}
+            </td>
+            <td class="col-center">
+              <button
+                type="button"
+                class="btn btn-primary btn-sm"
+                (click)="abrirModalHomologar(a)"
+              >
+                Homologar
+              </button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <ng-template #emptyAlertas>
+      <div class="empty-state ok-state">
+        Todas las cuentas en ramas intercompañías están correctamente homologadas en el catálogo.
+      </div>
+    </ng-template>
+  </section>
+
+  <!-- =======================================================================
+       PESTAÑA 5: CATÁLOGO DE HOMOLOGACIÓN (datos.xlsx)
+       ======================================================================= -->
+  <section class="catalogo-layout" *ngIf="tabActiva === 'CATALOGO'">
+    <!-- Bloque superior de importación y altas rápidas -->
+    <div class="panel-card">
+      <div class="panel-toolbar">
+        <div>
+          <h3>Administración del Catálogo de Homologación (Col D → Col E y TIPO CTA.)</h3>
+          <p class="cell-sub">
+            {{ catalogo?.totales?.empresas || 0 }} empresas canónicas ·
+            {{ catalogo?.totales?.aliases || 0 }} alias registrados ·
+            {{ catalogo?.totales?.tipos_cuenta || 0 }} prefijos TIPO CTA.
+          </p>
+        </div>
+
+        <label class="btn btn-primary btn-file">
+          Importar datos.xlsx (CSV)
+          <input type="file" accept=".csv,.txt" (change)="onImportarCatalogoCsv($event)" />
+        </label>
+      </div>
+
+      <div class="forms-grid">
+        <!-- Alta de empresa canónica -->
+        <div class="form-box">
+          <h4>1. Nueva Empresa Canónica (Columna E)</h4>
+          <div class="form-inline">
+            <input
+              type="text"
+              placeholder="Ej. CORPORACIÓN ADMINISTRATIVA DE EMPRESAS"
+              [(ngModel)]="nuevaEmpresaNombre"
+            />
+            <select [(ngModel)]="nuevaEmpresaGrupo">
+              <option *ngFor="let g of gruposNegocioOpciones" [ngValue]="g">{{ g }}</option>
+            </select>
+            <button
+              type="button"
+              class="btn btn-primary btn-sm"
+              (click)="agregarEmpresaCatalogo()"
+              [disabled]="guardando || !nuevaEmpresaNombre.trim()"
+            >
+              Agregar
+            </button>
+          </div>
+        </div>
+
+        <!-- Alta de alias -->
+        <div class="form-box">
+          <h4>2. Nuevo Alias / Nombre en Balanza (Columna D)</h4>
+          <div class="form-inline">
+            <select [(ngModel)]="nuevoAliasEmpresaId">
+              <option *ngFor="let e of catalogo?.empresas || []" [ngValue]="e.id">
+                {{ e.nombre_canonico }}
+              </option>
+            </select>
+            <input
+              type="text"
+              placeholder="Nombre dado de alta en balanza..."
+              [(ngModel)]="nuevoAliasTexto"
+            />
+            <input
+              type="text"
+              class="input-prefijo"
+              placeholder="Prefijo opcional (ej. 0606)"
+              [(ngModel)]="nuevoAliasPrefijo"
+            />
+            <button
+              type="button"
+              class="btn btn-primary btn-sm"
+              (click)="agregarAliasCatalogo()"
+              [disabled]="guardando || !nuevoAliasTexto.trim()"
+            >
+              Agregar Alias
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Lista de empresas canónicas y sus alias -->
+    <div class="catalogo-split">
+      <div class="panel-card">
+        <div class="panel-toolbar">
+          <h4>Empresas Canónicas y Alias Permitidos</h4>
+          <input
+            type="text"
+            class="search-mini"
+            placeholder="Filtrar empresa o alias..."
+            [(ngModel)]="busquedaCatalogo"
+          />
+        </div>
+
+        <div class="catalogo-empresas-list">
+          <div class="empresa-cat-card" *ngFor="let emp of empresasCatalogoFiltradas">
+            <div class="empresa-cat-head">
+              <div>
+                <strong>{{ emp.nombre_canonico }}</strong>
+                <span class="badge-grupo">{{ emp.grupo_negocio }}</span>
+              </div>
+              <span class="cell-sub">{{ emp.aliases.length }} alias</span>
+            </div>
+            <div class="aliases-wrap">
+              <span class="alias-tag" *ngFor="let al of emp.aliases">
+                {{ al.nombre_alias }}
+                <small *ngIf="al.solo_prefijo_cuenta"> [{{ al.solo_prefijo_cuenta }}]</small>
+                <button
+                  type="button"
+                  class="alias-del"
+                  title="Eliminar alias"
+                  (click)="eliminarAliasCatalogo(al.id)"
+                >
+                  ×
+                </button>
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Prefijos TIPO CTA. (Cols A y B) -->
+      <div class="panel-card">
+        <h4>Prefijos TIPO CTA. (Columnas A y B)</h4>
+        <div class="form-inline mb-sm">
+          <input
+            type="text"
+            placeholder="Prefijo (ej. 0108, 0404)"
+            [(ngModel)]="nuevoTipoPrefijo"
+          />
+          <select [(ngModel)]="nuevoTipoCuenta">
+            <option *ngFor="let t of tiposCuentaOpciones" [ngValue]="t">{{ t }}</option>
+          </select>
+          <button
+            type="button"
+            class="btn btn-primary btn-sm"
+            (click)="agregarTipoCuenta()"
+            [disabled]="guardando || !nuevoTipoPrefijo.trim()"
+          >
+            Guardar
+          </button>
+        </div>
+
+        <table class="mini-table">
+          <thead>
+            <tr>
+              <th>PREFIJO</th>
+              <th>TIPO CTA.</th>
+              <th>NATURALEZA</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let tc of catalogo?.tipos_cuenta || []">
+              <td class="col-mono">{{ tc.prefijo_cuenta }}</td>
+              <td>
+                <span class="badge-tipo" [ngClass]="'tipo-' + tc.tipo_cuenta.toLowerCase()">
+                  {{ tc.tipo_cuenta }}
+                </span>
+              </td>
+              <td class="cell-sub">{{ tc.naturaleza_intercia }}</td>
+              <td class="col-center">
+                <button
+                  type="button"
+                  class="btn-link-danger"
+                  (click)="eliminarTipoCuenta(tc.id)"
+                >
+                  Quitar
+                </button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- =======================================================================
+       MODAL RÁPIDO PARA HOMOLOGAR UNA CUENTA DETECTADA EN "SIN HOMOLOGAR"
+       ======================================================================= -->
+  <div class="modal-backdrop" *ngIf="modalHomologarAbierto && alertaSeleccionada">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>Homologar Cuenta Intercompañía</h3>
+        <button type="button" class="btn-close" (click)="cerrarModalHomologar()">×</button>
+      </div>
+
+      <div class="modal-body">
+        <div class="modal-info-box">
+          <div><strong>Cuenta:</strong> {{ alertaSeleccionada.cuenta_contable }} ({{ alertaSeleccionada.empresa_origen_canonica }})</div>
+          <div><strong>Descripción en Balanza (Alias):</strong> {{ alertaSeleccionada.descripcion_balanza }}</div>
+        </div>
+
+        <div class="radio-row">
+          <label>
+            <input type="radio" name="modoHom" value="EXISTENTE" [(ngModel)]="modoHomologar" />
+            Asignar a empresa existente del catálogo
+          </label>
+          <label>
+            <input type="radio" name="modoHom" value="NUEVA" [(ngModel)]="modoHomologar" />
+            Crear nueva empresa canónica
+          </label>
+        </div>
+
+        <div class="form-field" *ngIf="modoHomologar === 'EXISTENTE'">
+          <label>Empresa Canónica Destino (Columna E)</label>
+          <select [(ngModel)]="homologarEmpresaExistenteId">
+            <option *ngFor="let e of catalogo?.empresas || []" [ngValue]="e.id">
+              {{ e.nombre_canonico }}
+            </option>
+          </select>
+        </div>
+
+        <div class="form-field" *ngIf="modoHomologar === 'NUEVA'">
+          <label>Nombre Canónico de Nueva Empresa</label>
+          <input type="text" [(ngModel)]="homologarNuevaEmpresaNombre" />
+
+          <label class="mt-sm">Grupo de Negocio</label>
+          <select [(ngModel)]="homologarNuevoGrupo">
+            <option *ngFor="let g of gruposNegocioOpciones" [ngValue]="g">{{ g }}</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" (click)="cerrarModalHomologar()">
+          Cancelar
+        </button>
+        <button
+          type="button"
+          class="btn btn-primary"
+          (click)="confirmarHomologacion()"
+          [disabled]="guardando"
+        >
+          {{ guardando ? 'Guardando...' : 'Guardar Homologación' }}
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

@@ -13,6 +13,7 @@ import { PolizaComprobacionComponent } from './poliza-comprobacion/poliza-compro
 import { UboEnergeticosComponent } from './ubo-energeticos/ubo-energeticos.component';
 import { ReporteEnerComponent } from './reporte-ener/reporte-ener.component';
 import { CedulaOtrosComponent } from './cedula-otros/cedula-otros.component';
+import { PortalInterciasComponent } from './portal-intercias/portal-intercias.component';
 
 
 @NgModule({
@@ -23,7 +24,8 @@ import { CedulaOtrosComponent } from './cedula-otros/cedula-otros.component';
     PolizaComprobacionComponent,
     UboEnergeticosComponent,
     ReporteEnerComponent,
-    CedulaOtrosComponent
+    CedulaOtrosComponent,
+    PortalInterciasComponent
   ],
   imports: [
     CommonModule,

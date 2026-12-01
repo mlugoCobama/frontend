@@ -1033,6 +1033,13 @@ export const MENU: MenuItem[] = [
         parentId: 45,
         permission: "view sub modulo empleados",
       },
+      {
+        id: 12,
+        label: "Movimientos Intercias",
+        link: "/ubos/portal-intercias",
+        parentId: 45,
+        permission: "view sub modulo empleados",
+      },
     ],
   },
 ];

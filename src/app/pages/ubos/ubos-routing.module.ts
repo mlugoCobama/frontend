@@ -7,6 +7,7 @@ import { UboEnergeticosComponent } from './ubo-energeticos/ubo-energeticos.compo
 import { CedulaCostoComponent } from './cedula-costo/cedula-costo.component';
 import { ReporteEnerComponent } from './reporte-ener/reporte-ener.component';
 import { CedulaOtrosComponent } from './cedula-otros/cedula-otros.component';
+import { PortalInterciasComponent } from './portal-intercias/portal-intercias.component';
 
 const routes: Routes = [
   { path: 'cedula-gastos', component: CedulaGastosComponent },
@@ -16,6 +17,7 @@ const routes: Routes = [
   { path: 'ubo-energeticos', component: UboEnergeticosComponent },
   { path: 'dashboard-energeticos', component: ReporteEnerComponent },
   { path: 'cedula-otros', component: CedulaOtrosComponent },
+  { path: 'portal-intercias', component: PortalInterciasComponent },
 ];
 
 @NgModule({
