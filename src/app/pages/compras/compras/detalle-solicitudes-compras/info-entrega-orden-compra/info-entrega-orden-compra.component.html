@@ -1,0 +1,86 @@
+<div class="row pt-2" *ngIf="ordenCompra">
+  <div class="col-12">
+    <div class="alert alert-primary text-center rounded-pill py-2 mb-3">
+      <span class="fw-semibold">ORDEN DE COMPRA:</span>
+      <strong class="ms-1">{{ ordenCompra?.folio_oc }}</strong>
+    </div>
+  </div>
+
+  <div class="col-md-6 border-end">
+              <h6 class="text-uppercase text-muted fw-semibold small mb-3 text-center">
+            Detalles de entrega y orden
+          </h6>
+
+          <div class="d-flex flex-column gap-2 small">
+            <div>
+              <span class="fw-semibold text-body-secondary d-block">Observaciones</span>
+              <span class="text-body">{{ ordenCompra.observaciones || 'Sin observaciones' }}</span>
+            </div>
+
+            <div>
+              <span class="fw-semibold text-body-secondary d-block">Se entrega en</span>
+              <span class="fw-medium text-body">{{ ordenCompra.entrega?.EMPRESA || 'No especificado' }}</span>
+            </div>
+
+            <div>
+              <span class="fw-semibold text-body-secondary d-block">Ubicación</span>
+              <span class="text-body">
+                {{ ordenCompra.entrega?.DIRECCION || '' }}
+                <ng-container *ngIf="ordenCompra.entrega?.COLONIA">, {{ ordenCompra.entrega?.COLONIA }}</ng-container>
+                <ng-container *ngIf="ordenCompra.entrega?.['CIUDAD/DELEG/ESTADO']">, {{ ordenCompra.entrega?.['CIUDAD/DELEG/ESTADO'] }}</ng-container>
+                <ng-container *ngIf="ordenCompra.entrega?.['C.P.']">, C.P. {{ ordenCompra.entrega?.['C.P.'] }}</ng-container>
+              </span>
+            </div>
+
+            <div *ngIf="ordenCompra.fecha_entrega" class="pt-1">
+              <span class="fw-semibold text-body-secondary">Fecha de entrega: </span>
+              <span class="fw-semibold text-dark">
+                {{ ordenCompra.fecha_entrega | date: 'd / M / y' }}
+              </span>
+            </div>
+
+            <div *ngIf="ordenCompra?.tipo_pago" class="pt-1">
+              <span class="fw-semibold text-body-secondary">Tipo de pago:</span>
+              <span class="fw-semibold text-dark">
+                {{ ordenCompra?.tipo_pago | uppercase }}
+              </span>
+            </div>
+
+            <div *ngIf="ordenCompra?.categoria" class="pt-1">
+              <span class="fw-semibold text-body-secondary">Categoría: </span>
+              <span class="fw-semibold text-dark">
+                {{ ordenCompra?.categoria }}
+              </span>
+            </div>
+          </div>
+  </div>
+
+  <div class="col-md-6 border-start">
+        <h6 class="text-uppercase text-muted fw-semibold small mb-3 text-center">
+            Datos de pago
+          </h6>
+
+          <div class="d-flex flex-column gap-2 small">
+            <div class="d-flex justify-content-between align-items-center py-1 border-bottom border-light-subtle">
+              <span class="text-body-secondary fw-semibold">Banco</span>
+              <span class="fw-medium text-end">{{ proveedorSelecionado?.banco || 'Dato no disponible' }}</span>
+            </div>
+
+            <div class="d-flex justify-content-between align-items-center py-1 border-bottom border-light-subtle">
+              <span class="text-body-secondary fw-semibold">No. de cuenta</span>
+              <span class="fw-medium text-end">{{ proveedorSelecionado?.no_cuenta || 'Dato no disponible' }}</span>
+            </div>
+
+            <div class="d-flex justify-content-between align-items-center py-1 border-bottom border-light-subtle">
+              <span class="text-body-secondary fw-semibold">CLABE</span>
+              <span class="fw-medium text-end">{{ proveedorSelecionado?.clave_interbancaria || 'Dato no disponible' }}</span>
+            </div>
+
+            <div class="d-flex justify-content-between align-items-center py-1">
+              <span class="text-body-secondary fw-semibold">Beneficiario</span>
+              <span class="fw-medium text-end">{{ proveedorSelecionado?.beneficiario || 'Dato no disponible' }}</span>
+            </div>
+          </div>
+  </div>
+</div>
+

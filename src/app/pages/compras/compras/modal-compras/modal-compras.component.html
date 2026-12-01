@@ -10,21 +10,22 @@
     #formSolicitud
     [submitted]="submitted"
     (closeModal)="cerrarModal()"
+    (switchSelect)="especificaSistema = $event"
   ></app-form-solicitud>
 
   <app-select-sistema-mantenimiento
+    [hidden]="!especificaSistema"
     *ngIf="tienePermiso('view form tipo mantenimiento')"
     #formSelectsSistemaManteniemiento
     (categoriaChange)="findCatalogo($event)"
     [tipo]=3
   ></app-select-sistema-mantenimiento>
 
-    <app-select-sistema-mantenimiento
+  <app-select-sistema-mantenimiento
     *ngIf="!tienePermiso('view form tipo mantenimiento')"
     #formSelectsSistemaManteniemiento
     (categoriaChange)="findCatalogo($event)"
     [tipo]=1
-
   ></app-select-sistema-mantenimiento>
 
   <app-form-detalle-solicitud

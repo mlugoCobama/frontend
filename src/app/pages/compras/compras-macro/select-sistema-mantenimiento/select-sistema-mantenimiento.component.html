@@ -17,7 +17,7 @@
         name="sistema"
         id="sistema"
       >
-        <option value="" selected>Seleccione {{ setTextosDescriptivos().complemeto }}</option>
+        <option [value]="null" selected>Seleccione {{ setTextosDescriptivos().complemeto }}</option>
         <option *ngFor="let sistema of sistemas" [value]="sistema.id">
           {{ sistema.sistema }}
         </option>
@@ -41,7 +41,7 @@
         name="tipoMantenimiento"
         id="tipoMantenimiento"
       >
-        <option value="" selected>Seleccione tipo</option>
+        <option [value]="null" selected>Seleccione tipo</option>
         <option *ngFor="let tipo of tiposMantenimiento" [value]="tipo.id">
           {{ tipo.nombre }}
         </option>

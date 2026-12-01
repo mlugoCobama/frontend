@@ -2,7 +2,7 @@ import { Component, Input, Output, OnInit, OnChanges, SimpleChanges, EventEmitte
 import { ProveedoresService } from "src/app/core/services/compras/proveedores/proveedores.service";
 import { UsuariosService } from 'src/app/core/services/compras/usuarios.service';
 import { CotizacionesService } from "src/app/core/services/compras/cotizaciones/cotizaciones.service";
-import {FormBuilder, FormControl, FormGroup, Validators, } from "@angular/forms";
+import { FormBuilder, FormControl, FormGroup, Validators, } from "@angular/forms";
 import { EstadoSolicitud } from '../../estado-solicitud.enum';
 import { SwalComprsServiceService } from 'src/app/core/services/compras/swal-comprs-service.service';
 import { PermisosService } from 'src/app/core/services/permisos.service';
@@ -15,7 +15,7 @@ import Swal from 'sweetalert2';
   templateUrl: "./table-files-cotizaciones.component.html",
   styleUrl: "./table-files-cotizaciones.component.css",
 })
-export class TableFilesCotizacionesComponent implements AfterViewInit {
+export class TableFilesCotizacionesComponent implements AfterViewInit, OnChanges {
   @ViewChild("formDatosOC", { static: false })
   formDatosOC!: FormDatosEntregaOcComponent;
   public sending: boolean = false;
@@ -26,6 +26,7 @@ export class TableFilesCotizacionesComponent implements AfterViewInit {
   @Input() mostrarObs: any = [];
   @Input() ordenCompra: any = {};
   @Input() saving: any = false;
+  @Input() cotizacion!: any;
 
   @Input() tipo: any = null;
   // @Input() isLoad: any;
@@ -48,11 +49,11 @@ export class TableFilesCotizacionesComponent implements AfterViewInit {
   public isLoad: boolean = true;
   public showPanelCotizaciones: boolean = false;
   public enEsts = EstadoSolicitud;
-  // public sending: boolean = false;
+
 
   public proveedorSeleccionado: any;
-  public datosPago:any;
-  public showUploadDoc:boolean = false;
+  public datosPago: any;
+  public showUploadDoc: boolean = false;
 
   constructor(
     private proveedoresService: ProveedoresService,
@@ -62,22 +63,53 @@ export class TableFilesCotizacionesComponent implements AfterViewInit {
     public formBuilder: FormBuilder,
     private alertasService: SwalComprsServiceService,
     private permisosService: PermisosService
-  ) {}
+  ) { }
+
+  ngOnChanges(changes: SimpleChanges): void {
+    if (changes["cotProv"] || changes["solicitudCompra"]) {
+      this.seleccionarPorAutoAdmin();
+    }
+  }
 
   ngAfterViewInit(): void {
     this.getEmpresas();
     this.buildForm();
+    this.seleccionarPorAutoAdmin();
+  }
+
+  /**
+   * Si el usuario no tiene permiso para seleccionar cotización manualmente,
+   * selecciona automáticamente la opción con auto_admin == 1.
+   */
+  private seleccionarPorAutoAdmin(): void {
+    // if (
+    //   this.tienePermiso("view chks seleccionar cotizacion") ||
+    //   !Array.isArray(this.cotProv) ||
+    //   this.cotProv.length === 0
+    // ) {
+    //   return;
+    // }
+
+    const provAutoAdmin = this.cotProv.find((prov: any) => prov?.auto_admin == 1);
+    if (!provAutoAdmin && !this.tienePermiso("view chks seleccionar cotizacion")) {
+      this.alertasService.mostrarAlerta('Info.', 'Es necesario que gerencia administrativa seleccione un proveedor', 'info', 'info')
+      return;
+    }
+
+    const estatusValidos = [this.enEsts.EspAutPlanta, this.enEsts.EnCotizacion];
+    const isNecessary = estatusValidos.includes(this.solicitudCompra.estatus);
+
+    if (this.totalCotizacion(provAutoAdmin) > 0 && isNecessary) {
+      this.proveedorSeleccionado = provAutoAdmin;
+      // this.selectedHasChange(provAutoAdmin);
+      this.mostrarObs = true;
+    }
   }
 
   guardarPrecios() {
     this.savePrices.emit();
   }
 
-  manejoCheck1(prov: any) {
-    // console.log(prov);
-    this.proveedorSeleccionado = prov;
-    this.selectCotizacion.emit(prov);
-  }
 
   /**
    * construye el formulario
@@ -159,7 +191,7 @@ export class TableFilesCotizacionesComponent implements AfterViewInit {
     }
   }
 
-  tienePermiso(permiso: string = null): boolean {
+  tienePermiso(permiso: string = ''): boolean {
     if (!permiso) return true;
     return this.permisosService.tienePermiso(permiso);
   }
@@ -222,6 +254,7 @@ export class TableFilesCotizacionesComponent implements AfterViewInit {
    * formateo de datos para generar la orden de compra
    */
   public formatData() {
+
     const datos = {
       ...this.formDatosOC.getFormValues(),
       cotizaciones_id: this.proveedorSeleccionado?.cotizaciones_id,
@@ -236,10 +269,10 @@ export class TableFilesCotizacionesComponent implements AfterViewInit {
     const total = this.totalCotizacion(prov);
     const noAutorizado = prov.autorizado === 0;
 
-    if (total > 50000 && noAutorizado && this.solicitudCompra.tipo != 3) {
-      this.solicitarAutorizacion();
-      return;
-    }
+    // if (total > 50000 && noAutorizado && this.solicitudCompra.tipo != 3) {
+    //   this.solicitarAutorizacion();
+    //   return;
+    // }
 
     if (total === 0) {
       // this.compras.setMostrarBoton(false);
@@ -252,7 +285,10 @@ export class TableFilesCotizacionesComponent implements AfterViewInit {
       );
       return;
     }
+
     this.proveedorSeleccionado = prov;
+
+    this.selectedHasChange(prov);
     // this.proveedorSelec = prov;
     // this.compras.setMostrarBoton(true);
     this.mostrarObs = true;
@@ -263,10 +299,10 @@ export class TableFilesCotizacionesComponent implements AfterViewInit {
    * @param prov cotizacionProveeedor
    * @returns total de la cotizacion con impuestos
    */
-  totalCotizacion(prov) {
+  totalCotizacion(prov: any) {
     const detalles = prov.detalles;
     let totalCotizacion = 0;
-    detalles.forEach((detalle) => {
+    detalles.forEach((detalle: any) => {
       const total =
         Number(detalle.importe_unitario) *
         Number(detalle.detalle_solicitud.cantidad);
@@ -284,6 +320,7 @@ export class TableFilesCotizacionesComponent implements AfterViewInit {
       text: "Es necesario que la planta autorice esto \n ¿Deseas solicitar autorizacion ahora?",
       icon: "warning",
       showCancelButton: true,
+      reverseButtons: true,
       confirmButtonColor: "#3085d6",
       cancelButtonColor: "#d33",
       confirmButtonText: "Si",
@@ -296,12 +333,42 @@ export class TableFilesCotizacionesComponent implements AfterViewInit {
   }
 
 
+  public solicitandoAutorizacion: boolean = false;
+
   /**
    * Metodo para invocar el servicio de solicitud de autorización
    */
-  private enviarSolAutorizacion() {
+  public enviarSolAutorizacion() {
+    this.solicitandoAutorizacion = true;
+    let total = 0;
+    let rutas = 0;
+
+    this.cotProv.forEach((prov: any) => {
+      const totalCot = this.totalCotizacion(prov);
+      if (totalCot && prov.ruta) {
+        total = +totalCot + total;
+        rutas = rutas + 1;
+      }
+    });
+
+    if (total == 0 || rutas == 0) {
+      this.alertasService.mostrarAlerta(
+        "Error",
+        "Debes llenar por lo menos una cotizacion",
+        "error",
+        "danger"
+      );
+      this.solicitandoAutorizacion = false;
+      return;
+    }
+
+    const payload = {
+      idSolicitud: this.solicitudCompra.id,
+      cotizacion: this.proveedorSeleccionado
+    };
+
     this.cotizacionesService
-      .solicitarAutorizacion(this.solicitudCompra.id)
+      .solicitarAutorizacion(this.solicitudCompra.id, payload)
       .subscribe(
         (response) => {
           if (response.status === "success") {
@@ -320,6 +387,7 @@ export class TableFilesCotizacionesComponent implements AfterViewInit {
               "danger"
             );
           }
+          this.solicitandoAutorizacion = false;
         },
         (error) => {
           this.alertasService.mostrarAlerta(
@@ -328,6 +396,7 @@ export class TableFilesCotizacionesComponent implements AfterViewInit {
             "error",
             "danger"
           );
+          this.solicitandoAutorizacion = false;
         }
       );
   }
@@ -336,6 +405,7 @@ export class TableFilesCotizacionesComponent implements AfterViewInit {
    * Evento para actualizar el detalle
    */
   public actDetalle() {
+    this.actualizarStatus.emit();
     this.actualizarDetalles.emit();
   }
 
@@ -343,7 +413,7 @@ export class TableFilesCotizacionesComponent implements AfterViewInit {
    * Metodo para renviar correo
    * @param item fila del cotProv
    */
-  public reenviarSC(item) {
+  public reenviarSC(item: any) {
     item.loading = true;
     const data = {
       id: item?.id,
@@ -385,49 +455,124 @@ export class TableFilesCotizacionesComponent implements AfterViewInit {
     );
   }
 
-  getProveedorSeleccionado(){
-    const proveedorSeleccionado = this.cotProv.find((u:any) => u.seleccionado == 1);
+  getProveedorSeleccionado() {
+    const proveedorSeleccionado = this.cotProv.find((u: any) => u.seleccionado == 1);
     return proveedorSeleccionado?.proveedores_id?.datos_pago[0];
-
   }
 
   quitarCotizacion(prov: any) {
-      prov.ruta =  null;
-      prov.showUploadDoc = true;
+    prov.ruta = null;
+    prov.showUploadDoc = true;
   }
 
-  public updateFileCotizacion(prov:any){
-      prov.isLoading = true;
-        if(!this.selectedFiles[prov.id]){
-          this.alertasService.mostrarAlerta('Error', 'No cargaste ningun archivo', 'error', 'danger');
+  public updateFileCotizacion(prov: any) {
+    prov.isLoading = true;
+    if (!this.selectedFiles[prov.id]) {
+      this.alertasService.mostrarAlerta('Error', 'No cargaste ningun archivo', 'error', 'danger');
+      prov.isLoading = false;
+      return;
+    }
+
+    const formData = new FormData();
+    formData.append(`files[${prov.id}]`, this.selectedFiles[prov.id]);
+
+    this.cotizacionesService.subirCotizacionDestiempo(formData).subscribe(
+      (response) => {
+        if (response.status === "success") {
+          this.alertasService.mostrarAlerta(
+            "Guardado", "Se actualizo correctamente el archivo", "success", "success"
+          );
           prov.isLoading = false;
-          return;
-        }
-
-      const formData = new FormData();
-      formData.append(`files[${prov.id}]`, this.selectedFiles[prov.id]);
-
-      this.cotizacionesService.subirCotizacionDestiempo(formData).subscribe(
-        (response) => {
-          if (response.status === "success") {
-            this.alertasService.mostrarAlerta(
-              "Guardado", "Se actualizo correctamente el archivo", "success", "success"
-            );
-            prov.isLoading = false;
-            this.actualizarDetalles.emit();
-          } else {
-            prov.isLoading = false;
-            this.alertasService.mostrarAlerta(
-              "Error", response.message, "warning", "warning"
-            );
-          }
-        },
-        (error) => {
+          this.actualizarDetalles.emit();
+        } else {
           prov.isLoading = false;
           this.alertasService.mostrarAlerta(
-            "Error guardando los datos:", error, "error", "danger"
+            "Error", response.message, "warning", "warning"
           );
-        },
-      );
+        }
+      },
+      (error) => {
+        prov.isLoading = false;
+        this.alertasService.mostrarAlerta(
+          "Error guardando los datos:", error, "error", "danger"
+        );
+      },
+    );
   }
+
+  public isAutorizado() {
+    const autorizacionesBase = this.solicitudCompra.auto_gg == 1 && this.solicitudCompra.auto_admin == 1;
+    return autorizacionesBase;
+  }
+
+  public cambioSeleccion: boolean = false;
+  selectedHasChange(prov: any) {
+    let hasChange = false;
+    this.motivoCambioProveedor = '';
+
+    const cotizacionSeleccionada = this.cotProv.find((u: any) => u.compras == 1);
+    if (cotizacionSeleccionada) {
+      hasChange = cotizacionSeleccionada != prov;
+    }
+
+    this.cambioSeleccion = hasChange;
+
+    return hasChange;
+  }
+
+  motivoCambioProveedor: string = '';
+  public intentoAutorizar: boolean = false;
+
+  public autorizando: boolean = false;
+
+  public autorizacionGerencia(gerencia: any) {
+
+    this.autorizando = true;
+    this.intentoAutorizar = true;
+    if (!this.proveedorSeleccionado) {
+      this.alertasService.mostrarAlerta('Error', 'Debes de seleccionar un proveedor', 'error', 'danger');
+      this.autorizando = false;
+      return;
+    }
+
+    if (!this.motivoCambioProveedor.trim() && this.cambioSeleccion) {
+      this.alertasService.mostrarAlerta('Error', 'Debes escribir un motivo', 'error', 'danger');
+      this.autorizando = false;
+      return;
+    }
+
+    const payload = {
+      autoriza: gerencia,
+      cotizacion: this.proveedorSeleccionado,
+      motivo: this.motivoCambioProveedor,
+      solicitudCompra: this.solicitudCompra
+    };
+
+
+    this.cotizacionesService.solicitarAutorizacionPlanta(payload).subscribe(
+      (response) => {
+        if (response.status === "success") {
+          this.alertasService.mostrarAlerta("Guardado", "Se agrego su autorizacion correctamente", "success", "success");
+          this.autorizando = false;
+          this.actDetalle();
+        } else {
+
+          this.alertasService.mostrarAlerta(
+            "Error", response.message, "warning", "warning"
+          );
+          this.autorizando = false;
+          this.actDetalle();
+        }
+      },
+      (error) => {
+        this.alertasService.mostrarAlerta("Error guardando los datos:", error, "error", "danger");
+        this.autorizando = false;
+      },
+    );
+
+
+
+  }
+
+
 }

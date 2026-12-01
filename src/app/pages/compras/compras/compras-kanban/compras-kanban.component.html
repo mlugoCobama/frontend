@@ -60,12 +60,15 @@
                 </a>
                 <small class="text-danger fw-bold"  *ngIf ="item.requiere_anticipo" > <i class="fas fa-dot-circle"></i> </small>
               </h6>
-              <div>
-                <i
-                  title="Requiere autorización"
-                  class="fas fa-signature px-2 text-danger"
-                  *ngIf="validarAutorizaciones(item)"
-                ></i>
+              <div class="d-flex align-items-center">
+                <span [ngClass]="{'bg-danger-subtle text-danger':validarAutorizaciones(item), 'bg-success-subtle text-success':!validarAutorizaciones(item) }" class="badge me-1">
+                  <i
+                    style="font-size: 0.6rem;"
+                    title="Requiere autorización"
+                    class="fas fa-signature"
+                  ></i>
+                </span>
+
                 <i
                   style="font-size: 1rem;"
                   class="fas fa-info-circle text-primary"

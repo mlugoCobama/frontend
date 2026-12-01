@@ -76,7 +76,7 @@ export class FormDetalleSolicitudComponent implements OnInit, OnChanges {
       cat_unidades_medida_id: ["", Validators.required],
       observaciones: [null, []],
       img_referencia: [null],
-      recuperar_costo: ["", [Validators.required]],
+      recuperar_costo: ["0", [Validators.required]],
       cat_areas: [""],
       vehiculo: [""]
     });
@@ -163,7 +163,7 @@ export class FormDetalleSolicitudComponent implements OnInit, OnChanges {
       descripcion: null,
       observaciones: null,
       img_referencia: null,
-      recuperar_costo: "",
+      recuperar_costo: "0",
       cat_areas: "",
       vehiculo: ""
     });

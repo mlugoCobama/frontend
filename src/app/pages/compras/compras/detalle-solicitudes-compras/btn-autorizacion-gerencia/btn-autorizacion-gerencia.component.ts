@@ -22,8 +22,15 @@ import Swal from "sweetalert2";
 export class BtnAutorizacionGerenciaComponent {
   @Input() tipoAutorizacion: any;
   @Input() solicitudCompra: any;
+
   @Output() actualizarStatus = new EventEmitter<void>();
-  public working: boolean = false;
+  @Output() emitirAutorizacion = new EventEmitter<void>();
+
+  @Input() viewBtnAutoGG: boolean = false;
+  @Input() viewBtnAutoGA: boolean = false;
+  @Input() viewBtnAutoGO: boolean = false;
+
+  @Input() working: boolean = false;
 
   constructor(
     public comprasService: ComprasService,
@@ -56,12 +63,14 @@ export class BtnAutorizacionGerenciaComponent {
   public isGA: boolean = true;
   public isMacro: boolean = false;
 
-  public autorizar(gerencia) {
-    if (this.solicitudCompra.estatus === 1) {
-      this.autorizarSolicitud(gerencia);
-    } else if (this.solicitudCompra.estatus === 3) {
-      this.autorizarCotizacion(gerencia);
-    }
+  public autorizar(gerencia:any) {
+
+    this.emitirAutorizacion.emit(gerencia);
+    // if (this.solicitudCompra.estatus === 1) {
+      // this.autorizarSolicitud(gerencia);
+    // } else if (this.solicitudCompra.estatus === 3) {
+    //   this.autorizarCotizacion(gerencia);
+    // }
   }
 
   public autorizarSolicitud(gerencia) {
@@ -317,8 +326,8 @@ export class BtnAutorizacionGerenciaComponent {
 
     const intercompaniaCompra = Number(this.solicitudCompra.intercompania);
     const estaDentro = empresasUsuario.includes(intercompaniaCompra);
-    
-    if (empresasUsuario.length > 0 && estaDentro) { 
+
+    if (empresasUsuario.length > 0 && estaDentro) {
       return true;
     }
 

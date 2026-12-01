@@ -78,7 +78,7 @@ export class FormSolicitudMacroComponent implements OnInit{
         folio_requisicion: new FormControl(null, Validators.required),
         formato_orden_trabajo: new FormControl(null, Validators.required),
         cotizacion: new FormControl(null),
-        requiere_anticipo: new FormControl(null, Validators.required)
+        requiere_anticipo: new FormControl("false", Validators.required),
       });
       resolve(true);
     });
@@ -102,6 +102,7 @@ export class FormSolicitudMacroComponent implements OnInit{
     formato_orden_trabajo: this.datos?.formato_orden_trabajo,
     requiere_anticipo: this.datos?.requiere_anticipo == 1 ? "true" : "false"
   };
+
   this.formSolicitudCompra.patchValue(valores);
 
   this.setDato(this.datos?.usuario_destino_id);

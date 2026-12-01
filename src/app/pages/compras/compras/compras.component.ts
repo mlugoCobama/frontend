@@ -189,6 +189,7 @@ export class ComprasComponent implements OnInit {
 
   //Recupera todos los registros de solicitudes de compras
   private getAll(intercompania:any, mes:any, anio:any) {
+    this.intercompania = intercompania;
     this.isLoad = true;
     this.comprasService
       .getAll(intercompania, this.usuarioSolicita?.id, mes, anio)
@@ -228,7 +229,9 @@ export class ComprasComponent implements OnInit {
       this.empresas = this.rawEmpresas;
     }
 
-    this.empresa = this.usuarioSolicita.empresa
+    this.empresa = this.usuarioSolicita.empresa;
+    this.intercompania = this.usuarioSolicita?.intercompania;
+
     this.getAll(this.usuarioSolicita?.intercompania, this.mes, this.anio);
   }
 
@@ -521,7 +524,7 @@ enviarRevisionSolicitud() {
 
       this.anio = filtros.anio;
       this.mes  = filtros.mes;
-      this.intercompania = intercomBuscado
+      this.intercompania = intercomBuscado;
       this.empresa = filtros.empresa;
     }
 

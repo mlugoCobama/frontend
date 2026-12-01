@@ -64,31 +64,31 @@ export class DetalleSolicitudesComprasComponent implements OnInit{
 
 /**
  * Asigna un valor a cotización
- * @param data valor que recibe 
- */ 
+ * @param data valor que recibe
+ */
 public setDataCotizacion(data:any) {
   this.cotizacion = data;
 }
 
 /**
  * Asigna un valor a OrdenCompra
- * @param data valor que recibe 
- */ 
+ * @param data valor que recibe
+ */
 public setDataOrdenCompra(data:any) {
   this.ordenCompra = data;
   this.tableDetalles.getProveedoresCotizacion();
 }
 /**
  * Asigna un valor a MostrarTotal
- * @param data valor que recibe 
- */ 
+ * @param data valor que recibe
+ */
 public setMostrarTotal(data:any) {
   this.mostrarTotal = data;
 }
 
 /**
  * Actualiza el estatus de la solicitud de compra
- */  
+ */
 public updateStatus() {
   this.comprasService.getSolicitudCompra(this.solicitudCompra.id).subscribe(
     (response) => {
@@ -97,13 +97,14 @@ public updateStatus() {
         this.udtStatus.emit(Number(this.solicitudCompra.estatus));
         // console.log('se esta ejecutando update status');
         // this.udtStatus.emit(Number(this.solicitudCompra.estatus));
-      } 
+      }
     },
     (error) => {
       this.alertasService.mostrarAlerta("Error", error, "error", "danger");
     }
   )
-}  
+}
+
 
 openModalUpdateSolicitud(){
   const initialState: ModalOptions = {

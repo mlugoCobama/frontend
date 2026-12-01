@@ -25,6 +25,7 @@ export class ModalComprasComponent implements AfterViewInit
   public submitted: boolean = false;
   public disabled: boolean = false;
   public sending: boolean = false;
+  public especificaSistema = true;
 
   public centrosCostos = catCentrosCostos;
 
@@ -72,7 +73,7 @@ export class ModalComprasComponent implements AfterViewInit
       return;
     }
 
-    if(this.tienePermiso('view form tipo mantenimiento') && !this.formSelectsSistemaManteniemiento.esValido()){
+    if(this.especificaSistema && this.tienePermiso('view form tipo mantenimiento') && !this.formSelectsSistemaManteniemiento?.esValido()){
       this.alertasService.mostrarAlerta(
         "Alerta", `Debes llenar correctamente los campos de tipo de mantenimiento y sistema` ,
         "warning", "warning");
@@ -95,7 +96,7 @@ export class ModalComprasComponent implements AfterViewInit
     }
 
     let data;
-    if(this.tienePermiso('view form tipo mantenimiento')){
+    if(this.tienePermiso('view form tipo mantenimiento') && this.especificaSistema){
       data = {
         ...this.formSolicitudCompra.obtenerValores(),
         ...this.formSelectsSistemaManteniemiento.obtenerValores(),
@@ -107,6 +108,7 @@ export class ModalComprasComponent implements AfterViewInit
       data = {
         ...this.formSolicitudCompra.obtenerValores(),
         usuario_solicita: this.formSolicitudCompra.obtenerUsuarios(),
+        ...this.formSelectsSistemaManteniemiento.obtenerValores(),
         detalles: this.tableData.getDetalles(),
         isAgencia: this.formSolicitudCompra.getIsAgencia(),
       };

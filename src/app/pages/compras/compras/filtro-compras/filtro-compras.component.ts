@@ -90,13 +90,10 @@ export class FiltroComprasComponent implements OnInit {
 
     const anioActual: number = new Date().getFullYear();
     const anioInicio: number = 2025
-
-
     const anios: number[] = [];
     for (let i = anioInicio; i <= anioActual; i++) {
         anios.push(i);
     }
-
     this.anios = [...new Set(anios)].sort((a, b) => b - a);
   }
 

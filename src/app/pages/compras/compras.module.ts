@@ -35,7 +35,6 @@ import { FormActualizarDetalleComponent } from './forms-solicitud/form-actualiza
 import { ScrollingModule } from '@angular/cdk/scrolling';
 
 import { NgxMaskDirective, NgxMaskPipe, provideNgxMask } from 'ngx-mask';
-import { TablaDetallesSolicitudComponent } from './compras/detalle-solicitudes-compras/tabla-detalles-solicitud/tabla-detalles-solicitud.component';
 import { BontonesGeneralesComponent } from './botonera/bontones-generales/bontones-generales.component';
 import { BotnesAdminComponent } from './botonera/botnes-admin/botnes-admin.component';
 import { TablaPreciosDetallesComponent } from './forms-solicitud/tabla-precios-detalles/tabla-precios-detalles.component';
@@ -102,6 +101,7 @@ import { TablaExistenciasComponent } from './almacen/tabla-existencias/tabla-exi
 import { ModalMovimientosAlmacenComponent } from './almacen/tabla-existencias/modal-movimientos-almacen/modal-movimientos-almacen.component';
 import { TableroComprasComponent } from './compras/tablero-compras/tablero-compras.component';
 import { TableroComprasMacroComponent } from './compras-macro/tablero-compras-macro/tablero-compras-macro.component';
+import { InfoEntregaOrdenCompraComponent } from './compras/detalle-solicitudes-compras/info-entrega-orden-compra/info-entrega-orden-compra.component';
 @NgModule({
   declarations: [
     ComprasComponent,
@@ -129,7 +129,6 @@ import { TableroComprasMacroComponent } from './compras-macro/tablero-compras-ma
     FormDetalleSolicitudComponent,
     FormSolicitudComponent,
     FormActualizarDetalleComponent,
-    TablaDetallesSolicitudComponent,
     BontonesGeneralesComponent,
     BotnesAdminComponent,
     TablaPreciosDetallesComponent,
@@ -195,6 +194,7 @@ import { TableroComprasMacroComponent } from './compras-macro/tablero-compras-ma
     ModalMovimientosAlmacenComponent,
     TableroComprasComponent,
     TableroComprasMacroComponent,
+    InfoEntregaOrdenCompraComponent,
 
   ],
   imports: [

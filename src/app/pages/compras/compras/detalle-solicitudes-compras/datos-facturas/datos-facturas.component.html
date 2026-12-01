@@ -79,16 +79,18 @@
             </tr>
           </tbody>
           <tfoot>
-            <td colspan="5" class="text-end"><strong> Totales: </strong></td>
-            <td>
-              <strong>$ {{ factura.sumaSubTotal | number }}</strong>
-            </td>
-            <td>
-              <strong>$ {{ factura.sumaTotal - factura.sumaSubTotal | number }} </strong>
-            </td>
-            <td>
-              <strong>$ {{ factura.sumaTotal | number }} </strong>
-            </td>
+            <tr>
+              <td colspan="5" class="text-end"><strong> Totales: </strong></td>
+              <td>
+                <strong>$ {{ factura.sumaSubTotal | number }}</strong>
+              </td>
+              <td>
+                <strong>$ {{ factura.sumaTotal - factura.sumaSubTotal | number }} </strong>
+              </td>
+              <td>
+                <strong>$ {{ factura.sumaTotal | number }} </strong>
+              </td>
+            </tr>
           </tfoot>
         </table>
       </div>

@@ -1,129 +1,73 @@
 <div>
   <!-- Inicia vista final  -->
-      <app-info-solicitud
-      @fadeInOut
-      (openEdicionSolicitud) = "openModalUpdateSolicitud()"
-      [solicitudCompra]="solicitudCompra"
-      [mostrarTotal]="mostrarTotal"
-      [cotizacion]="cotizacion"
-      ></app-info-solicitud>
+  <app-info-solicitud @fadeInOut (openEdicionSolicitud)="openModalUpdateSolicitud()" [solicitudCompra]="solicitudCompra"
+    [mostrarTotal]="mostrarTotal" [cotizacion]="cotizacion"></app-info-solicitud>
 
-      <div class="card rounded-4 shadow-sm"  *ngIf ="solicitudCompra.tipo === 3 && solicitudCompra.auto_gg === 1 && solicitudCompra.auto_admin === 1">
-        <div class="card-body">
-          <app-select-sistema-mantenimiento
-            @fadeInOut
-            [solicitudCompra]="solicitudCompra"
-            [tipo]= 3
-          ></app-select-sistema-mantenimiento>
-        </div>
-      </div>
+  <div class="card rounded-4 shadow-sm"
+    *ngIf="solicitudCompra.tipo === 3 && solicitudCompra.auto_gg === 1 && solicitudCompra.auto_admin === 1">
+    <div class="card-body">
+      <app-select-sistema-mantenimiento @fadeInOut [solicitudCompra]="solicitudCompra"
+        [tipo]=3></app-select-sistema-mantenimiento>
+    </div>
+  </div>
 
 
-      <app-table-detalles-solicitud
-      @fadeInOut
-      #tableDetalles
-      [tipo] = "tipo"
-      *ngIf ="solicitudCompra.estatus > enEsts.Solicitado"
-      [solicitudCompra]="solicitudCompra"
-      [ordenCompra]="ordenCompra"
-      (openModal)="openModal(content, $event)"
-      (showTotal) = "setMostrarTotal($event)"
-      (setDataCotizacion)="setDataCotizacion($event)"
-      (actualizarStatus)="updateStatus()"
-      ></app-table-detalles-solicitud>
+  <app-table-detalles-solicitud @fadeInOut #tableDetalles [tipo]="tipo" [modifica]="modifica"
+    [solicitudCompra]="solicitudCompra" [ordenCompra]="ordenCompra" (openModal)="openModal(content, $event)"
+    (showTotal)="setMostrarTotal($event)" (setDataCotizacion)="setDataCotizacion($event)"
+    (actualizarStatus)="updateStatus()"></app-table-detalles-solicitud>
 
-      <app-tabla-detalles-solicitud
-      @fadeInOut
-      [modifica] = "modifica"
-      *ngIf="solicitudCompra.estatus <= enEsts.Solicitado"
-      [solicitudCompra]="solicitudCompra"
-      (openModal)="openModal(content, $event)"
-      ></app-tabla-detalles-solicitud>
-
-       <!-- Se muestra si el estatus es orden de compra o posterior-->
-      <app-form-files-facturas
-      @fadeInOut
-      *ngIf = "solicitudCompra.estatus >= enEsts.OrdenCompra"
-      [solicitudCompra]="solicitudCompra"
-      (setDataOrdenCompra)="setDataOrdenCompra($event)"
-      (actualizarStatus)="updateStatus()"
-      ></app-form-files-facturas>
+  <!-- Se muestra si el estatus es orden de compra o posterior-->
+  <app-form-files-facturas @fadeInOut *ngIf="solicitudCompra.estatus >= enEsts.OrdenCompra"
+    [solicitudCompra]="solicitudCompra" (setDataOrdenCompra)="setDataOrdenCompra($event)"
+    (actualizarStatus)="updateStatus()"></app-form-files-facturas>
   <!-- Fin vista final  -->
 
   <!-- Inicia paneles temporales -->
-      <app-panel-cotizaciones
-      @fadeInOut
-      *ngIf="mostrarCotizacionFlag && solicitudCompra.estatus === enEsts.Solicitado"
-      [solicitudCompra]="solicitudCompra"
-      (actualizarStatus)="updateStatus()"
-      (showTotal)="showTotal()"
-      ></app-panel-cotizaciones>
+  <app-panel-cotizaciones @fadeInOut *ngIf="mostrarCotizacionFlag && solicitudCompra.estatus === enEsts.Solicitado"
+    [solicitudCompra]="solicitudCompra" (actualizarStatus)="updateStatus()"
+    (showTotal)="showTotal()"></app-panel-cotizaciones>
 
-      <app-btns-autorizacion
-      @fadeInOut
-      *ngIf= "solicitudCompra.estatus === enEsts.OrdenCompra "
-      [solicitudCompra]="solicitudCompra"
-      (setDataOrdenCompra)="setDataOrdenCompra($event)"
-      (actualizarStatus)="updateStatus()"
-      ></app-btns-autorizacion>
+  <app-btns-autorizacion @fadeInOut *ngIf="solicitudCompra.estatus === enEsts.OrdenCompra"
+    [solicitudCompra]="solicitudCompra" (setDataOrdenCompra)="setDataOrdenCompra($event)"
+    (actualizarStatus)="updateStatus()"></app-btns-autorizacion>
 
-      <app-btn-autorizacion-gerencia
+  <!-- <app-btn-autorizacion-gerencia
       @fadeInOut
       *ngIf="solicitudCompra.estatus === enEsts.EspAutPlanta"
       (actualizarStatus)="updateStatus()"
+      (emitirAutorizacion)="autorizacionGerencia($event)"
       [solicitudCompra]="solicitudCompra"
-      ></app-btn-autorizacion-gerencia>
+      ></app-btn-autorizacion-gerencia> -->
 
-      <app-btn-autorizacion-gerencia
+  <!-- <app-btn-autorizacion-gerencia
       @fadeInOut
       *ngIf="solicitudCompra.estatus === enEsts.EnCotizacion"
       (actualizarStatus)="updateStatus()"
       [solicitudCompra]="solicitudCompra"
-      ></app-btn-autorizacion-gerencia>
+      ></app-btn-autorizacion-gerencia> -->
 
-      <app-btn-atorizar-a-pago
-      @fadeInOut
-        *ngIf="solicitudCompra.estatus == enEsts.AutorizadoAPago"
-        [ordenCompra]="ordenCompra"
-        (volver)="updateStatus()"
-      ></app-btn-atorizar-a-pago>
+  <app-btn-atorizar-a-pago @fadeInOut *ngIf="solicitudCompra.estatus == enEsts.AutorizadoAPago"
+    [ordenCompra]="ordenCompra" (volver)="updateStatus()"></app-btn-atorizar-a-pago>
 
   <!-- Inicia paneles temporales -->
-      <app-timeline-solicitud
-      @fadeInOut
-      [solicitudCompra]="solicitudCompra"
-      ></app-timeline-solicitud>
+  <app-timeline-solicitud @fadeInOut [solicitudCompra]="solicitudCompra"></app-timeline-solicitud>
 
-  </div>
+</div>
 
 <ng-template #content let-modal>
-    <div class="modal-header">
-      <h5 class="modal-title" id="exampleModalLabel">Img. referencia</h5>
-      <button
-        type="button"
-        class="btn-close"
-        data-bs-dismiss="modal"
-        aria-label="Close"
-        id="close-modal"
-        (click)="modalRef?.hide()"
-      ></button>
-    </div>
-    <div class="modal-body">
-      <img
-        [src]="selectedImage"
-        class="img-fluid rounded"
-        style="max-width: 100%; height: auto"
-        alt="Imagen de referencia"
-      />
-    </div>
-    <div class="modal-footer">
-      <button
-        type="button"
-        class="btn btn-secondary btn-sm"
-        data-bs-dismiss="modal"
-        (click)="modalRef?.hide()"
-      >
-        Cerrar
-      </button>
-    </div>
+  <div class="modal-header">
+    <h5 class="modal-title" id="exampleModalLabel">Img. referencia</h5>
+    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close" id="close-modal"
+      (click)="modalRef?.hide()"></button>
+  </div>
+  <div class="modal-body">
+    <img [src]="selectedImage" class="img-fluid rounded" style="max-width: 100%; height: auto"
+      alt="Imagen de referencia" />
+  </div>
+  <div class="modal-footer">
+    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal" (click)="modalRef?.hide()">
+      Cerrar
+    </button>
+  </div>
 </ng-template>

@@ -27,13 +27,19 @@ export class CotizacionesService {
    * @param id id de cotización
    * @returns registros cotización-proveedor
    */
-  public solicitarAutorizacion(id: number): Observable<any> {
-    return this.http.get(environment.apiUrl + `compras/solicitar-autorizacion/${id}`);
+  public solicitarAutorizacion(id: number, payload:any): Observable<any> {
+    return this.http.post(environment.apiUrl + `compras/solicitar-autorizacion/${id}`, payload);
   }
 
-    public volverCotizar(id: number): Observable<any> {
+  public solicitarAutorizacionPlanta(payload:any): Observable<any> {
+    return this.http.post(environment.apiUrl + `compras/autorizar-cotizacion`, payload);
+  }
+
+
+  public volverCotizar(id: number): Observable<any> {
     return this.http.get(environment.apiUrl + `compras/Cotizaciones/volver-a-cotizar/${id}`);
   }
+
 
   public  subirCotizacionDestiempo(data:FormData): Observable<any> {
     return this.http.post(environment.apiUrl + "compras/Cotizaciones/subir-doc-cotizacion-destiempo", data);

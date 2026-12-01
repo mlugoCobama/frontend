@@ -1,6 +1,6 @@
 <!-- botones aceptar o rechazar orden -->
  <div class="card border rounded-4 shadow-sm" *ngIf = "isLoad && tienePermiso('view panel auto orden compra') ">
-    <div class="card-header bg-primary text-white fw-semibold text-center">
+    <div class="card-header bg-primary text-white fw-semibold text-center rounded-4">
       <strong> Da click en el botón "Aceptar" para marcar la solicitud como aprobada o "Rechazada" para marcarla como rechazada. </strong>
     </div>
     <div class="card-body ">
@@ -8,35 +8,35 @@
             <button
             *ngIf = "tienePermiso('view btn cancelar orden compra')"
             [disabled] = "working"
-              class="btn btn-danger px-5"
+              class="btn btn-danger px-5 rounded-pill"
               (click)="cancelarOrden()"
             >
             <ng-container *ngIf="!working; else spinner">
-              Orden de compra <strong> Rechazada </strong>
+              <i class="fas fa-times-circle me-1"></i>Orden de compra <strong> Rechazada </strong>
             </ng-container>
 
             </button>
 
             <button
             [disabled] = "working"
-              class="btn btn-warning px-5"
+              class="btn btn-warning px-5 rounded-pill"
               (click)="openModalNuevo()"
               *ngIf = "tienePermiso('view btn cambiar porveedor orden compra')"
             >
             <ng-container *ngIf="!working; else spinner">
-              <strong> Cambiar de proveedor </strong>
+              <i class="fas fa-retweet me-1"></i><strong> Cambiar de proveedor </strong>
             </ng-container>
 
             </button>
 
             <button
             [disabled] = "working"
-              class="btn btn-success px-5"
+              class="btn btn-success px-5 rounded-pill"
               (click)="autorizarOrden()"
               *ngIf = "tienePermiso('view btn autorizar orden compra')"
             >
             <ng-container *ngIf="!working; else spinner">
-                Orden de compra <strong>  Autorizada </strong>
+                <strong>  Continuar </strong> con Orden de compra  <i class="far fa-arrow-alt-circle-right"></i>
             </ng-container>
 
             </button>

@@ -5,7 +5,7 @@
         <span class="visually-hidden">Loading...</span>
       </div>
     </div>
-    
+
     <form [formGroup]="formOrdenCompra" *ngIf ="empresas.length > 0"  class="mt-1">
         <div class="row">
             <div class="col-md-6">
@@ -23,8 +23,7 @@
             <div *ngIf="
               ordenCompraFormControl?.entrega?.touched ||
               submitted ||
-              ordenCompraFormControl?.entrega?.value === 'Selecciona uno'
-            ">
+              ordenCompraFormControl?.entrega?.value === 'Selecciona uno'">
                 <div class="text-danger form-text" *ngIf="ordenCompraFormControl?.entrega?.errors?.['required']">
                     Debes de seleccionar una empresa.
                 </div>
@@ -76,16 +75,16 @@
         </div>
         <div class="col-md-6">
             <label for="fecha" class="form-label">Fecha de entrega:</label>
-            <input 
-            [min] = "fechaFormateada" 
-            type="date" 
-            id="fecha" 
-            name="fecha" 
+            <input
+            [min] = "fechaFormateada"
+            type="date"
+            id="fecha"
+            name="fecha"
             class="form-control form-control-sm"
             formControlName="fechaEntrega">
             <div *ngIf="
               ordenCompraFormControl?.fechaEntrega?.touched ||
-              submitted 
+              submitted
             ">
                 <div class="text-danger form-text" *ngIf="ordenCompraFormControl?.fechaEntrega?.errors?.['required']">
                     Debes de ingresar la fecha de entrega

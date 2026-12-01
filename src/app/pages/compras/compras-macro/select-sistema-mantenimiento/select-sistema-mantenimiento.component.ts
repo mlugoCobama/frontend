@@ -49,8 +49,8 @@ export class SelectSistemaMantenimientoComponent implements OnInit{
   public buildForm() {
   return new Promise((resolve, reject) => {
     const disabled = this.solicitudCompra?.auto_macro === 1 ? true: false;
-    const sistemaValue = this.solicitudCompra?.sistema ?? '';
-    const tipoValue = this.solicitudCompra?.tipo_mantenimiento ?? '';
+    const sistemaValue = this.solicitudCompra?.sistema ?? null;
+    const tipoValue = this.solicitudCompra?.tipo_mantenimiento ?? null;
 
     this.formSistemaMantenimiento = this.formBuilder.group({
       sistema: new FormControl({ value: sistemaValue,disabled: disabled }, Validators.required),

@@ -56,6 +56,7 @@ export class FormSolicitudComponent implements OnInit{
   @Input() datos: any;
   @Input() submitted: boolean = false;
   @Output() closeModal = new EventEmitter<void>();
+  @Output() switchSelect = new EventEmitter<boolean>();
 
   constructor(
     public formBuilder: FormBuilder,
@@ -83,7 +84,7 @@ export class FormSolicitudComponent implements OnInit{
         usuario_destino: new FormControl(""),
         c_c: new FormControl(0),
         motivo: new FormControl(null, Validators.required),
-        requiere_anticipo: new FormControl(null, Validators.required),
+        requiere_anticipo: new FormControl("false", Validators.required),
         // tipo: new FormControl(""),
       });
       resolve(true);
@@ -263,6 +264,10 @@ public setValues() {
 tienePermiso(permiso: string = ''): boolean {
     if (!permiso) return true;
     return this.permisosService.tienePermiso(permiso);
+  }
+
+  habilitarSelects(evento:any){
+    this.switchSelect.emit(evento.target.checked);
   }
 
 }

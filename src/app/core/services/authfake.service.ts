@@ -42,17 +42,18 @@ export class AuthfakeauthenticationService {
             }));
     }
 
-    logout() {
-        // remove user from local storage to log user out
-        localStorage.removeItem('currentUser');
-        localStorage.removeItem('gaseras');
-        localStorage.removeItem('token');
-        localStorage.removeItem('module');
-        localStorage.removeItem('permisos');
-        this.currentUserSubject.next(null);
-        setTimeout(() => {
-            window.location.reload();
-            // location.reload();
-        }, 1000);
-    }
+  limpiarSesion() {
+    localStorage.removeItem('currentUser');
+    localStorage.removeItem('gaseras');
+    localStorage.removeItem('token');
+    localStorage.removeItem('module');
+    localStorage.removeItem('permisos');
+    this.permisosService.limpiarPermisos();
+    this.currentUserSubject.next(null);
+  }
+
+  logout() {
+    this.limpiarSesion();
+    setTimeout(() => window.location.reload(), 1000);
+  }
 }

@@ -40,40 +40,7 @@ export class BtnsAutorizacionComponent implements OnInit {
 
   /**
    * Maneja la función de cancelar una orden
-   */ 
-  public  cancelarOrden1() {
-    Swal.fire({
-      title: "¿Estas seguro?",
-      text: "La orden será cancelada",
-      icon: "error",
-      confirmButtonText: " SI ",
-      showCancelButton: true,
-      cancelButtonText: " NO ",
-      customClass: {
-        confirmButton: "btn btn-danger px-4",
-        cancelButton: "btn btn-primary ms-2 px-4",
-      },
-      buttonsStyling: false,
-    }).then((result) => {
-      if (result.value) {
-        this.ordenesComprasService.destroy(this.solicitudCompra.id).subscribe(
-          (response) => {
-            if (response.status === "success") {
-              this.alertasService.mostrarAlerta("Cancelada!", "La orden ha sido cancelada.","success","success");
-              this.actualizarStatus.emit();
-            } else {
-              this.alertasService.mostrarAlerta("Error!", response.message,"error","danger");
-            }
-          },
-          (error) => {
-            this.alertasService.mostrarAlerta("Error!",`Error fetching data: ${error}`, "error", "danger");
-          }
-        );
-      }
-
-    });
-  }  
-
+   */
   public cancelarOrden() {
     Swal.fire({
       title: '¿Estás seguro?',
@@ -102,7 +69,7 @@ export class BtnsAutorizacionComponent implements OnInit {
     }).then((result) => {
       if (result.isConfirmed && result.value) {
         this.isLoad = true;
-  
+
         const payload = {
           id: this.solicitudCompra.id,
           razonCancelacion: result.value
@@ -113,7 +80,7 @@ export class BtnsAutorizacionComponent implements OnInit {
             this.isLoad = false;
             if (response.status === 'success') {
               this.actualizarStatus.emit();
-    
+
               this.alertasService.mostrarAlerta(
                 'Cancelada!',
                 'La orden ha sido cancelada.',
@@ -145,7 +112,7 @@ export class BtnsAutorizacionComponent implements OnInit {
       }
     });
   }
-  
+
   /**
   * Maneja la función de autorizar una orden
   * SI-Enviar solicitud de compra a proveedor
@@ -158,7 +125,7 @@ export class BtnsAutorizacionComponent implements OnInit {
     };
     Swal.fire({
       title: "Ya casi!!",
-      text: "Deseas autorizar la solicitud?",
+      text: "Deseas continuar con la orden de comra?",
       icon: "info",
       showDenyButton: true,
       confirmButtonText: " SI",
@@ -175,7 +142,7 @@ export class BtnsAutorizacionComponent implements OnInit {
         this.ordenesComprasService.autorizarOrdenCompra(data).subscribe(
           (response) => {
             if (response.status === "success") {
-              this.alertasService.mostrarAlerta("Orden autorizada", "La orden sera marcada como autorizada","success","success");
+              this.alertasService.mostrarAlerta("Orden autorizada", "La orden ha avanzado a su sigiente paso","success","success");
               this.actualizarStatus.emit();
               this.getOrdenCompra();
               this.working = false;
@@ -191,11 +158,11 @@ export class BtnsAutorizacionComponent implements OnInit {
         );
       }
     });
-  }  
-  
+  }
+
   /**
   * Recupera la orden de compra
-  */  
+  */
   private getOrdenCompra() {
     this.ordenesComprasService.getOne(this.solicitudCompra.id).subscribe(
       (response) => {
@@ -211,7 +178,7 @@ export class BtnsAutorizacionComponent implements OnInit {
         this.alertasService.mostrarAlerta("Error!",`Error fetching data: ${error}`, "error", "danger");
       }
     );
-  }  
+  }
 
   tienePermiso(permiso: string = null): boolean {
     if (!permiso) return true;

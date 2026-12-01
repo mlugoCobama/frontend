@@ -173,7 +173,7 @@ export class ComprasMacroComponent implements OnInit{
 
     private getAll(intercomania:any, anio:any, mes:any) {
       this.isLoad = true;
-      // const user = this.getUsuarioActivo();
+      this.intercompania = intercomania;
       this.comprasMacro.getAll(intercomania, this.usuarioSolicita.id, anio, mes).subscribe(
         (response) => {
           if (response) {

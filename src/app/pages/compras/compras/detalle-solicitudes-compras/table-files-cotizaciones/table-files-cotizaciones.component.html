@@ -1,197 +1,322 @@
-<div class="card rounded-4 shadow-sm" [hidden] = "cotProv?.length === 0" >
-  <div class="card-header  rounded-4 bg-primary text-white fw-semibold text-center">
+<div class="card rounded-4 shadow-sm" [hidden]="cotProv?.length === 0">
+  <div class="card-header rounded-4 bg-primary text-white fw-semibold text-center d-flex justify-content-between">
     <strong>
-      <i class="fas fa-pallet me-1"></i>  Marca la casilla de la fila con el proveedor seleccionado para generar la orden de compra
+      <i class="fas fa-pallet me-1"></i> {{
+        (solicitudCompra?.estatus ?? 0) >= enEsts.OrdenCompra ? 'Detalles de la orden y cotizacion': 'Marca la fila con el proveedor seleccionado para generar la orden de compra'
+      }}
     </strong>
-  </div>
-  <div class="card-body">
-    <div *ngIf ="cotProv?.length > 0" class="row">
-  <div class="col-1" *ngIf="solicitudCompra?.estatus >= enEsts.OrdenCompra"></div>
-  <div class="col-10">
-    <div class="d-flex justify-content-center" *ngIf="!isLoad">
-      <div class="spinner-border" role="status">
-        <span class="visually-hidden">Loading...</span>
-      </div>
-    </div>
-    <!--Tabla documentos cotizaciones-->
-    <div class="table-responsive border rounded-4">
-    <table *ngIf="isLoad" class="table table-sm table-hover  text-center">
-      <thead class="table-light" >
-        <tr>
-          <th *ngIf="solicitudCompra?.estatus === enEsts.EnCotizacion && tienePermiso('view chks seleccionar cotizacion')">#</th>
-          <th>Nombre del proveedor</th>
-          <th>Archivo de cotización</th>
-          <th style="width: 6rem;" *ngIf="solicitudCompra?.estatus <= 3 && tienePermiso('view btn reenviar correo')"><small>Reenviar correo</small></th>
-          <th style="width: 3rem;" *ngIf="solicitudCompra?.estatus <= 3 ">Autorizado</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr *ngFor="let prov of cotProv; let i = index">
-          <td [ngClass] = "prov?.ruta ? 'bg-secondary-subtle bg-opacity-75' : '' "
-          *ngIf="solicitudCompra?.estatus === enEsts.EnCotizacion && tienePermiso('view chks seleccionar cotizacion')">
-            <div class="col align-self-center">
-              <input
-                *ngIf="prov?.ruta"
-                (change)="manejoCheck(prov)"
-                name="radioProveedor"
-                class="form-check-input border border-dark"
-                type="radio"
-              />
-            </div>
-          </td>
-          <td>
-            <span class="fw-semibold">{{ prov?.proveedores_id.nombre }}</span>
-            <span *ngIf="prov?.seleccionado === 1"  class="ms-2 badge text-bg-success font-size-11 fw-bold"  >
-              <i class="bx bx-check-circle bx-burst me-1"></i>
-              SELECCIONADO
-            </span>
-          </td>
-          <td>
-            <div class="d-flex gap-1">
-              <input
-                *ngIf="!prov?.ruta"
-                accept="application/pdf"
-                (change)="onFileChange($event, prov?.id)"
-                class="form-control form-control-sm"
-                id="prov?.id"
-                name="prov?.id"
-                type="file"
-              />
-
-              <div class="d-flex align-items-center justify-content-center gap-2" *ngIf="prov?.ruta">
-                <a
-                  class="btn btn-sm btn-danger px-3 fw-semibold rounded-4"
-                  (click)="verArchivos(prov?.ruta)"
-                >
-                  <i class="fas fa-file-pdf me-1 fs-6"></i>
-                  VER COTIZACIÓN
-                </a>
-
-                <button
-                  *ngIf="prov?.ruta && tienePermiso('btn update cotizaciones')"
-                  class="btn btn-sm btn-outline-danger"
-                  (click)="quitarCotizacion(prov)"
-                  title="Quitar cotización actual y subir otra"
-                >
-                  <i class="fas fa-trash-alt"></i>
-                </button>
-              </div>
-              <button
-                  *ngIf="!prov?.ruta && prov?.showUploadDoc && tienePermiso('btn update cotizaciones')"
-                  class="btn btn-sm btn-primary"
-                  (click)="updateFileCotizacion(prov)"
-                  title="Quitar cotización actual y subir otra"
-                >
-                <i class="fas" [ngClass]="prov?.isLoading ? 'fa-spinner fa-spin' : 'fa-paper-plane'"></i>
-              </button>
-          </div>
-        </td>
-          <td *ngIf="solicitudCompra?.estatus <= 3 && tienePermiso('view btn reenviar correo')">
-            <button
-              (click)="reenviarSC(prov)"
-              [disabled]="prov?.loading"
-              class="btn btn-sm btn-outline-primary"
-              title="Reenviar correo de solicitud de cotización al proveedor">
-
-              <ng-container *ngIf="!prov?.loading; else loadingIcon">
-                <i class="fas fa-paper-plane"></i>
-              </ng-container>
-              <ng-template #loadingIcon>
-                <span class="spinner-border spinner-border-sm"></span>
-              </ng-template>
-            </button>
-
-
-          </td>
-          <td *ngIf="solicitudCompra?.estatus <= 3 && prov?.autorizado != 0;">
-              <div class="text-success">
-                <i class="fas fa-check"></i>
-              </div>
-          </td>
-        </tr>
-      </tbody>
-    </table>
-    </div>
-
-    <!-- form Observaciones -->
-    <app-form-datos-entrega-oc
-    #formDatosOC
-    [solicitudCompra] = "solicitudCompra"
-    [mostrarObs] = "mostrarObs"
-    [tipo] = "tipo"
-    ></app-form-datos-entrega-oc>
-    <!-- form observaciones orden de compra -->
-    <div *ngIf="solicitudCompra?.estatus >= enEsts.OrdenCompra" class="row pt-2">
-      <div *ngIf="ordenCompra" class="alert alert-primary text-center rounded-pill" role="alert">
-                  ORDEN DE COMPRA:
-                  <strong>{{ ordenCompra?.folio_oc }}</strong>
-      </div>
-      <div class="col-md-6 border-end" *ngIf="ordenCompra">
-              <div>
-                <p>
-                  <strong>Observaciones: </strong> {{ ordenCompra?.observaciones ?? ' Sin observaciones '}}
-                </p>
-                <p> <strong>Se entrega en:</strong> {{ordenCompra?.entrega.EMPRESA ?? ' '}} </p>
-                <p> <strong>Ubicada en:</strong> {{ordenCompra?.entrega.DIRECCION ?? ' '}}, {{ordenCompra?.entrega.COLONIA ?? ' '}}, {{ordenCompra?.entrega["CIUDAD/DELEG/ESTADO"] ?? ' '}}, C.P. {{ordenCompra?.entrega["C.P."] ?? ' '}}   </p>
-              </div>
-              <div *ngIf="ordenCompra?.tipo_pago">
-                <p> <strong>Tipo de pago: </strong>  {{ ordenCompra?.tipo_pago | uppercase }} </p>
-              </div>
-
-              <div *ngIf="ordenCompra?.fecha_entrega">
-                <p> <strong>Fecha de entrega: {{ ordenCompra?.fecha_entrega | date:'d / M / y' }} </strong>   </p>
-              </div>
-              <div *ngIf="ordenCompra?.categoria">
-                <p> <strong>Categoría: </strong>{{ ordenCompra?.categoria }} </p>
-              </div>
-      </div>
-      <div class="col-md-6" *ngIf="ordenCompra">
-              <p><strong>DATOS DE PAGO</strong></p>
-              <p><strong>Banco: </strong> {{ getProveedorSeleccionado()?.banco ? getProveedorSeleccionado().banco : 'Dato no disponible'}}</p>
-              <p><strong>No de cuenta: </strong> {{ getProveedorSeleccionado()?.no_cuenta ? getProveedorSeleccionado().no_cuenta : 'Dato no disponible'}}</p>
-              <p><strong>CLABE: </strong> {{ getProveedorSeleccionado()?.clave_interbancaria ? getProveedorSeleccionado().clave_interbancaria : 'Dato no disponible'}}</p>
-              <p><strong>Beneficiario: </strong> {{ getProveedorSeleccionado()?.beneficiario ? getProveedorSeleccionado().beneficiario : 'Dato no disponible'}}</p>
-      </div>
-
-    </div>
-  </div>
-
-  <div class="col-2 d-flex align-items-end justify-content-center" *ngIf="!sending">
-    <div class="d-flex flex-column bd-highlight gap-2">
     <button
       *ngIf="solicitudCompra?.estatus === enEsts.EnCotizacion && !mostrarObs && tienePermiso('view btn add proveedor cotizacion')"
-      class="btn btn-sm btn-primary"
+      class="btn btn-sm btn-light text-primary fw-semibold rounded-pill me-1"
       (click)="showPanelCotizaciones = !showPanelCotizaciones"
     >
-      <i class="fas fa-user-plus "></i>
-      {{ showPanelCotizaciones ? 'Ocultar proveedor' : 'Agregar proveedor a cotización' }}
-    </button>
-
-      <button
-        *ngIf="solicitudCompra?.estatus === enEsts.EnCotizacion && !mostrarObs && tienePermiso('view btn save precios')"
-        type="submit"
-        class="btn btn-sm btn-success rounded-4"
-        (click)="guardarPrecios()"
-      >
-      <ng-container *ngIf="!saving; else loadingGuardando">
-        <i class="fas fa-file-upload "></i> Guardar Cotización
-      </ng-container>
-      <ng-template #loadingGuardando>
-          <span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>
-          Guardando...
-      </ng-template>
-      </button>
-    </div>
-    <button
-      *ngIf = "!ordenCompra && proveedorSeleccionado && tienePermiso('view btn generar orden')"
-      type="submit"
-      class="btn btn-sm btn-primary"
-      (click)="generarOrden()"
-    >
-     <i class="fas fa-file-import"></i> Generar orden de compra
+      <i class="fas fa-user-plus"></i>
+      {{
+        showPanelCotizaciones
+          ? "Ocultar proveedor"
+          : "Agregar proveedor a cotización"
+      }}
     </button>
   </div>
-</div>
+  <div class="card-body">
+    <div *ngIf="cotProv?.length > 0" class="row " [ngClass]="{'justify-content-center': (solicitudCompra?.estatus ?? 0) >= enEsts.OrdenCompra || solicitudCompra?.estatus === enEsts.EspAutPlanta}">
+      <!-- <div
+        class="col-1"
+        *ngIf="solicitudCompra?.estatus >= enEsts.OrdenCompra"
+      ></div> -->
+      <div class="col-10">
+        <div class="d-flex justify-content-center" *ngIf="!isLoad">
+          <div class="spinner-border" role="status">
+            <span class="visually-hidden">Loading...</span>
+          </div>
+        </div>
+        <!--Tabla documentos cotizaciones-->
+        <div class="table-responsive border rounded-4">
+          <table *ngIf="isLoad" class="table table-sm table-hover text-center">
+            <thead class="table-light">
+              <tr>
+                <th *ngIf="(solicitudCompra?.estatus === enEsts.EnCotizacion ||
+                     solicitudCompra?.estatus === enEsts.EspAutPlanta)
+                    && tienePermiso('view chks seleccionar cotizacion')">
+                  #
+                </th>
+                <th>Nombre del proveedor</th>
+                <th>Archivo de cotización</th>
+                <th
+                  style="width: 6rem"
+                  *ngIf="
+                    solicitudCompra?.estatus <= 3 &&
+                    tienePermiso('view btn reenviar correo')
+                  "
+                >
+                  <small>Reenviar correo</small>
+                </th>
+                <th style="width: 3rem" *ngIf="solicitudCompra?.estatus <= 3">
+                  Autorizado
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let prov of cotProv; let i = index">
+                <td
+                  [ngClass]="prov?.ruta ? 'bg-secondary-subtle bg-opacity-75' : ''"
+                  *ngIf="
+                    (solicitudCompra?.estatus === enEsts.EnCotizacion || solicitudCompra?.estatus === enEsts.EspAutPlanta)
+                    && tienePermiso('view chks seleccionar cotizacion')"
+                >
+                  <div class="col align-self-center">
+                    <input
+                      *ngIf="prov?.ruta"
+                      (change)="manejoCheck(prov)"
+                      [checked]="proveedorSeleccionado?.id === prov?.id"
+                      name="radioProveedor"
+                      class="form-check-input border border-dark"
+                      type="radio"
+                    />
+                  </div>
+                </td>
+                <td>
+                  <span class="fw-semibold">{{
+                    prov?.proveedores_id.nombre
+                  }}</span>
+                  <span
+                    *ngIf="prov?.seleccionado === 1"
+                    class="ms-2 badge text-bg-success font-size-11 fw-bold"
+                  >
+                  <i class="bx bx-check-circle bx-burst me-1"></i>
+                    SELECCIONADO POR PLANTA
+                  </span>
+                  <span
+                    *ngIf="prov?.compras === 1"
+                    class="ms-2 badge text-bg-primary font-size-11 fw-bold"
+                  >
+                    SUGERIDO POR COMPRAS
+                  </span>
+                </td>
+                <td>
+                  <div class="d-flex gap-1">
+                    <input
+                      *ngIf="!prov?.ruta"
+                      accept="application/pdf"
+                      (change)="onFileChange($event, prov?.id)"
+                      class="form-control form-control-sm"
+                      id="prov?.id"
+                      name="prov?.id"
+                      type="file"
+                    />
+
+                    <div
+                      class="d-flex align-items-center justify-content-center gap-2"
+                      *ngIf="prov?.ruta"
+                    >
+                      <a
+                        class="btn btn-sm btn-danger px-3 fw-semibold rounded-4"
+                        (click)="verArchivos(prov?.ruta)"
+                      >
+                        <i class="fas fa-file-pdf me-1 fs-6"></i>
+                        VER COTIZACIÓN
+                      </a>
+
+                      <button
+                        *ngIf="
+                          prov?.ruta && tienePermiso('btn update cotizaciones')
+                        "
+                        class="btn btn-sm btn-outline-danger"
+                        (click)="quitarCotizacion(prov)"
+                        title="Quitar cotización actual y subir otra"
+                      >
+                        <i class="fas fa-trash-alt"></i>
+                      </button>
+                    </div>
+                    <button
+                      *ngIf="
+                        !prov?.ruta &&
+                        prov?.showUploadDoc &&
+                        tienePermiso('btn update cotizaciones')
+                      "
+                      class="btn btn-sm btn-primary"
+                      (click)="updateFileCotizacion(prov)"
+                      title="Quitar cotización actual y subir otra"
+                    >
+                      <i
+                        class="fas"
+                        [ngClass]="
+                          prov?.isLoading
+                            ? 'fa-spinner fa-spin'
+                            : 'fa-paper-plane'
+                        "
+                      ></i>
+                    </button>
+                  </div>
+                </td>
+                <td
+                  *ngIf="
+                    solicitudCompra?.estatus <= 3 &&
+                    tienePermiso('view btn reenviar correo')
+                  "
+                >
+                  <button
+                    (click)="reenviarSC(prov)"
+                    [disabled]="prov?.loading"
+                    class="btn btn-sm btn-outline-primary"
+                    title="Reenviar correo de solicitud de cotización al proveedor"
+                  >
+                    <ng-container *ngIf="!prov?.loading; else loadingIcon">
+                      <i class="fas fa-paper-plane"></i>
+                    </ng-container>
+                    <ng-template #loadingIcon>
+                      <span class="spinner-border spinner-border-sm"></span>
+                    </ng-template>
+                  </button>
+                </td>
+                <td
+                  *ngIf="solicitudCompra?.estatus <= 3 && prov?.autorizado != 0"
+                >
+                  <div class="text-success">
+                    <i class="fas fa-check"></i>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div *ngIf="cotizacion?.comentarios" class="d-flex flex-column gap-2 my-1">
+            <div *ngFor="let item of cotizacion?.comentarios" class="card border shadow-sm rounded-4 my-1">
+              <div class="card-body p-3">
+
+                <!-- Cabecera: Tipo de movimiento y Fecha -->
+                <div class="d-flex justify-content-between align-items-center mb-1">
+                  <span class="badge rounded-pill bg-primary">
+                    {{ item.tipo_movimiento }}
+                  </span>
+
+                  <small class="text-muted">
+                    <i class="far fa-clock me-1"></i>{{ item.fecha | date:'dd/MM/yyyy HH:mm' }}
+                  </small>
+                </div>
+
+                <!-- Descripción -->
+                <p class="card-text text-secondary small mb-0">
+                  {{ item.motivo }}
+                </p>
+
+              </div>
+            </div>
+
+            <!-- Mensaje opcional si no hay registros -->
+            <div *ngIf="cotizacion?.comentarios?.length === 0" class="text-center text-muted small py-3 border rounded-4 bg-light">
+              No hay movimientos registrados.
+            </div>
+          </div>
+
+        <div class="mt-2" *ngIf="cambioSeleccion">
+          <label for="motivoCambioProveedor" class="form-label fw-semibold">
+            Describe la razón por la cual quieres cambiar el proveedor sugerido por compras <span class="text-danger">*</span>
+          </label>
+          <textarea
+            class="form-control"
+            id="motivoCambioProveedor"
+            rows="2"
+            required
+            #motivoInput="ngModel"
+            [(ngModel)]="motivoCambioProveedor"
+            [ngClass]="{ 'is-invalid': (!motivoCambioProveedor?.trim()) && (motivoInput.touched || intentoAutorizar) }"
+            placeholder="Escribe el motivo del cambio de proveedor..."
+          ></textarea>
+          <div
+            class="invalid-feedback"
+            *ngIf="(!motivoCambioProveedor?.trim()) && (motivoInput.touched || intentoAutorizar)"
+          >
+            El motivo del cambio de proveedor es obligatorio.
+          </div>
+        </div>
+
+
+
+        <!-- form Observaciones -->
+        <app-form-datos-entrega-oc
+          *ngIf="solicitudCompra.auto_admin == 1 && solicitudCompra.auto_gg == 1"
+          #formDatosOC
+          [solicitudCompra]="solicitudCompra"
+          [mostrarObs]="mostrarObs"
+          [tipo]="tipo"
+        ></app-form-datos-entrega-oc>
+        <!-- form observaciones orden de compra -->
+        <ng-container *ngIf="solicitudCompra?.estatus >= enEsts.OrdenCompra && cotProv?.length > 0">
+          <app-info-entrega-orden-compra
+          [ordenCompra]="ordenCompra"
+          [cotProv]="cotProv"
+          ></app-info-entrega-orden-compra>
+        </ng-container>
+      </div>
+
+      <!-- !sending  -->
+      <div class="col-2 d-flex align-items-end justify-content-center" *ngIf="solicitudCompra?.estatus == enEsts.EnCotizacion">
+        <div class="d-flex flex-column gap-4 w-100">
+          <button
+            *ngIf="solicitudCompra?.estatus === enEsts.EnCotizacion && !mostrarObs && tienePermiso('view btn save precios') && !proveedorSeleccionado"
+            type="button"
+            class="btn btn-sm btn-success rounded-4"
+            [disabled]="saving"
+            (click)="guardarPrecios()"
+          >
+            <ng-container *ngIf="!saving; else loadingGuardando">
+              <i class="fas fa-file-upload me-1"></i> Guardar Cotización
+            </ng-container>
+            <ng-template #loadingGuardando>
+              <span
+                class="spinner-border spinner-border-sm me-1"
+                role="status"
+                aria-hidden="true"
+              ></span>
+              Guardando...
+            </ng-template>
+          </button>
+
+          <!-- view btn solicitar autorizacion -->
+          <button
+            *ngIf="!ordenCompra && tienePermiso('view btn enviar solicitud autorizacion') && !isAutorizado() && proveedorSeleccionado"
+            type="button"
+            class="btn btn-sm btn-info rounded-4"
+            [disabled]="saving || solicitandoAutorizacion"
+            (click)="enviarSolAutorizacion()"
+          >
+            <ng-container *ngIf="!solicitandoAutorizacion; else loadingSolicitando">
+              <i class="fas fa-paper-plane me-1"></i> Solicitar Autorización
+            </ng-container>
+            <ng-template #loadingSolicitando>
+              <span
+                class="spinner-border spinner-border-sm me-1"
+                role="status"
+                aria-hidden="true"
+              ></span>
+              Enviando...
+            </ng-template>
+          </button>
+
+          <button
+            *ngIf="!ordenCompra && tienePermiso('view btn generar orden') && isAutorizado() && proveedorSeleccionado"
+            type="button"
+            class="btn btn-sm btn-primary rounded-4"
+            [disabled]="saving || sending"
+            (click)="generarOrden()"
+          >
+            <ng-container *ngIf="!sending; else loadingGenerando">
+              <i class="fas fa-file-import me-1"></i> Generar orden de compra
+            </ng-container>
+            <ng-template #loadingGenerando>
+              <span
+                class="spinner-border spinner-border-sm me-1"
+                role="status"
+                aria-hidden="true"
+              ></span>
+              Generando...
+            </ng-template>
+          </button>
+        </div>
+      </div>
+    </div>
   </div>
 </div>
 
@@ -200,3 +325,11 @@
   [solicitudCompra]="solicitudCompra"
   (actualizarStatus)="actDetalle()"
 ></app-panel-cotizaciones>
+
+<app-btn-autorizacion-gerencia
+*ngIf="solicitudCompra.estatus === enEsts.EspAutPlanta"
+(actualizarStatus)="actDetalle()"
+(emitirAutorizacion)="autorizacionGerencia($event)"
+[working]="autorizando"
+[solicitudCompra]="solicitudCompra"
+></app-btn-autorizacion-gerencia>

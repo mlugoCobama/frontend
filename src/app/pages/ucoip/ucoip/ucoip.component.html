@@ -21,10 +21,10 @@
                 <option *ngFor="let empresa of empresas" [value]="empresa">
                   {{ empresa }}
                 </option>
-            
+
               </select>
             </div>
-            
+
             <div class="col-md-4 mb-1">
               <select class="form-select form-select-sm" [(ngModel)]="filtros.area" (change)="aplicarFiltros()">
                 <option value="">Todas las áreas</option>
@@ -33,20 +33,19 @@
                 </option>
               </select>
             </div>
-            
+
             <div class="col-md-4 mb-1">
               <select class="form-select form-select-sm" [(ngModel)]="filtros.puesto" (change)="aplicarFiltros()">
                 <option value="">Todos los puestos</option>
                 <option *ngFor="let puesto of puestos" [value]="puesto">
                   {{ puesto }}
                 </option>
-            
+
               </select>
             </div>
-            
-            </div>
 
-          <table datatable [dtOptions]="dtOptions" class="table table-striped table-hover table-sm table-bordered"
+            </div>
+              <table datatable [dtOptions]="dtOptions" class="table table-striped table-hover table-sm"
             *ngIf="showTable" >
             <thead class="table-light">
               <tr>
@@ -67,6 +66,7 @@
               </tr>
             </tbody>
           </table>
+
         </div><!--div.card-body-->
       </div>
     </div>

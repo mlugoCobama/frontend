@@ -267,7 +267,7 @@ export const MENU: MenuItem[] = [
       {
         id: 11,
         label: "Utilitarios",
-        link: "/compras/cat-unidades/utlitarios",
+        link: "/compras/cat-unidades/utilitarios",
         parentId: 7,
         permission: "view parque vehicular",
       },
