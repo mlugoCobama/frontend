@@ -43,8 +43,9 @@ export class ProveedoresComponent implements OnInit {
   datosFiltrados: any[] = [];
   private ordenador!: FuncionesTablas<any>;
   busqueda: string = "";
-    private routeSub!: Subscription;
-      tipo:string = ''
+  filtroExpediente: 'todos' | 'desactualizado' | 'incompleto' = 'todos';
+  private routeSub!: Subscription;
+  tipo: string = '';
 
   constructor(
     private proveedoresService: ProveedoresService,
@@ -141,26 +142,27 @@ export class ProveedoresComponent implements OnInit {
   //Recupera todos los registros de los proveedores
   private getAll() {
     this.isLoad = true;
+    this.mostrar = false;
+    this.proveedor = null;
     this.data = [];
     this.datosFiltrados = [];
     this.proveedoresService.getCatalogo(this.tipo).subscribe(
       (response) => {
-        if (response.status = 'success') {
-          this.data = response.data;
-
-          console.log(this.data)
+        if (response.status === 'success') {
+          this.data = response.data || [];
           this.ordenador = new FuncionesTablas(this.data);
-          this.datosFiltrados = [...this.data];
+          this.aplicarFiltros();
           this.isLoad = false;
           this.showTable = true;
         } else {
           this.isLoad = false;
-          console.log(response.message);
+          Swal.fire("Error", response.message || "No se pudieron cargar los proveedores", "error");
         }
       },
       (error) => {
         this.isLoad = false;
         console.error("Error fetching data:", error);
+        Swal.fire("Error", "Ocurrió un error al consultar los proveedores", "error");
       }
     );
   }
@@ -174,7 +176,19 @@ export class ProveedoresComponent implements OnInit {
   }
 
   filtrarTabla() {
-    this.datosFiltrados = this.ordenador.filtrar(this.busqueda, [
+    this.aplicarFiltros();
+  }
+
+  limpiarBusqueda() {
+    this.busqueda = "";
+    this.filtroExpediente = "todos";
+    this.aplicarFiltros();
+  }
+
+  aplicarFiltros() {
+    if (!this.ordenador) return;
+
+    let resultado = this.ordenador.filtrar(this.busqueda, [
       "nombre",
       "contacto",
       "telefono",
@@ -182,20 +196,43 @@ export class ProveedoresComponent implements OnInit {
       "condiciones",
       "rfc"
     ]);
+
+    if (this.filtroExpediente === 'desactualizado') {
+      resultado = resultado.filter((item) => !item.expActualizado);
+    } else if (this.filtroExpediente === 'incompleto') {
+      resultado = resultado.filter((item) => this.tieneDocumentosFaltantes(item));
+    }
+
+    this.datosFiltrados = resultado;
+  }
+
+  private tieneDocumentosFaltantes(item: any): boolean {
+    if (!item?.expediente) return true;
+    const campos = [
+      'constancia_fiscal',
+      'comprobante_domicilio',
+      'ine',
+      'estado_cuenta',
+      'acta_constitutiva',
+      'poder_notarial',
+      'opinion_cumplimiento',
+      'contrato'
+    ];
+    return campos.some((c) => item.expediente[c] == null);
   }
 
   //Actualiza el estatus del registro a 0
   public destroy() {
-    this.mostrar = false;
+    if (!this.proveedor) return;
 
     Swal.fire({
       title: "¿Estas seguro?",
-      text: "Se eliminara el registro seleccionado",
-      icon: "error",
-      confirmButtonText: "Eliminiar",
+      text: `Se eliminará al proveedor "${this.proveedor.nombre}"`,
+      icon: "warning",
+      confirmButtonText: "Eliminar",
       cancelButtonText: "Cancelar",
       showCancelButton: true,
-      reverseButtons:true,
+      reverseButtons: true,
       customClass: {
         confirmButton: "fw-semibold btn btn-danger ms-2 px-4",
         cancelButton: "fw-semibold btn btn-secondary ms-2 px-4",
@@ -207,54 +244,64 @@ export class ProveedoresComponent implements OnInit {
         this.proveedoresService.destroy(this.proveedor.id).subscribe(
           (response) => {
             if (response.status === "success") {
+              this.mostrar = false;
+              this.proveedor = null;
               this.getAll();
               Swal.fire({
-                title: "Borrado!",
-                text: "El proveedor se borro correctamente.",
+                title: "¡Borrado!",
+                text: "El proveedor se borró correctamente.",
                 buttonsStyling: false,
                 icon: "success",
                 customClass: {
-                  confirmButton: "btn btn-danger px-4",
-                  cancelButton: "btn btn- ms-2 px-4",
+                  confirmButton: "btn btn-success px-4",
                 },
               });
             } else {
-              console.log(response.message);
+              this.isLoad = false;
               Swal.fire({
                 title: "Error!",
-                text: "Hubo un error al borrar",
+                text: response.message || "Hubo un error al borrar",
                 buttonsStyling: false,
                 icon: "error",
                 customClass: {
                   confirmButton: "btn btn-danger px-4",
-                  cancelButton: "btn btn- ms-2 px-4",
                 },
               });
             }
           },
           (error) => {
+            this.isLoad = false;
             console.error("Error fetching data:", error);
+            Swal.fire({
+              title: "Error!",
+              text: "Ocurrió un error al eliminar el proveedor",
+              buttonsStyling: false,
+              icon: "error",
+              customClass: {
+                confirmButton: "btn btn-danger px-4",
+              },
+            });
           }
         );
       }
-      this.isLoad = false;
     });
   }
 
   //Función para resaltar el elemento seleccionado
-  public seleccionar(dato: any, evento: any) {
+  public seleccionar(dato: any) {
+    if (this.proveedor?.id === dato.id && this.mostrar) {
+      this.mostrar = false;
+      this.proveedor = null;
+      this.expediente = null;
+      return;
+    }
     this.mostrar = true;
     this.proveedor = dato;
     this.isCredit = false;
-    if (evento.currentTarget.classList.contains("table-primary")) {
-      evento.currentTarget.classList.remove("table-primary");
-      this.expediente = null;
-      this.mostrar = false;
-    } else {
-      const filas = document.querySelectorAll("tbody tr");
-      filas.forEach((fila) => fila.classList.remove("table-primary"));
-      evento.currentTarget.classList.add("table-primary");
-    }
+  }
+
+  trackByProveedor(index: number, item: any): number {
+    return item.id;
   }
 
 

@@ -3,119 +3,154 @@
     <div class="col-xl-12">
       <div class="card rounded-4 shadow-sm">
         <div class="card-body border-bottom">
-          <div class="d-flex align-items-center">
-            <h5 class="mb-0 card-title flex-grow-1">Proveedores - {{ tipo | titlecase}}</h5>
+          <div class="d-flex flex-wrap align-items-center gap-2">
+            <div class="flex-grow-1">
+              <h5 class="mb-0 card-title">Proveedores - {{ tipo | titlecase }}</h5>
+              <small *ngIf="mostrar && proveedor" class="text-primary fw-semibold">
+                <i class="fas fa-check-circle me-1"></i> Seleccionado: {{ proveedor.nombre }}
+              </small>
+            </div>
             <!-- botones de acciones  -->
-            <div class="flex-shrink-0 d-flex gap-1">
-              <a
-                href="javascript:void(0);"
-                class="btn btn-success btn-sm"
-                (click)="openModalExpedientes()"
-                *ngIf="mostrar && tienePermiso('view btn expediente proveedor')"
-                ><i class="fas fa-folder-open"></i> Expediente</a
-              >
-              <a
-                href="javascript:void(0);"
-                class="btn btn-danger btn-sm"
-                (click)="destroy()"
-                *ngIf="mostrar  && tienePermiso('view btn delete proveedor')"
-                ><i class="fas fa-trash"></i> Eliminar</a
-              >
-              <a
-                href="javascript:void(0);"
-                class="btn btn-warning btn-sm"
-                (click)="openModalActualizar()"
-                *ngIf="mostrar  && tienePermiso('view btn update proveedor')"
-                ><i class="fas fa-edit"></i> Actualizar</a
-              >
-              <a
-                href="javascript:void(0);"
-                class="btn btn-primary btn-sm"
-                (click)="openModalNuevo()"
-                *ngIf= "tienePermiso('view btn add proveedor')"
-                ><i class="fas fa-plus"></i> Nuevo</a
-              >
+            <div class="flex-shrink-0 d-flex flex-wrap gap-1">
+              <button type="button" class="btn btn-success btn-sm" (click)="openModalExpedientes()"
+                *ngIf="mostrar && tienePermiso('view btn expediente proveedor')">
+                <i class="fas fa-folder-open"></i> Expediente
+              </button>
+              <button type="button" class="btn btn-danger btn-sm" (click)="destroy()"
+                *ngIf="mostrar && tienePermiso('view btn delete proveedor')">
+                <i class="fas fa-trash"></i> Eliminar
+              </button>
+              <button type="button" class="btn btn-warning btn-sm" (click)="openModalActualizar()"
+                *ngIf="mostrar && tienePermiso('view btn update proveedor')">
+                <i class="fas fa-edit"></i> Actualizar
+              </button>
+              <button type="button" class="btn btn-primary btn-sm" (click)="openModalNuevo()"
+                *ngIf="tienePermiso('view btn add proveedor')">
+                <i class="fas fa-plus"></i> Nuevo
+              </button>
             </div>
           </div>
         </div>
       </div>
-        <div class="card rounded-4 shadow-sm">
-          <div class="card-body border-bottom">
-          <div class="d-flex justify-content-center align-items-center" *ngIf="isLoad">
-            <div class="spinner-border" role="status">
+
+      <div class="card rounded-4 shadow-sm">
+        <div class="card-body border-bottom">
+          <div class="d-flex justify-content-center align-items-center py-4" *ngIf="isLoad">
+            <div class="spinner-border text-primary" role="status">
               <span class="visually-hidden">Loading...</span>
             </div>
           </div>
-          <div *ngIf="!isLoad" class="row justify-content-end">
-            <div class="col-3">
-              <input type="text" class="form-control form-control-sm" placeholder="Buscar..." [(ngModel)]="busqueda"  (input)="filtrarTabla()"/>
+
+          <div *ngIf="!isLoad" class="row g-2 align-items-center justify-content-end">
+            <div class="col-md-4 col-lg-3">
+              <div class="input-group input-group-sm">
+                <input type="text" class="form-control" placeholder="Buscar proveedor, RFC, contacto..."
+                  [(ngModel)]="busqueda" (input)="filtrarTabla()" />
+                <button *ngIf="busqueda || filtroExpediente !== 'todos'" type="button" class="btn btn-outline-secondary"
+                  title="Limpiar filtros" (click)="limpiarBusqueda()">
+                  <i class="fas fa-times"></i>
+                </button>
+              </div>
             </div>
           </div>
-          <div >
-            <div *ngIf="!isLoad" class="tab-page-content mt-3 table-responsive rounded-4 border" style="overflow-y: scroll; height: 20rem;">
-              <table
-              class="table table-hover table-sm table-responsive border"
 
-            >
-              <thead  class="table-dark thead-sticky">
+          <div *ngIf="!isLoad" class="tab-page-content mt-3 table-responsive rounded-4 border"
+            style="overflow-y: auto; max-height: 62vh;">
+            <table class="table table-hover table-sm border mb-0">
+              <thead class="table-dark thead-sticky">
                 <tr>
-                  <th (click)="ordenarPor('nombre')" style="cursor: pointer;" >Nombre <i [ngClass]="getIconoOrden('nombre')"></i></th>
-                  <th (click)="ordenarPor('rfc')" style="cursor: pointer;" class="text-center">RFC <i [ngClass]="getIconoOrden('rfc')" ></i></th>
-                  <th (click)="ordenarPor('contacto')" style="cursor: pointer;" >Contacto <i [ngClass]="getIconoOrden('contacto')"></i></th>
-                  <th (click)="ordenarPor('telefono')" style="cursor: pointer;" >Telefono <i [ngClass]="getIconoOrden('telefono')"></i></th>
-                  <th (click)="ordenarPor('localidad')" style="cursor: pointer;" >Loc. <i [ngClass]="getIconoOrden('localidad')"></i></th>
-                  <th (click)="ordenarPor('condiciones')" style="cursor: pointer;" >Condiciones <i [ngClass]="getIconoOrden('condiciones')"></i></th>
-
-
-                  <!-- <th class="text-center">Expediente</th> -->
-                  <th class="small">CSF</th>
-                  <th class="small">Com. Dom.</th>
-                  <th class="small">INE</th>
-                  <th class="small">Est. Cuenta</th>
-                  <th class="small">Act. Constitutiva</th>
-                  <th class="small">Poder Not.</th>
-                  <th class="small">Opinion Cumpli.</th>
-                  <th class="small">Contrato</th>
+                  <th (click)="ordenarPor('nombre')" style="cursor: pointer;">Nombre <i
+                      [ngClass]="getIconoOrden('nombre')"></i></th>
+                  <th (click)="ordenarPor('rfc')" style="cursor: pointer;" class="text-center">RFC <i
+                      [ngClass]="getIconoOrden('rfc')"></i></th>
+                  <th (click)="ordenarPor('contacto')" style="cursor: pointer;">Contacto <i
+                      [ngClass]="getIconoOrden('contacto')"></i></th>
+                  <th (click)="ordenarPor('telefono')" style="cursor: pointer;">Teléfono <i
+                      [ngClass]="getIconoOrden('telefono')"></i></th>
+                  <th (click)="ordenarPor('localidad')" style="cursor: pointer;">Loc. <i
+                      [ngClass]="getIconoOrden('localidad')"></i></th>
+                  <th (click)="ordenarPor('condiciones')" style="cursor: pointer;">Condiciones <i
+                      [ngClass]="getIconoOrden('condiciones')"></i></th>
+                  <th class="small text-center">CSF</th>
+                  <th class="small text-center">Com. Dom.</th>
+                  <th class="small text-center">INE</th>
+                  <th class="small text-center">Est. Cuenta</th>
+                  <th class="small text-center">Act. Constitutiva</th>
+                  <th class="small text-center">Poder Not.</th>
+                  <th class="small text-center">Opinión Cumpli.</th>
+                  <th class="small text-center">Contrato</th>
                 </tr>
               </thead>
-                <tbody >
-                    <tr *ngFor="let item of datosFiltrados" (click)="seleccionar(item, $event)">
-                      <td class="fw-medium text-truncate font-size-11" style="max-width: 375px;">  {{ item.nombre}} </td>
-                      <td  class="text-center"><span class="badge rounded-pill fw-semibold border" [ngClass]="{'bg-danger-subtle text-danger border-danger': !item.expActualizado, 'bg-primary-subtle text-primary border-primary': item.expActualizado}"> {{ item.rfc }}  <i *ngIf="!item.expActualizado" class="text-danger fas fa-info-circle mx-1 " title="Es posible que la CSF este desactualizada" > </i>  </span> </td>
-                      <td class="fw-medium small text-truncate" style="max-width: 100px;">{{ item.contacto  | titlecase}}</td>
-                      <td class="small">{{ item.telefono }}</td>
-                      <td class="fw-medium small text-truncate" style="max-width: 35px;">{{ item.localidad }}</td>
-                      <td class="fw-medium small text-truncate" style="max-width: 90px;">{{ item.condiciones }} {{ item.dias_credito }} Dias</td>
-                      <!-- <td class="text-center">
-                          <span  [title]="item.documentos_faltantes_texto" class="badge font-size-11 rounded-pill fw-semibold border" [ngClass]="{'bg-success-subtle text-success border-success': item.estatus == 'Completo',
-                           'bg-danger-subtle text-danger border-danger': +item.faltantes > 4 || item.estatus == 'NO TIENE', 'bg-info-subtle text-info border-info': +item.faltantes <= 4 && item.estatus != 'NO TIENE'}"> {{ item.estatus }}
-                            <strong *ngIf="+item.faltantes > 0"> {{ item.faltantes }} </strong>
-                        </span>
-                      </td> -->
-                      <td class="text-center"> <i class="fas shadow-sm" [ngClass]="setClase(item, 'constancia_fiscal')"></i> </td>
-                      <td class="text-center"> <i class="fas shadow-sm" [ngClass]="setClase(item, 'ine')"></i> </td>
-                      <td class="text-center"> <i class="fas shadow-sm" [ngClass]="setClase(item, 'comprobante_domicilio')"></i> </td>
-                      <td class="text-center"> <i class="fas shadow-sm" [ngClass]="setClase(item, 'estado_cuenta')"></i> </td>
-                      <td class="text-center"> <i class="fas shadow-sm" [ngClass]="setClase(item, 'acta_constitutiva')"></i> </td>
-                      <td class="text-center"> <i class="fas shadow-sm" [ngClass]="setClase(item, 'poder_notarial')"></i> </td>
-                      <td class="text-center"> <i class="fas shadow-sm" [ngClass]="setClase(item, 'contrato')"></i> </td>
-                      <td class="text-center"> <i class="fas shadow-sm" [ngClass]="setClase(item, 'opinion_cumplimiento')"></i> </td>
-                    </tr>
-                    <tr *ngIf="datosFiltrados.length == 0">
-                      <td colspan="14" class="p-5">
-                        <span class="d-flex justify-content-center align-items-center text-muted fw-semibold"> <i class="fas fa-lightbulb me-1"></i> No hay elementos para mostrar</span>
-                      </td>
-                    </tr>
-                </tbody>
+              <tbody>
+                <tr *ngFor="let item of datosFiltrados; trackBy: trackByProveedor" style="cursor: pointer;"
+                  [class.table-primary]="proveedor?.id === item.id && mostrar" (click)="seleccionar(item)"
+                  (dblclick)="tienePermiso('view btn expediente proveedor') && (proveedor = item) && openModalExpedientes()">
+                  <td class="fw-medium text-truncate font-size-11" style="max-width: 375px;" [title]="item.nombre">
+                    {{ item.nombre }}
+                  </td>
+                  <td class="text-center">
+                    <span class="badge rounded-pill fw-semibold border" [ngClass]="{
+                        'bg-danger-subtle text-danger border-danger': !item.expActualizado,
+                        'bg-primary-subtle text-primary border-primary': item.expActualizado
+                      }">
+                      {{ item.rfc }}
+                      <i *ngIf="!item.expActualizado" class="text-danger fas fa-info-circle mx-1"
+                        title="Es posible que la CSF esté desactualizada"></i>
+                    </span>
+                  </td>
+                  <td class="fw-medium small text-truncate" style="max-width: 100px;" [title]="item.contacto">
+                    {{ item.contacto | titlecase }}
+                  </td>
+                  <td class="small">{{ item.telefono }}</td>
+                  <td class="fw-medium small text-truncate" style="max-width: 55px;" [title]="item.localidad">
+                    {{ item.localidad }}
+                  </td>
+                  <td class="fw-medium small text-truncate" style="max-width: 110px;"
+                    [title]="(item.condiciones || '') + ' ' + (item.dias_credito || 0) + ' Días'">
+                    {{ item.condiciones }} {{ item.dias_credito }} Días
+                  </td>
+                  <td class="text-center" [title]="item.expediente?.constancia_fiscal ? 'Cargado' : 'Faltante'">
+                    <i class="fas shadow-sm" [ngClass]="setClase(item, 'constancia_fiscal')"></i>
+                  </td>
+                  <td class="text-center" [title]="item.expediente?.comprobante_domicilio ? 'Cargado' : 'Faltante'">
+                    <i class="fas shadow-sm" [ngClass]="setClase(item, 'comprobante_domicilio')"></i>
+                  </td>
+                  <td class="text-center" [title]="item.expediente?.ine ? 'Cargado' : 'Faltante'">
+                    <i class="fas shadow-sm" [ngClass]="setClase(item, 'ine')"></i>
+                  </td>
+                  <td class="text-center" [title]="item.expediente?.estado_cuenta ? 'Cargado' : 'Faltante'">
+                    <i class="fas shadow-sm" [ngClass]="setClase(item, 'estado_cuenta')"></i>
+                  </td>
+                  <td class="text-center" [title]="item.expediente?.acta_constitutiva ? 'Cargado' : 'Faltante'">
+                    <i class="fas shadow-sm" [ngClass]="setClase(item, 'acta_constitutiva')"></i>
+                  </td>
+                  <td class="text-center" [title]="item.expediente?.poder_notarial ? 'Cargado' : 'Faltante'">
+                    <i class="fas shadow-sm" [ngClass]="setClase(item, 'poder_notarial')"></i>
+                  </td>
+                  <td class="text-center" [title]="item.expediente?.opinion_cumplimiento ? 'Cargado' : 'Faltante'">
+                    <i class="fas shadow-sm" [ngClass]="setClase(item, 'opinion_cumplimiento')"></i>
+                  </td>
+                  <td class="text-center" [title]="item.expediente?.contrato ? 'Cargado' : 'Faltante'">
+                    <i class="fas shadow-sm" [ngClass]="setClase(item, 'contrato')"></i>
+                  </td>
+                </tr>
+                <tr *ngIf="datosFiltrados.length == 0">
+                  <td colspan="14" class="p-5">
+                    <span class="d-flex justify-content-center align-items-center text-muted fw-semibold">
+                      <i class="fas fa-lightbulb me-1"></i> No hay elementos para mostrar
+                    </span>
+                  </td>
+                </tr>
+              </tbody>
             </table>
-
-            </div>
           </div>
-          <p class="mt-2 text-muted">Se muestran {{ datosFiltrados?.length ?? 0 }} de {{ data?.length ?? 0 }}</p>
+
+          <p *ngIf="!isLoad" class="mt-2 mb-0 text-muted small">
+            Se muestran <strong>{{ datosFiltrados?.length ?? 0 }}</strong> de <strong>{{ data?.length ?? 0 }}</strong>
+            proveedores
+          </p>
         </div>
-        </div>
-        <!--div.card-body-->
+      </div>
     </div>
   </div>
 </div>
-<!-- container-fluid -->

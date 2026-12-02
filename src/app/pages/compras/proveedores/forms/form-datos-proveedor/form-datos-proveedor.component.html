@@ -73,7 +73,7 @@
                     <label for="localidad" class="form-label">Localidad: *</label>
                     <select class="form-select form-select-sm" type="text" formControlName="localidad" id="localidad"
                         name="localidad" aria-label="localidad">
-                        <option value="Selecciona uno" selected disabled>Selecciona una localidad</option>
+                        <option value="" selected disabled>Selecciona una localidad</option>
                         <option *ngFor="let item of estados" value="{{ item.clave }}">
                             {{ item.nombre }}
                         </option>
@@ -89,15 +89,11 @@
                     <label for="condiciones" class="form-label form-label-sm">Condiciones: *</label>
                     <select class="form-select form-select-sm" formControlName="condiciones" id="condiciones"
                         name="condiciones" aria-label="condiciones" #selectElement (change)="onChange(selectElement)">
-                        <option value="Selecciona uno" selected disabled>Selecciona uno</option>
+                        <option value="" selected disabled>Selecciona uno</option>
                         <option value="Contado">Contado</option>
                         <option value="Credito">Credito</option>
                     </select>
-                    <div *ngIf="
-                                proveedoresFormControl.condiciones.touched ||
-                                submitted ||
-                                proveedoresFormControl.condiciones.value === 'Selecciona uno'
-                                ">
+                    <div *ngIf="proveedoresFormControl.condiciones.touched || submitted">
                         <div class="text-danger form-text"
                             *ngIf="proveedoresFormControl.condiciones.errors?.['required']">
                             Condiciones es requerido.

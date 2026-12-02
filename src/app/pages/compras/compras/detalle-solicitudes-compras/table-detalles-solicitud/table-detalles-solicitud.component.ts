@@ -423,6 +423,7 @@ export class TableDetallesSolicitudComponent implements OnInit, OnChanges, OnDes
     this.saving = true;
     const formData = new FormData();
     const selectedFiles = this.cotizacionesService.getSelectedFiles();
+    const selectedObservaciones = this.cotizacionesService.getObservaciones();
 
     this.cotProv.forEach((proveedor) => {
       this.detalles.forEach((detalle) => {
@@ -437,6 +438,11 @@ export class TableDetallesSolicitudComponent implements OnInit, OnChanges, OnDes
       if (selectedFiles[proveedor.id]) {
         formData.append(`files[${proveedor.id}]`, selectedFiles[proveedor.id]);
       }
+
+      const comentario = selectedObservaciones[proveedor.id]?.trim();
+        if (comentario && !proveedor.observaciones && !proveedor.comentario) {
+          formData.append(`comentarios[${proveedor.id}]`, comentario);
+        }
     });
 
     this.cotizacionesService.save(formData).subscribe(
@@ -445,6 +451,7 @@ export class TableDetallesSolicitudComponent implements OnInit, OnChanges, OnDes
           this.alertasService.mostrarAlerta("Enviado", response.message, "success", "success");
           this.getDetalles();
           this.cotizacionesService.clearFiles();
+          this.cotizacionesService.clearObservaciones();
           this.isLoad = false;
           this.saving = false;
         } else {

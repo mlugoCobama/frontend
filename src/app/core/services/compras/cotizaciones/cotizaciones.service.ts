@@ -11,6 +11,7 @@ import { FormGroup } from "@angular/forms";
 export class CotizacionesService {
   constructor(private http: HttpClient) {}
   private selectedFiles: { [key: number]: File } = {}; //array donde se guardan los archivos cargados
+  private selectedObservaciones: { [key: number]: string } = {};
   private formOrdenCompra: FormGroup; //FormGroup donde se guardan los datos del input
 
   /**
@@ -90,6 +91,18 @@ export class CotizacionesService {
    */
   clearFiles() {
     this.selectedFiles = {};
+  }
+
+  setObservacion(cotizacionProvId: number, observacion: string) {
+    this.selectedObservaciones[cotizacionProvId] = observacion;
+  }
+
+  getObservaciones() {
+    return this.selectedObservaciones;
+  }
+
+  clearObservaciones() {
+    this.selectedObservaciones = {};
   }
 
   /**

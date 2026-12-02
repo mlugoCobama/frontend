@@ -43,6 +43,7 @@ export class TableFilesCotizacionesComponent implements AfterViewInit, OnChanges
   caracteresRestantes: number = this.longitudMaxima;
 
   public selectedFiles: { [key: number]: File } = {};
+  public observaciones: { [key: number]: string } = {};
   public proveedorSelec: any;
   public empresas: any = [];
   public isLoading: boolean = true;
@@ -54,6 +55,11 @@ export class TableFilesCotizacionesComponent implements AfterViewInit, OnChanges
   public proveedorSeleccionado: any;
   public datosPago: any;
   public showUploadDoc: boolean = false;
+  public motivoCambioProveedor: string = '';
+  public intentoAutorizar: boolean = false;
+  public solicitandoAutorizacion: boolean = false;
+
+  public autorizando: boolean = false;
 
   constructor(
     private proveedoresService: ProveedoresService,
@@ -154,6 +160,11 @@ export class TableFilesCotizacionesComponent implements AfterViewInit, OnChanges
       this.cotizacionesService.setSelectedFile(proveedorId, input.files[0]);
       this.selectedFiles[proveedorId] = input.files[0];
     }
+  }
+
+  onObservacionChange(cotizacionProvId: number, valor: string): void {
+    this.observaciones[cotizacionProvId] = valor;
+    this.cotizacionesService.setObservacion(cotizacionProvId, valor);
   }
 
   /**
@@ -364,7 +375,7 @@ export class TableFilesCotizacionesComponent implements AfterViewInit, OnChanges
   }
 
 
-  public solicitandoAutorizacion: boolean = false;
+
 
   /**
    * Metodo para invocar el servicio de solicitud de autorización
@@ -554,10 +565,7 @@ export class TableFilesCotizacionesComponent implements AfterViewInit, OnChanges
     return hasChange;
   }
 
-  motivoCambioProveedor: string = '';
-  public intentoAutorizar: boolean = false;
 
-  public autorizando: boolean = false;
 
   public autorizacionGerencia(gerencia: any) {
 
@@ -589,6 +597,7 @@ export class TableFilesCotizacionesComponent implements AfterViewInit, OnChanges
           this.alertasService.mostrarAlerta("Guardado", "Se agrego su autorizacion correctamente", "success", "success");
           this.autorizando = false;
           this.cambioSeleccion = false;
+          this.motivoCambioProveedor = '';
           this.actDetalle();
         } else {
 
@@ -597,7 +606,6 @@ export class TableFilesCotizacionesComponent implements AfterViewInit, OnChanges
           );
           this.autorizando = false;
           this.actDetalle();
-          this.cambioSeleccion = false;
         }
       },
       (error) => {
