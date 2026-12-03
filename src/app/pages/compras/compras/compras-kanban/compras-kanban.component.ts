@@ -45,7 +45,6 @@ export class ComprasKanbanComponent implements OnInit, OnChanges {
   { id: 1, nombre: 'En espera de autorización', color: 'bg-gradient bg-info', permiso: 'view column esp auto'},             //VISIBLE
   { id: 6, nombre: 'Autorizado', color: 'bg-gradient bg-success', permiso: 'view column autorizado'},
   { id: 5, nombre: 'Generar Orden de Compra', color: 'bg-gradient bg-warning', permiso: 'view column orden compra'},                //VISIBLE
-
   { id: 8, nombre: 'En surtido', color: 'bg-gradient bg-primary', permiso: 'view column en surtido'},                       //VISIBLE
   { id: 7, nombre: 'Esp. Autorización a pago', color: 'bg-gradient bg-primary', permiso: 'view column autorizado a pago'},  //VISIBLE
   { id: 10, nombre: 'Por facturar', color: 'bg-gradient bg-primary', permiso: 'view column facturado'},
