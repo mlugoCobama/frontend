@@ -35,6 +35,35 @@
         </button>
       </div>
     </div>
+
+    <div
+      *ngIf="mostrarOpcionesSecundarias()"
+      class="border-top mt-3 pt-3 d-flex flex-wrap justify-content-center align-items-center gap-2"
+    >
+      <span class="text-muted me-1">Otras opciones:</span>
+
+      <button
+        [disabled]="working"
+        *ngIf="tienePermiso('view btn solicitar recotizacion') && validarEmpresaUsuario()"
+        class="btn btn-sm btn-outline-secondary rounded-4 fw-semibold"
+        type="button"
+        (click)="onSolicitarRecotizacion()"
+      >
+        <i class="fas fa-undo-alt me-1"></i>
+        Solicitar recotización
+      </button>
+
+      <button
+        [disabled]="working"
+        *ngIf="tienePermiso('view btn cancelar admins') && validarEmpresaUsuario()"
+        class="btn btn-sm btn-outline-danger rounded-4 fw-semibold"
+        type="button"
+        (click)="onCancelarSolicitud()"
+      >
+        <i class="fas fa-ban me-1"></i>
+        Cancelar solicitud
+      </button>
+    </div>
   </div>
 </div>
 <ng-template #spinner>

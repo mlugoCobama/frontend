@@ -9,6 +9,7 @@ import { PermisosService } from 'src/app/core/services/permisos.service';
 import { FormDatosEntregaOcComponent } from '../form-datos-entrega-oc/form-datos-entrega-oc.component';
 import { OrdenesCompraService } from 'src/app/core/services/compras/ordenesCompra/ordenes-compra.service';
 import Swal from 'sweetalert2';
+import { ComprasService } from 'src/app/core/services/compras/compras.service';
 
 @Component({
   selector: "app-table-files-cotizaciones",
@@ -68,7 +69,8 @@ export class TableFilesCotizacionesComponent implements AfterViewInit, OnChanges
     private ordenesComprasService: OrdenesCompraService,
     public formBuilder: FormBuilder,
     private alertasService: SwalComprsServiceService,
-    private permisosService: PermisosService
+    private permisosService: PermisosService,
+    private comprasService: ComprasService,
   ) { }
 
   ngOnChanges(changes: SimpleChanges): void {
@@ -544,7 +546,15 @@ export class TableFilesCotizacionesComponent implements AfterViewInit, OnChanges
 
   public isAutorizado() {
     const autorizacionesBase = this.solicitudCompra.auto_gg == 1 && this.solicitudCompra.auto_admin == 1;
-    return autorizacionesBase;
+
+    if(this.solicitudCompra.tipo != 2 && autorizacionesBase){
+      return true
+    }
+    if(this.solicitudCompra.tipo == 2 && this.solicitudCompra.auto_macro == 1 &&  autorizacionesBase){
+      return true;
+    }
+
+    return false;
   }
 
   public cambioSeleccion: boolean = false;
@@ -613,10 +623,117 @@ export class TableFilesCotizacionesComponent implements AfterViewInit, OnChanges
         this.autorizando = false;
       },
     );
-
-
-
   }
 
+  public onCancelarSolicitud() {
+    Swal.fire({
+    title: '¿Estás seguro?',
+    text: 'La solicitud será marcada como cancelada. Por favor ingresa la razón:',
+    input: 'textarea',
+    inputAttributes: {
+      autocapitalize: 'off'
+    },
+    icon: 'warning',
+    confirmButtonText: 'Sí, cancelar',
+    showCancelButton: true,
+    cancelButtonText: 'No',
+    customClass: {
+      htmlContainer: 'small',
+      confirmButton: 'btn btn-primary ms-2 px-4 fw-semibold',
+      cancelButton: 'btn btn-secondary ms-2 px-4 fw-semibold',
+    },
+    buttonsStyling: false,
+    reverseButtons:true,
+    preConfirm: (razon) => {
+      if (!razon || razon.trim() === '') {
+        Swal.showValidationMessage('Debes ingresar una razón válida');
+        return false;
+      }
+      return razon;
+    }
+  }).then((result) => {
+    if (result.isConfirmed && result.value) {
+      this.isLoad = true;
+
+      const payload = {
+        id: this.solicitudCompra.id,
+        razonCancelacion: result.value
+      };
+       this.comprasService.destroy(payload).subscribe(
+         (response) => {
+           this.isLoad = false;
+           if (response.status === 'success') {
+             this.alertasService.mostrarAlerta('Cancelada!',
+              'La solicitud ha sido cancelada.', 'success', 'success');
+              this.actDetalle();
+           } else {
+             this.alertasService.mostrarAlerta('Error!',
+               'Ocurrió un error inesperado','error', 'error');
+           }
+         },
+         (error) => {
+           this.isLoad = false;
+           this.alertasService.mostrarAlerta( 'Error!',
+             error, 'error', 'error');
+         }
+       );
+    }
+  });
+  }
+
+  public onSolicitarRecotizacion(id: number): void {
+  Swal.fire({
+    title: 'La solicitud se enviará de nuevo a cotización',
+    text: 'Por favor ingresa tus observaciones que deba conocer el área de compras para continuar con el proceso de solicitud',
+    input: 'textarea',
+    inputAttributes: {
+      autocapitalize: 'off',
+    },
+    icon: 'info',
+    showCancelButton: true,
+    confirmButtonText: 'Sí, recotizar',
+    cancelButtonText: 'No',
+    reverseButtons: true,
+    buttonsStyling: false,
+    customClass: {
+      htmlContainer: 'small',
+      confirmButton: 'btn btn-primary ms-2 px-4 fw-semibold',
+      cancelButton: 'btn btn-secondary px-4 fw-semibold',
+    },
+    preConfirm: (razon) => {
+      if (!razon || razon.trim() === '') {
+        Swal.showValidationMessage(
+          'Debes agregar tus observaciones acerca de la solicitud para el área de compras'
+        );
+        return false;
+      }
+      return razon.trim();
+    },
+  }).then((result) => {
+    if (result.isConfirmed) {
+      const payload = {
+        observacion: result.value,
+      };
+      this.autorizando = true;
+
+         this.cotizacionesService.solicitarRecotizacion(this.solicitudCompra.id , payload).subscribe({
+           next: (response) => {
+             this.autorizando = false;
+             if (response.status === 'success') {
+               this.alertasService.mostrarAlerta( 'Listo',
+                 response.message, 'success', 'success');
+                 this.actDetalle();
+             }
+           },
+           error: (error) => {
+             this.autorizando = false;
+             this.alertasService.mostrarAlerta( 'Error',
+               error?.error?.message || 'Ocurrió un error al solicitar la recotización',
+               'error','error');
+           },
+         });
+    }
+  });
+}
 
 }

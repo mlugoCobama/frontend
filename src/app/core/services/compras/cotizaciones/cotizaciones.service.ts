@@ -41,6 +41,9 @@ export class CotizacionesService {
     return this.http.get(environment.apiUrl + `compras/Cotizaciones/volver-a-cotizar/${id}`);
   }
 
+  public solicitarRecotizacion(id: number, data:any): Observable<any> {
+    return this.http.post(environment.apiUrl + `compras/Cotizaciones/devolver-a-cotizacion/${id}`, data);
+  }
 
   public  subirCotizacionDestiempo(data:FormData): Observable<any> {
     return this.http.post(environment.apiUrl + "compras/Cotizaciones/subir-doc-cotizacion-destiempo", data);

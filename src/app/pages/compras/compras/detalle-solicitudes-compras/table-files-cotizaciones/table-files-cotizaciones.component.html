@@ -265,7 +265,7 @@
 
         <!-- form Observaciones -->
         <app-form-datos-entrega-oc
-          *ngIf="solicitudCompra.auto_admin == 1 && solicitudCompra.auto_gg == 1"
+          *ngIf="isAutorizado()"
           #formDatosOC
           [solicitudCompra]="solicitudCompra"
           [mostrarObs]="mostrarObs"
@@ -305,7 +305,8 @@
 
           <!-- view btn solicitar autorizacion -->
           <button
-            *ngIf="!ordenCompra && tienePermiso('view btn enviar solicitud autorizacion') && !isAutorizado() && proveedorSeleccionado"
+            *ngIf="!ordenCompra && tienePermiso('view btn enviar solicitud autorizacion') && !isAutorizado()
+            && proveedorSeleccionado && solicitudCompra?.estatus === enEsts.EnCotizacion"
             type="button"
             class="btn btn-sm btn-info rounded-4"
             [disabled]="saving || solicitandoAutorizacion"
@@ -359,6 +360,8 @@
 *ngIf="solicitudCompra.estatus === enEsts.EspAutPlanta"
 (actualizarStatus)="actDetalle()"
 (emitirAutorizacion)="autorizacionGerencia($event)"
+(cancelarSolicitud)="onCancelarSolicitud()"
+(solicitarRecotizacion)="onSolicitarRecotizacion()"
 [working]="autorizando"
 [solicitudCompra]="solicitudCompra"
 ></app-btn-autorizacion-gerencia>

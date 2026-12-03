@@ -25,6 +25,8 @@ export class BtnAutorizacionGerenciaComponent {
 
   @Output() actualizarStatus = new EventEmitter<void>();
   @Output() emitirAutorizacion = new EventEmitter<void>();
+  @Output() cancelarSolicitud = new EventEmitter<void>();
+  @Output() solicitarRecotizacion = new EventEmitter<void>();
 
   @Input() viewBtnAutoGG: boolean = false;
   @Input() viewBtnAutoGA: boolean = false;
@@ -71,6 +73,21 @@ export class BtnAutorizacionGerenciaComponent {
     // } else if (this.solicitudCompra.estatus === 3) {
     //   this.autorizarCotizacion(gerencia);
     // }
+  }
+
+  public onCancelarSolicitud() {
+    this.cancelarSolicitud.emit();
+  }
+
+  public onSolicitarRecotizacion() {
+    this.solicitarRecotizacion.emit();
+  }
+
+  public mostrarOpcionesSecundarias(): boolean {
+    return (
+      this.validarEmpresaUsuario() &&
+      (this.tienePermiso("view btn cancelar admins") || this.tienePermiso("view btn recotizar"))
+    );
   }
 
   public autorizarSolicitud(gerencia) {
@@ -269,9 +286,10 @@ export class BtnAutorizacionGerenciaComponent {
       confirmButtonText: "Sí, autorizar",
       showCancelButton: true,
       cancelButtonText: "No",
+      reverseButtons:true,
       customClass: {
-        confirmButton: "btn btn-danger px-4",
-        cancelButton: "btn btn-primary ms-2 px-4",
+        confirmButton: "btn btn-success ms-2 px-4",
+        cancelButton: "btn btn-secondary ms-2 px-4",
       },
       buttonsStyling: false,
       preConfirm: (razon) => {
