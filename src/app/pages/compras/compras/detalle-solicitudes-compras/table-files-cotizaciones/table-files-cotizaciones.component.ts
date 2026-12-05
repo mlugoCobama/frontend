@@ -10,6 +10,9 @@ import { FormDatosEntregaOcComponent } from '../form-datos-entrega-oc/form-datos
 import { OrdenesCompraService } from 'src/app/core/services/compras/ordenesCompra/ordenes-compra.service';
 import Swal from 'sweetalert2';
 import { ComprasService } from 'src/app/core/services/compras/compras.service';
+import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
+import { LocalStorageServiceService } from 'src/app/core/services/local-storage-service.service';
+import { ModalSetup2faComponent, UsuarioSetup2FA } from './modal-setup-2fa/modal-setup-2fa.component';
 
 @Component({
   selector: "app-table-files-cotizaciones",
@@ -61,6 +64,7 @@ export class TableFilesCotizacionesComponent implements AfterViewInit, OnChanges
   public solicitandoAutorizacion: boolean = false;
 
   public autorizando: boolean = false;
+  private bsModal2faRef?: BsModalRef;
 
   constructor(
     private proveedoresService: ProveedoresService,
@@ -71,6 +75,8 @@ export class TableFilesCotizacionesComponent implements AfterViewInit, OnChanges
     private alertasService: SwalComprsServiceService,
     private permisosService: PermisosService,
     private comprasService: ComprasService,
+    private modalService: BsModalService,
+    private localStorageService: LocalStorageServiceService,
   ) { }
 
   ngOnChanges(changes: SimpleChanges): void {
@@ -190,7 +196,7 @@ export class TableFilesCotizacionesComponent implements AfterViewInit, OnChanges
             if (this.tipo != null) {
               /**Filtro para solo mostrar las empresas que tienen acceso a macrotaller */
               this.empresas = rawData.filter(
-                (objeto) => objeto.isAgencia === false
+                (objeto:any) => objeto.isAgencia === false
               );
             } else {
               this.empresas = rawData;
@@ -577,21 +583,116 @@ export class TableFilesCotizacionesComponent implements AfterViewInit, OnChanges
 
 
 
-  public autorizacionGerencia(gerencia: any) {
-
-    this.autorizando = true;
+  public autorizacionGerencia(gerencia: any): void {
     this.intentoAutorizar = true;
+
     if (!this.proveedorSeleccionado) {
       this.alertasService.mostrarAlerta('Error', 'Debes de seleccionar un proveedor', 'error', 'danger');
-      this.autorizando = false;
       return;
     }
 
     if (!this.motivoCambioProveedor.trim() && this.cambioSeleccion) {
       this.alertasService.mostrarAlerta('Error', 'Debes escribir un motivo', 'error', 'danger');
-      this.autorizando = false;
       return;
     }
+
+    this.pedirCodigoGoogleAuthenticator(gerencia);
+  }
+
+  private pedirCodigoGoogleAuthenticator(gerencia: any, mensajeError?: string): void {
+    Swal.fire({
+      title: 'Verificación de seguridad',
+      html: `
+        <p class="text-muted small mb-2">
+          Ingresa el código de 6 dígitos de <strong>Authenticator</strong>
+        </p>
+        ${mensajeError ? `<div class="text-danger small fw-semibold mb-2">${mensajeError}</div>` : ''}
+        <button type="button" id="btn-setup-2fa-primera-vez" class="btn btn-link btn-sm text-decoration-none p-0">
+          ¿Aún no tienes tu autenticador? Configurarlo ahora
+        </button>
+      `,
+      input: 'text',
+      inputAttributes: {
+        maxlength: '6',
+        inputmode: 'numeric',
+        autocomplete: 'one-time-code',
+        placeholder: '000000',
+        style: 'text-align: center; font-size: 1.5rem; letter-spacing: 0.4rem; font-weight: bold;'
+      },
+      showCancelButton: true,
+      confirmButtonText: 'Confirmar autorización',
+      cancelButtonText: 'Cancelar',
+      reverseButtons: true,
+      didOpen: () => {
+        const input = Swal.getInput();
+        input?.addEventListener('input', () => {
+          input.value = input.value.replace(/\D/g, '');
+          if (input.value.length === 6) {
+            Swal.clickConfirm();
+          }
+        });
+
+        const btnSetup = document.getElementById('btn-setup-2fa-primera-vez');
+        btnSetup?.addEventListener('click', () => {
+          Swal.close();
+          this.abrirModalConfiguracion2FA(gerencia);
+        });
+      },
+      preConfirm: (code) => {
+        if (!/^\d{6}$/.test(code)) {
+          Swal.showValidationMessage('Ingresa los 6 dígitos numéricos');
+          return false;
+        }
+        return code;
+      }
+    }).then((result) => {
+      if (result.isConfirmed && result.value) {
+        this.ejecutarAutorizacion(gerencia, result.value);
+      }
+    });
+  }
+
+  public abrirModalConfiguracion2FA(gerencia?: any): void {
+    const localUser = this.localStorageService.getLocalUser();
+    const usuario: UsuarioSetup2FA = {
+      id: Number(localUser?.id || 0),
+      nombre: localUser?.nombreCompleto || localUser?.email || '',
+      correo: localUser?.email || '',
+      fieldAccess: gerencia
+    };
+
+    this.bsModal2faRef = this.modalService.show(ModalSetup2faComponent, {
+      initialState: { usuario },
+      class: 'modal-dialog-centered',
+      backdrop: 'static',
+      keyboard: false,
+    });
+
+    this.bsModal2faRef.content?.activado.subscribe(() => {
+      this.alertasService.mostrarAlerta(
+        'Autenticador activado',
+        'Tu autenticador quedó vinculado. Ya puedes autorizar con tu código de 6 dígitos.',
+        'success',
+        'success'
+      );
+    });
+
+    this.bsModal2faRef.content?.expirado.subscribe(() => {
+      this.alertasService.mostrarAlerta(
+        'Tiempo agotado',
+        'Intenta de nuevo recurda que hay un tiempo limite',
+        'warning',
+        'warning'
+      );
+    });
+
+    this.bsModal2faRef.content?.cerrar.subscribe(() => {
+      this.bsModal2faRef?.hide();
+    });
+  }
+
+  private ejecutarAutorizacion(gerencia: any, otpCode: string): void {
+    this.autorizando = true;
 
     const payload = {
       autoriza: gerencia,
@@ -600,29 +701,42 @@ export class TableFilesCotizacionesComponent implements AfterViewInit, OnChanges
       solicitudCompra: this.solicitudCompra
     };
 
+    this.cotizacionesService.solicitarAutorizacionPlanta(payload, otpCode).subscribe({
+      next: (response) => {
+        this.autorizando = false;
 
-    this.cotizacionesService.solicitarAutorizacionPlanta(payload).subscribe(
-      (response) => {
-        if (response.status === "success") {
-          this.alertasService.mostrarAlerta("Guardado", "Se agrego su autorizacion correctamente", "success", "success");
-          this.autorizando = false;
+        if (response.status === 'success') {
+          this.alertasService.mostrarAlerta('Guardado', 'Se agrego su autorizacion correctamente', 'success', 'success');
           this.cambioSeleccion = false;
           this.motivoCambioProveedor = '';
           this.actDetalle();
         } else {
-
-          this.alertasService.mostrarAlerta(
-            "Error", response.message, "warning", "warning"
-          );
-          this.autorizando = false;
+          this.alertasService.mostrarAlerta('Error', response.message, 'warning', 'warning');
           this.actDetalle();
         }
       },
-      (error) => {
-        this.alertasService.mostrarAlerta("Error guardando los datos:", error, "error", "danger");
+      error: (error) => {
         this.autorizando = false;
-      },
-    );
+        const errorCode = error?.error?.code;
+
+        if (
+          errorCode === '2FA_INVALID_CODE' ||
+          errorCode === '2FA_CODE_USED' ||
+          errorCode === '2FA_INVALID_FORMAT'
+        ) {
+          this.pedirCodigoGoogleAuthenticator(gerencia, error.error?.message);
+          return;
+        }
+
+        if (errorCode === '2FA_SETUP_REQUIRED') {
+          this.abrirModalConfiguracion2FA(gerencia);
+          return;
+        }
+
+        const mensaje = error?.error?.message || error || 'Ocurrió un error al guardar los datos.';
+        this.alertasService.mostrarAlerta('Error guardando los datos:', mensaje, 'error', 'danger');
+      }
+    });
   }
 
   public onCancelarSolicitud() {

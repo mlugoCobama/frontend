@@ -1,6 +1,8 @@
 import { Component } from '@angular/core';
 import Swal from 'sweetalert2';
 import { PermisosService } from 'src/app/core/services/ucoip/permisos.service';
+import { ModalAsignarComponent, Usuario2FA } from './modal-asignar/modal-asignar.component';
+import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 
 @Component({
   selector: 'app-permisos',
@@ -16,8 +18,9 @@ export class PermisosComponent {
 
   activeTab: number = 0;
   filtroPermiso: string = '';
+  bsModalRef?: BsModalRef;
 
-  constructor(private permisosService: PermisosService) {}
+  constructor(private permisosService: PermisosService, private modalService: BsModalService) {}
 
   buscarPermisos() {
     if (!this.correo.trim()) {
@@ -116,4 +119,32 @@ export class PermisosComponent {
       .toLowerCase()
       .trim();
   }
+
+abrirModal2FA(): void {
+  const user: Usuario2FA = {
+    id: Number(this.idUsuario),
+    nombre: this.correo,
+    correo: this.correo,
+    tiene_2fa: false
+  };
+
+  this.bsModalRef = this.modalService.show(ModalAsignarComponent, {
+    initialState: {
+      usuario: user
+    },
+    class: 'modal-dialog-centered',
+    backdrop: 'static',
+    keyboard: false
+  });
+
+  // Escuchar cuando el 2FA se confirma correctamente
+  this.bsModalRef.content?.actualizado.subscribe(() => {
+    // Ej. actualizar estado en pantalla o mostrar alerta con SweetAlert2
+  });
+
+  // Escuchar el evento de cierre desde los botones del modal
+  this.bsModalRef.content?.cerrar.subscribe(() => {
+    this.bsModalRef?.hide();
+  });
+}
 }

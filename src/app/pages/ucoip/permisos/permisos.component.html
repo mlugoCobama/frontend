@@ -1,7 +1,13 @@
 
 <div class="card rounded-4 shadow-sm">
     <div class="card-body">
+      <div class="d-flex justify-content-between aling-items-center">
         <h5 class="fw-semibold">Gestión de Permisos</h5>
+        <div>
+          <button *ngIf="idUsuario" class="btn btn-sm btn-primary" (click)="abrirModal2FA()" > <i class="fas fa-user-shield me-1"></i> Generar Autenticador </button>
+        </div>
+      </div>
+
     </div>
 </div>
 

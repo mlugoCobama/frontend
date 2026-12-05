@@ -102,6 +102,7 @@ import { ModalMovimientosAlmacenComponent } from './almacen/tabla-existencias/mo
 import { TableroComprasComponent } from './compras/tablero-compras/tablero-compras.component';
 import { TableroComprasMacroComponent } from './compras-macro/tablero-compras-macro/tablero-compras-macro.component';
 import { InfoEntregaOrdenCompraComponent } from './compras/detalle-solicitudes-compras/info-entrega-orden-compra/info-entrega-orden-compra.component';
+import { ModalSetup2faComponent } from './compras/detalle-solicitudes-compras/table-files-cotizaciones/modal-setup-2fa/modal-setup-2fa.component';
 @NgModule({
   declarations: [
     ComprasComponent,
@@ -195,6 +196,7 @@ import { InfoEntregaOrdenCompraComponent } from './compras/detalle-solicitudes-c
     TableroComprasComponent,
     TableroComprasMacroComponent,
     InfoEntregaOrdenCompraComponent,
+    ModalSetup2faComponent,
 
   ],
   imports: [

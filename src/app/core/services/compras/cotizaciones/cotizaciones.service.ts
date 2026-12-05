@@ -32,8 +32,11 @@ export class CotizacionesService {
     return this.http.post(environment.apiUrl + `compras/solicitar-autorizacion/${id}`, payload);
   }
 
-  public solicitarAutorizacionPlanta(payload:any): Observable<any> {
-    return this.http.post(environment.apiUrl + `compras/autorizar-cotizacion`, payload);
+  public solicitarAutorizacionPlanta(payload:any, otpCode?: string): Observable<any> {
+    const headers = otpCode
+    ? new HttpHeaders({ 'X-2FA-Code': otpCode })
+    : new HttpHeaders();
+    return this.http.post(environment.apiUrl + `compras/autorizar-cotizacion`, payload, { headers });
   }
 
 

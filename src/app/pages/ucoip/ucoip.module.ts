@@ -33,6 +33,7 @@ import { CorrectivoFormComponent } from './inventario/correctivo-form/correctivo
 import { EvidenciaUploaderComponent } from './inventario/evidencia-uploader/evidencia-uploader.component';
 import { AuditoriaUcoipComponent } from './ucoip/modal-ucoip/auditoria-ucoip/auditoria-ucoip.component';
 import { CardAuditoriaComponent } from './ucoip/modal-ucoip/card-auditoria/card-auditoria.component';
+import { ModalAsignarComponent } from './permisos/modal-asignar/modal-asignar.component';
 
 @NgModule({
   declarations: [
@@ -60,6 +61,7 @@ import { CardAuditoriaComponent } from './ucoip/modal-ucoip/card-auditoria/card-
     EvidenciaUploaderComponent,
     AuditoriaUcoipComponent,
     CardAuditoriaComponent,
+    ModalAsignarComponent,
   ],
   imports: [
     CommonModule,
