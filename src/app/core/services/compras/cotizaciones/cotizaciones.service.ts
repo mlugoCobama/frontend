@@ -4,11 +4,6 @@ import { Observable } from "rxjs";
 import { environment } from "src/environments/environment";
 import { FormGroup } from "@angular/forms";
 
-const token = localStorage.getItem('token');
-
-const headers = new HttpHeaders({
-  'Authorization': `Bearer ${token}`
-});
 
 @Injectable({
   providedIn: "root",
@@ -16,6 +11,7 @@ const headers = new HttpHeaders({
 export class CotizacionesService {
   constructor(private http: HttpClient) {}
   private selectedFiles: { [key: number]: File } = {}; //array donde se guardan los archivos cargados
+  private selectedObservaciones: { [key: number]: string } = {};
   private formOrdenCompra: FormGroup; //FormGroup donde se guardan los datos del input
 
   /**
@@ -24,7 +20,7 @@ export class CotizacionesService {
    * @returns registros cotización-proveedor
    */
   public getOne(id: number): Observable<any> {
-    return this.http.get(environment.apiUrl + `compras/Cotizaciones/${id}`, {headers});
+    return this.http.get(environment.apiUrl + `compras/Cotizaciones/${id}`);
   }
 
   /**
@@ -32,12 +28,28 @@ export class CotizacionesService {
    * @param id id de cotización
    * @returns registros cotización-proveedor
    */
-  public solicitarAutorizacion(id: number): Observable<any> {
-    return this.http.get(environment.apiUrl + `compras/solicitar-autorizacion/${id}`, {headers});
+  public solicitarAutorizacion(id: number, payload:any): Observable<any> {
+    return this.http.post(environment.apiUrl + `compras/solicitar-autorizacion/${id}`, payload);
   }
 
-    public volverCotizar(id: number): Observable<any> {
-    return this.http.get(environment.apiUrl + `compras/Cotizaciones/volver-a-cotizar/${id}`, {headers});
+  public solicitarAutorizacionPlanta(payload:any, otpCode?: string): Observable<any> {
+    const headers = otpCode
+    ? new HttpHeaders({ 'X-2FA-Code': otpCode })
+    : new HttpHeaders();
+    return this.http.post(environment.apiUrl + `compras/autorizar-cotizacion`, payload, { headers });
+  }
+
+
+  public volverCotizar(id: number): Observable<any> {
+    return this.http.get(environment.apiUrl + `compras/Cotizaciones/volver-a-cotizar/${id}`);
+  }
+
+  public solicitarRecotizacion(id: number, data:any): Observable<any> {
+    return this.http.post(environment.apiUrl + `compras/Cotizaciones/devolver-a-cotizacion/${id}`, data);
+  }
+
+  public  subirCotizacionDestiempo(data:FormData): Observable<any> {
+    return this.http.post(environment.apiUrl + "compras/Cotizaciones/subir-doc-cotizacion-destiempo", data);
   }
 
   /**
@@ -46,11 +58,11 @@ export class CotizacionesService {
    * @returns
    */
   public save(data: any): Observable<any> {
-    return this.http.post(environment.apiUrl + "compras/Cotizaciones", data, {headers});
+    return this.http.post(environment.apiUrl + "compras/Cotizaciones", data);
   }
 
   public reenviarCorreo(data:any): Observable<any> {
-    return this.http.post(environment.apiUrl + "compras/reenviar-solicitud-cotizacion", data, {headers});
+    return this.http.post(environment.apiUrl + "compras/reenviar-solicitud-cotizacion", data);
   }
 
   /**
@@ -85,6 +97,18 @@ export class CotizacionesService {
    */
   clearFiles() {
     this.selectedFiles = {};
+  }
+
+  setObservacion(cotizacionProvId: number, observacion: string) {
+    this.selectedObservaciones[cotizacionProvId] = observacion;
+  }
+
+  getObservaciones() {
+    return this.selectedObservaciones;
+  }
+
+  clearObservaciones() {
+    this.selectedObservaciones = {};
   }
 
   /**

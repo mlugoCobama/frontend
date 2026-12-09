@@ -1,5 +1,4 @@
-<!-- Order Create Model MODAL NUEVO PROVEEDOR-->
-<!-- <ng-template #content role="document" let-modal> -->
+<!-- MODAL NUEVO PROVEEDOR -->
 <div class="modal-header">
   <h5 class="modal-title" id="exampleModalLabel">Nuevo Proveedor</h5>
   <button
@@ -8,41 +7,50 @@
     data-bs-dismiss="modal"
     aria-label="Close"
     id="close-modal"
+    [disabled]="saving"
     (click)="cerrarModal()"
   ></button>
 </div>
 <div class="modal-body p-1">
-
   <app-form-datos-proveedor
-  #formDatosProveedor
-  [estados] = "estados"
+    #formDatosProveedor
+    [estados]="estados"
   ></app-form-datos-proveedor>
 
   <app-form-proveedor-contactos
-  #formProveedorContactos
+    #formProveedorContactos
   ></app-form-proveedor-contactos>
 
   <app-form-expediente-proveedor
-  #formExpedienteProveedor
+    #formExpedienteProveedor
   ></app-form-expediente-proveedor>
 
   <app-form-datos-pago
-  #formDatosPago
+    #formDatosPago
   ></app-form-datos-pago>
-
 </div>
 <div class="modal-footer">
   <button
     type="button"
     class="btn btn-secondary btn-sm"
     data-bs-dismiss="modal"
+    [disabled]="saving"
     (click)="cerrarModal()"
   >
     Cerrar
   </button>
-  <button type="button" class="btn btn-primary btn-sm" (click)="save()">
-    Guardar
+  <button
+    type="button"
+    class="btn btn-primary btn-sm"
+    [disabled]="saving"
+    (click)="save()"
+  >
+    <ng-container *ngIf="!saving; else loadingSave">
+      <i class="fas fa-save me-1"></i> Guardar
+    </ng-container>
+    <ng-template #loadingSave>
+      <span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>
+      Guardando...
+    </ng-template>
   </button>
 </div>
-<!-- </ng-template> -->
-<!--End Modal -->

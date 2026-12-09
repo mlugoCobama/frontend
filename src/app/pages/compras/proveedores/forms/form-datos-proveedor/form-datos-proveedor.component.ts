@@ -53,8 +53,8 @@ export class FormDatosProveedorComponent implements OnInit {
           Validators.required,
           Validators.pattern(/^[0-9()+\-.,\sextEXT]*$/i),
         ]),
-        localidad: new FormControl("Selecciona uno", Validators.required),
-        condiciones: new FormControl("Selecciona uno", Validators.required),
+        localidad: new FormControl("", Validators.required),
+        condiciones: new FormControl("", Validators.required),
         servicios: new FormControl(null, Validators.required),
         correo: new FormControl(null, [
           Validators.required,

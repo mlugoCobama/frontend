@@ -18,6 +18,7 @@ export const environment = {
     scrollCollapse: true,
     scrollY: '200px'
   },
+  apiArchivos: 'http://cobamaservices.homelinux.org/api/',
   apiUrl: 'http://192.168.22.226:8080/api/',
   urlApiCodigoPostal: 'https://apicodigospostales.com/v1/',
   withCredentials: true,

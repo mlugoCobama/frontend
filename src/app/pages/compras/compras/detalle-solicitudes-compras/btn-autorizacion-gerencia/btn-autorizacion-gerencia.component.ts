@@ -22,8 +22,17 @@ import Swal from "sweetalert2";
 export class BtnAutorizacionGerenciaComponent {
   @Input() tipoAutorizacion: any;
   @Input() solicitudCompra: any;
+
   @Output() actualizarStatus = new EventEmitter<void>();
-  public working: boolean = false;
+  @Output() emitirAutorizacion = new EventEmitter<void>();
+  @Output() cancelarSolicitud = new EventEmitter<void>();
+  @Output() solicitarRecotizacion = new EventEmitter<void>();
+
+  @Input() viewBtnAutoGG: boolean = false;
+  @Input() viewBtnAutoGA: boolean = false;
+  @Input() viewBtnAutoGO: boolean = false;
+
+  @Input() working: boolean = false;
 
   constructor(
     public comprasService: ComprasService,
@@ -56,12 +65,29 @@ export class BtnAutorizacionGerenciaComponent {
   public isGA: boolean = true;
   public isMacro: boolean = false;
 
-  public autorizar(gerencia) {
-    if (this.solicitudCompra.estatus === 1) {
-      this.autorizarSolicitud(gerencia);
-    } else if (this.solicitudCompra.estatus === 3) {
-      this.autorizarCotizacion(gerencia);
-    }
+  public autorizar(gerencia:any) {
+
+    this.emitirAutorizacion.emit(gerencia);
+    // if (this.solicitudCompra.estatus === 1) {
+      // this.autorizarSolicitud(gerencia);
+    // } else if (this.solicitudCompra.estatus === 3) {
+    //   this.autorizarCotizacion(gerencia);
+    // }
+  }
+
+  public onCancelarSolicitud() {
+    this.cancelarSolicitud.emit();
+  }
+
+  public onSolicitarRecotizacion() {
+    this.solicitarRecotizacion.emit();
+  }
+
+  public mostrarOpcionesSecundarias(): boolean {
+    return (
+      this.validarEmpresaUsuario() &&
+      (this.tienePermiso("view btn cancelar admins") || this.tienePermiso("view btn recotizar"))
+    );
   }
 
   public autorizarSolicitud(gerencia) {
@@ -260,9 +286,10 @@ export class BtnAutorizacionGerenciaComponent {
       confirmButtonText: "Sí, autorizar",
       showCancelButton: true,
       cancelButtonText: "No",
+      reverseButtons:true,
       customClass: {
-        confirmButton: "btn btn-danger px-4",
-        cancelButton: "btn btn-primary ms-2 px-4",
+        confirmButton: "btn btn-success ms-2 px-4",
+        cancelButton: "btn btn-secondary ms-2 px-4",
       },
       buttonsStyling: false,
       preConfirm: (razon) => {
@@ -317,8 +344,8 @@ export class BtnAutorizacionGerenciaComponent {
 
     const intercompaniaCompra = Number(this.solicitudCompra.intercompania);
     const estaDentro = empresasUsuario.includes(intercompaniaCompra);
-    
-    if (empresasUsuario.length > 0 && estaDentro) { 
+
+    if (empresasUsuario.length > 0 && estaDentro) {
       return true;
     }
 

@@ -1,0 +1,218 @@
+<ng-container *ngIf="usuario">
+  <!-- Header -->
+  <div class="modal-header align-items-start border-bottom py-3">
+    <div class="min-w-0">
+      <div class="d-flex align-items-center flex-wrap gap-2">
+        <h6 class="modal-title fw-semibold mb-0">
+          Configuración 2FA
+        </h6>
+        <span
+          *ngIf="usuarioValido"
+          class="badge rounded-pill"
+          [ngClass]="usuario.tiene_2fa ? 'bg-success-subtle text-success' : 'bg-secondary-subtle text-secondary'">
+          {{ usuario.tiene_2fa ? 'Activo' : 'Sin vincular' }}
+        </span>
+      </div>
+      <div *ngIf="usuarioValido" class="text-muted small text-truncate mt-1" [title]="etiquetaUsuario">
+        {{ etiquetaUsuario }}
+        <span *ngIf="mostrarCorreoSecundario">· {{ usuario.correo }}</span>
+      </div>
+    </div>
+
+    <button
+      type="button"
+      class="btn-close btn-sm ms-2"
+      aria-label="Cerrar"
+      [disabled]="cargando || reiniciando"
+      (click)="cancelar()">
+    </button>
+  </div>
+
+  <!-- Body -->
+  <div class="modal-body p-4">
+    <!-- Usuario no seleccionado -->
+    <div *ngIf="!usuarioValido" class="text-center py-2">
+      <i class="bx bx-user-x text-warning display-5 d-block mb-2"></i>
+      <h6 class="fw-semibold mb-1">Sin usuario seleccionado</h6>
+      <p class="text-muted small mb-0">
+        Busca primero un usuario en la pantalla de permisos para configurar su autenticador 2FA.
+      </p>
+    </div>
+
+    <ng-container *ngIf="usuarioValido">
+      <!-- Indicador simple de pasos -->
+      <div class="d-flex align-items-center justify-content-center gap-2  mb-3">
+        <span
+          class="badge rounded-pill font-size-11"
+          [ngClass]="pasoActual > 1 ? 'text-bg-success' : 'text-bg-primary'">
+          1. Generar QR
+        </span>
+        <i class="bx bx-chevron-right text-muted"></i>
+        <span
+          class="badge rounded-pill font-size-11"
+          [ngClass]="pasoActual === 3 ? 'text-bg-success' : (pasoActual === 2 ? 'text-bg-primary' : 'text-bg-light border text-muted')">
+          2. Verificar código
+        </span>
+      </div>
+
+      <!-- Alertas -->
+      <div *ngIf="errorMsg && !infoMsg" class="alert alert-danger d-flex align-items-center justify-content-between py-2 px-3 small mb-3 rounded-pill" role="alert">
+        <span><i class="bx bx-error-circle me-1"></i>{{ errorMsg }}</span>
+        <button type="button" class="btn-close btn-sm ms-2" aria-label="Cerrar" (click)="errorMsg = null"></button>
+      </div>
+
+      <div *ngIf="infoMsg" class="alert alert-success d-flex align-items-center justify-content-between py-2 px-3 small mb-3  rounded-pill" role="status">
+        <span><i class="fas fa-check-circle me-1"></i>{{ infoMsg }}</span>
+        <button type="button" class="btn-close btn-sm ms-2" aria-label="Cerrar" (click)="infoMsg = null"></button>
+      </div>
+
+      <!-- Estado completado -->
+      <ng-container *ngIf="completado; else flujoConfiguracion">
+        <div class="text-center py-2">
+          <i class="fas fa-check-circle text-success display-4 d-block mb-2"></i>
+          <h6 class="fw-semibold mb-1">¡2FA activado correctamente!</h6>
+          <p class="text-muted small mb-0">
+            El dispositivo autorizado de <strong>{{ etiquetaUsuario }}</strong> ha sido vinculado.
+          </p>
+        </div>
+      </ng-container>
+
+      <ng-template #flujoConfiguracion>
+        <!-- Paso 1: Generar QR / Reiniciar -->
+        <ng-container *ngIf="!qrDataUrl; else pasoVerificacion">
+          <p class="text-muted small mb-3">
+            Genera un código QR único para vincular <strong>Google Authenticator</strong> en el dispositivo autorizado.
+            El código desaparecerá automáticamente una vez confirmada la activación.
+          </p>
+
+          <!-- Reinicio seguro si ya tiene 2FA -->
+          <div *ngIf="usuario.tiene_2fa" class="alert alert-ligth alert-light border-warning py-2 px-3 small mb-0 rounded-4">
+            <ng-container *ngIf="!confirmandoReinicio; else confirmarReinicioTpl">
+              <div class="d-flex align-items-center justify-content-between gap-2">
+                <span>Este usuario ya cuenta con 2FA configurado.</span>
+                <button
+                  type="button"
+                  class="btn btn-sm btn-warning flex-shrink-0 rounded-pill mx-2 "
+                  [disabled]="cargando || reiniciando"
+                  (click)="solicitarConfirmacionReinicio()">
+                  Reiniciar 2FA
+                </button>
+              </div>
+            </ng-container>
+
+            <ng-template #confirmarReinicioTpl>
+              <div class="fw-semibold mb-1">¿Confirmas reiniciar el 2FA?</div>
+              <p class="mb-2">El generador anterior dejará de generar códigos válidos.</p>
+              <div class="d-flex justify-content-end gap-2 ">
+                <button
+                  type="button"
+                  class="btn btn-sm btn-light rounded-pill mx-2"
+                  [disabled]="reiniciando"
+                  (click)="cancelarConfirmacionReinicio()">
+                  Volver
+                </button>
+                <button
+                  type="button"
+                  class="btn btn-sm btn-danger rounded-pill mx-2"
+                  [disabled]="reiniciando"
+                  (click)="reiniciarCodigo()">
+                  <span *ngIf="reiniciando" class="spinner-border spinner-border-sm me-1"></span>
+                  {{ reiniciando ? 'Reiniciando...' : 'Sí, reiniciar' }}
+                </button>
+              </div>
+            </ng-template>
+          </div>
+        </ng-container>
+
+        <!-- Paso 2: QR y código de 6 dígitos -->
+        <ng-template #pasoVerificacion>
+          <div class="text-center mb-3">
+            <div class="p-2 d-inline-block border rounded-4 bg-white shadow-sm border-primary">
+              <img [src]="qrDataUrl" alt="Código QR 2FA" width="200" height="200" class="d-block" />
+            </div>
+            <!-- Clave manual opcional -->
+            <div *ngIf="manualSecret" class="mt-2">
+              <button
+                type="button"
+                class="btn btn-link btn-sm text-decoration-none p-0 fw-semibold"
+                (click)="mostrarClaveManual = !mostrarClaveManual">
+                {{ mostrarClaveManual ? 'Ocultar clave manual' : 'Ver clave manual' }}
+              </button>
+
+              <div *ngIf="mostrarClaveManual" class="input-group input-group-sm mt-2">
+                <input type="text" class="form-control font-monospace text-center" [value]="manualSecret" readonly />
+                <button type="button" class="btn btn-outline-secondary" (click)="copiarClaveManual()">
+                  <i class="bx" [ngClass]="claveCopiada ? 'bx-check text-success' : 'bx-copy'"></i>
+                  {{ claveCopiada ? 'Copiado' : 'Copiar' }}
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <form [formGroup]="formCodigo" (ngSubmit)="confirmarCodigo()" id="formCodigo2FA" novalidate>
+            <label for="codigo2faInput" class="form-label small fw-semibold d-block text-center">
+              Código de verificación (6 dígitos)
+            </label>
+            <input
+              #codeInput
+              id="codigo2faInput"
+              type="text"
+              inputmode="numeric"
+              maxlength="6"
+              autocomplete="one-time-code"
+              class="form-control form-control-sm text-center fw-bold font-monospace"
+              [class.is-invalid]="(formCodigo.get('code')?.invalid && formCodigo.get('code')?.touched) || errorMsg"
+              placeholder="000000"
+              formControlName="code"
+              width="200"
+              (input)="onCodeInput($event)" />
+            <div
+              *ngIf="formCodigo.get('code')?.invalid && formCodigo.get('code')?.touched && !errorMsg"
+              class="invalid-feedback text-center">
+              Ingresa los 6 dígitos numéricos generados por la aplicación.
+            </div>
+          </form>
+        </ng-template>
+      </ng-template>
+    </ng-container>
+  </div>
+
+  <!-- Footer -->
+  <div class="modal-footer border-top py-2 px-4">
+    <ng-container *ngIf="!usuarioValido || completado; else botonesFlujo">
+      <button type="button" class="btn btn-sm btn-primary px-3" (click)="cancelar()">
+        {{ completado ? 'Listo' : 'Entendido' }}
+      </button>
+    </ng-container>
+
+    <ng-template #botonesFlujo>
+      <button
+        type="button"
+        class="btn btn-sm btn-light"
+        [disabled]="cargando || reiniciando"
+        (click)="cancelar()">
+        Cancelar
+      </button>
+
+      <button
+        *ngIf="!qrDataUrl"
+        type="button"
+        class="btn btn-sm btn-primary"
+        [disabled]="cargando || reiniciando"
+        (click)="iniciarConfiguracion()">
+        <span *ngIf="cargando" class="spinner-border spinner-border-sm me-1"></span>
+        {{ cargando ? 'Generando...' : 'Generar QR de vinculación' }}
+      </button>
+
+      <button
+        *ngIf="qrDataUrl"
+        type="submit"
+        form="formCodigo2FA"
+        class="btn btn-sm btn-success"
+        [disabled]="formCodigo.invalid || cargando">
+        <span *ngIf="cargando" class="spinner-border spinner-border-sm me-1"></span>
+        {{ cargando ? 'Verificando...' : 'Confirmar y activar' }}
+      </button>
+    </ng-template>
+  </div>
+</ng-container>

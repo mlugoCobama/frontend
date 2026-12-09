@@ -1,175 +1,346 @@
 <div class="card rounded-4 shadow-sm border">
   <div class="card-header rounded-4 bg-primary text-white fw-semibold text-center">
-    <strong> <i class="far fa-list-alt me-1"> </i> Detalles de solicitud </strong>
+    <strong><i class="far fa-list-alt me-1"></i> Detalles de solicitud</strong>
   </div>
   <div class="card-body">
-<div class="d-flex justify-content-center" *ngIf="isLoad">
-    <div class="spinner-border" role="status">
-      <span class="visually-hidden">Loading...</span>
+    <div class="d-flex justify-content-center" *ngIf="isLoad">
+      <div class="spinner-border" role="status">
+        <span class="visually-hidden">Loading...</span>
+      </div>
     </div>
-  </div>
-  <!-- Inicia tabla detalle solicitud + precios cotizaciones -->
-  <div class="table-responsive rounded-4 border">
-    <table
-    class="table table-sm table-hover rounded border"
-    id="tableCompraInsumos"
-    *ngIf="!isLoad"
-  >
-    <thead class="table-light">
-      <tr>
-        <th>Cantidad</th>
-        <th>U. Medida</th>
-        <th>Descripción</th>
-        <th>Observaciones</th>
-        <th *ngIf = "solicitudCompra.multiUnidad" >AT</th>
-        <th style="width: 3rem;">R. fot.</th>
-        <th style="width: 3rem;" class="text-center"> <small>Autorizado</small> </th>
-        <th style="width: 3rem;" class="text-center" title="El costo del insumo sera pagado por el cliente">Rec</th>
-        <th *ngFor="let prov of cotProv" class="text-center">
-          <div class="d-flex justify-content-between align-items-center">
-    <strong>{{ prov.proveedores_id.nombre }}</strong>
-    <div>
-      <i title="Proveedor seleccionado" *ngIf="prov.seleccionado == 1" class="text-success bx bx-check-circle bx-burst"></i>
-      <button
-        class="btn btn-outline-dark btn-sm ms-2"
-        title="Editar precios"
-        (click)="habilitarEdicionProveedor(prov.proveedores_id.id)"
-        *ngIf="solicitudCompra.estatus === enEsts.EnCotizacion && tienePermiso('view btn editar precios') && !mostrarObs"
-      >
-        <i class="fas fa-edit"></i>
-      </button>
-    </div>
-  </div>
 
+    <div *ngIf="!isLoad">
+      <!-- Botones de edición de detalles (solo antes de cotización / ESP. AUT. MACRO) -->
+      <div class="d-flex justify-content-end pb-2 gap-2" *ngIf="esModoEdicionDetalles && formulario">
+        <button *ngIf="(modifica && tienePermiso('view btn edit detalles')) || !solicitudCompra?.motivo_revision"
+          class="btn btn-secondary btn-sm" type="button" (click)="toggleModoLectura()">
+          <i [ngClass]="modoLectura ? 'bx bx-pencil' : 'bx bx-show-alt'"></i>
+          {{ modoLectura ? "Editar" : "Vista solo lectura" }}
+        </button>
 
-        </th>
-      </tr>
-    </thead>
-    <tbody>
-      <!-- datos de la tabla detalle -->
-      <tr *ngFor="let row of detalles; let i = index">
-        <td class="text-center"> {{row.cantidad}} </td>
-        <td>
-            {{ row.unidadMedida.nombre }} ({{ row.unidadMedida.abreviatura }})
+        <button *ngIf="!modoLectura" type="button" class="btn btn-primary btn-sm" (click)="agregarDetalle()"
+          [disabled]="sending">
+          <i class="fas fa-plus-square"></i>
+          Agregar detalle
+        </button>
 
-        <td>
-          {{row.descripcion}}
-        </td>
-        <td>
-          {{ row.observaciones }}
-        </td>
-        <td *ngIf = "solicitudCompra.multiUnidad" >
-          <span class="small fw-semibold"
-             data-bs-toggle="tooltip" data-bs-placement="top" (click)="copiarTexto(row?.DetalleAutotanque?.DatosVehiculo?.eco || '' )" [attr.title]="row?.DetalleAutotanque?.DatosVehiculo?.no_serie || ''">
-              {{ row?.DetalleAutotanque?.DatosVehiculo?.eco || '' }}:
-              {{ row?.DetalleAutotanque?.DatosVehiculo?.marca || '' }}
-              {{ row?.DetalleAutotanque?.DatosVehiculo?.submarca || '' }}
-              ({{ row?.DetalleAutotanque?.DatosVehiculo?.modelo || '' }}) -
-              {{ row?.DetalleAutotanque?.DatosVehiculo?.no_serie || '' }}
-            </span>
-        </td>
-        <td class="text-center">
-          <a
-            *ngIf="row.img_referencia; else elseBlock"
-            href="javascript:void(0);"
-            class="btn btn-info btn-sm"
-            (click)="verReferencia(row.img_referencia)"
-          >
-            <i class="fas fa-eye"></i
-          ></a>
-        </td>
-        <td class="text-center">
-          <div>
-            <input class="form-check-input" type="checkbox" value="" id="flexCheckCheckedDisabled"
-            (change) ="cambioCheck(row, $event)"
-            [checked]="row.confirmado === 1 ? true : false" [disabled] = "solicitudCompra.estatus < enEsts.Solicitado ? false : true">
+        <button *ngIf="!modoLectura" type="button" (click)="modificarDetalles()" class="btn btn-success btn-sm"
+          [disabled]="formulario.invalid || sending">
+          <i class="bx bxs-save"></i>
+          Guardar cambios
+        </button>
+      </div>
+
+      <!-- Tabla unificada de detalles y precios -->
+      <form [formGroup]="formulario">
+        <div class="table-responsive rounded-4 border">
+          <table class="table table-sm table-hover rounded border"
+            [ngClass]="{ 'table-striped table-bordered': esModoEdicionDetalles }" id="tableCompraInsumos">
+            <thead class="table-light">
+              <tr>
+                <th>Cantidad</th>
+                <th>{{ esModoEdicionDetalles ? 'U. Medida' : 'U. Medida' }}</th>
+                <th>Descripción</th>
+                <th>Observaciones</th>
+                <th *ngIf="solicitudCompra?.multiUnidad" [ngClass]="{ 'text-center': esModoEdicionDetalles }">AT</th>
+                <th [style.width]="esModoEdicionDetalles ? null : null">
+                  {{ esModoEdicionDetalles ? 'R. fot.' : 'R. fot.' }}
+                </th>
+                <th *ngIf="esModoPreciosCotizacion || modifica" style="width: 3rem;" class="text-center">
+                  <small>Autorizado</small>
+                </th>
+                <th style="width: 3rem;" class="text-center" title="El costo del insumo sera pagado por el cliente">
+                  Rec
+                </th>
+                <th *ngFor="let prov of cotProv" class="text-center">
+                  <ng-container *ngIf="!esModoPreciosCotizacion; else headerCotizacion">
+                    <span><small>{{ prov.proveedores_id.nombre }}</small></span>
+                  </ng-container>
+                  <ng-template #headerCotizacion>
+                    <div class="d-flex justify-content-between align-items-center">
+                      <span class="fw-semibold">{{ prov.proveedores_id.nombre }}</span>
+                      <div>
+                        <i title="Proveedor seleccionado" *ngIf="prov.seleccionado == 1"
+                          class="text-success bx bx-check-circle bx-burst"></i>
+                        <button type="button" class="btn btn-outline-dark btn-sm ms-2" title="Editar precios"
+                          (click)="habilitarEdicionProveedor(prov.proveedores_id.id)" *ngIf="
+                            solicitudCompra.estatus === enEsts.EnCotizacion &&
+                            tienePermiso('view btn editar precios') &&
+                            !mostrarObs
+                          ">
+                          <i class="fas fa-edit"></i>
+                        </button>
+                      </div>
+                    </div>
+                  </ng-template>
+                </th>
+                <th *ngIf="esModoEdicionDetalles && !modoLectura" class="text-center">Quitar</th>
+              </tr>
+            </thead>
+
+            <!-- Modo edición de detalles -->
+            <tbody *ngIf="esModoEdicionDetalles; else bodyLecturaPrecios" formArrayName="detalles">
+              <tr *ngFor="let detalle of detallesFormArray.controls; let i = index" [formGroupName]="i">
+                <td style="width: 6.87rem">
+                  <input id="cantidad" name="cantidad" aria-label="cantidad" placeholder="Cantidad" min="1"
+                    type="number" formControlName="cantidad" class="form-control form-control-sm" />
+                  <div *ngIf="getDetalleControl(i, 'cantidad').touched || submittedDetail">
+                    <div class="text-danger form-text" *ngIf="getDetalleControl(i, 'cantidad').errors?.['required']">
+                      Cantidad es requerido.
+                    </div>
+                  </div>
+                </td>
+
+                <td>
+                  <select id="unidadMedida" name="unidadMedida" aria-label="unidadMedida" formControlName="unidadMedida"
+                    class="form-select form-select-sm">
+                    <option [ngValue]="null">Seleccione…</option>
+                    <option *ngFor="let u of unidadMedidas" [value]="u.id">
+                      {{ u.nombre }} ({{ u.abreviatura }})
+                    </option>
+                  </select>
+                  <div *ngIf="getDetalleControl(i, 'unidadMedida').touched || submittedDetail">
+                    <div class="text-danger form-text"
+                      *ngIf="getDetalleControl(i, 'unidadMedida').errors?.['required']">
+                      Unidad de Medida es requerido.
+                    </div>
+                  </div>
+                </td>
+
+                <td>
+                  <input id="descripcion" name="descripcion" aria-label="descripcion" placeholder="Descripcion"
+                    type="text" formControlName="descripcion" class="form-control form-control-sm"
+                    data-bs-toggle="tooltip" data-bs-placement="top"
+                    [attr.title]="getDetalleControl(i, 'descripcion')?.value" />
+                  <div *ngIf="getDetalleControl(i, 'descripcion').touched || submittedDetail">
+                    <div class="text-danger form-text" *ngIf="getDetalleControl(i, 'descripcion').errors?.['required']">
+                      Descripcion es requerido.
+                    </div>
+                  </div>
+                </td>
+
+                <td>
+                  <input id="observaciones" name="observaciones" aria-label="observaciones" placeholder="Observaciones"
+                    type="text" formControlName="observaciones" class="form-control form-control-sm"
+                    data-bs-toggle="tooltip" data-bs-placement="top"
+                    [attr.title]="getDetalleControl(i, 'observaciones')?.value" />
+                  <div *ngIf="getDetalleControl(i, 'observaciones').touched || submittedDetail">
+                    <div class="text-danger form-text"
+                      *ngIf="getDetalleControl(i, 'observaciones').errors?.['required']">
+                      Observaciones es requerido.
+                    </div>
+                  </div>
+                </td>
+
+                <td *ngIf="solicitudCompra?.multiUnidad" style="width: 3.5rem"
+                  (click)="copiarTexto(getDetalleControl(i, 'no_serie')?.value)" class="text-center">
+                  <span class="small fw-semibold" data-bs-toggle="tooltip" data-bs-placement="top"
+                    [attr.title]="getDetalleControl(i, 'no_serie')?.value">
+                    {{ getDetalleControl(i, 'autotanque')?.value }}
+                  </span>
+                </td>
+
+                <td style="width: 7.5rem" class="text-center">
+                  <a *ngIf="getDetalleControl(i, 'img_referencia')?.value; else elseBlock" href="javascript:void(0);"
+                    class="btn btn-info btn-sm" (click)="verReferencia(getDetalleControl(i, 'img_referencia')?.value)">
+                    <i class="fas fa-eye"></i>
+                  </a>
+                </td>
+
+                <td  style="width: 6rem" class="text-center">
+                  <input type="checkbox" [disabled]="modoLectura" [checked]="detalle.get('confirmado')?.value === 1"
+                    (change)="detalle.get('confirmado')?.setValue($event.target.checked ? 1 : 0)" />
+                </td>
+
+                <td style="width: 3rem" class="text-center">
+                  <span title="El costo de este insumo sera recuperado por el cliente">
+                    <i class=" fas" [ngClass]="{
+                          'fa-info-circle text-success': detalle.get('recuperable')?.value == 1,
+                          'fa-building text-primary': detalle.get('recuperable')?.value == 0
+                        }"></i>
+                  </span>
+                </td>
+
+                <td class="text-center" *ngFor="let prov of cotProv">
+                  <ng-container *ngIf="esModoPreciosCotizacion; else precioSoloLectura">
+                    <div
+                      *ngIf="getDetalleControl(i, 'id')?.value !== null && detalle.get('confirmado')?.value === 1 && detalles[i];else emptyInfo"
+                      class="input-group input-group-sm">
+                      <span class="input-group-text rounded-start-3">$</span>
+                      <input type="text" [(ngModel)]="detalles[i]['precio_' + prov.proveedores_id.id]"
+                        [ngModelOptions]="{ standalone: true }" placeholder="Precio unitario" mask="separator"
+                        thousandSeparator="," class="form-control form-control-sm text-end rounded-end-3"
+                        [disabled]="detalles[i]['disabled_' + prov.proveedores_id.id]" (input)="updateTotals()"
+                        title="Precio unitario" />
+                    </div>
+                    <ng-template #emptyInfo>
+                    <span *ngIf="getDetalleControl(i, 'id')?.value !== null" class="small text-muted p-0">
+                      Guarda los cambios para agregar precios
+                    </span>
+                    <span *ngIf="detalle.get('confirmado')?.value === 1" class="small text-muted p-0">
+                      ---
+                    </span>
+                  </ng-template>
+
+                  </ng-container>
+                  <ng-template #precioSoloLectura>
+                    <span title="Precio unitario">
+                      <strong>{{ (+prov?.detalles[i]?.importe_unitario || 0) | currency }}</strong>
+                    </span>
+                  </ng-template>
+                </td>
+
+                <td *ngIf="!modoLectura" class="text-center">
+                  <button *ngIf="getDetalleControl(i, 'id')?.value === null; else default " type="button" class="btn btn-danger btn-sm"
+                    (click)="eliminarDetalle(i)">
+                    <i class="fas fa-trash-alt"></i>
+                  </button>
+                  <ng-template #default>
+                      <span class="fw-semibold">N/A</span>
+                  </ng-template>
+                </td>
+              </tr>
+            </tbody>
+
+            <!-- Modo ver detalles y editar precios -->
+            <ng-template #bodyLecturaPrecios>
+              <tbody>
+                <tr *ngFor="let row of detalles; let i = index">
+                  <td class="text-center">{{ row.cantidad }}</td>
+                  <td>{{ row.unidadMedida?.nombre }} ({{ row.unidadMedida?.abreviatura }})</td>
+                  <td>{{ row.descripcion }}</td>
+                  <td>{{ row.observaciones }}</td>
+                  <td *ngIf="solicitudCompra?.multiUnidad">
+                    <span class="small fw-semibold" data-bs-toggle="tooltip" data-bs-placement="top"
+                      (click)="copiarTexto(row?.DetalleAutotanque?.DatosVehiculo?.eco || '')"
+                      [attr.title]="row?.DetalleAutotanque?.DatosVehiculo?.no_serie || ''">
+                      {{ row?.DetalleAutotanque?.DatosVehiculo?.eco || '' }}:
+                      {{ row?.DetalleAutotanque?.DatosVehiculo?.marca || '' }}
+                      {{ row?.DetalleAutotanque?.DatosVehiculo?.submarca || '' }}
+                      ({{ row?.DetalleAutotanque?.DatosVehiculo?.modelo || '' }}) -
+                      {{ row?.DetalleAutotanque?.DatosVehiculo?.no_serie || '' }}
+                    </span>
+                  </td>
+                  <td class="text-center">
+                    <a *ngIf="row.img_referencia; else elseBlock" href="javascript:void(0);" class="btn btn-info btn-sm"
+                      (click)="verReferencia(row.img_referencia)">
+                      <i class="fas fa-eye"></i>
+                    </a>
+                  </td>
+                  <td class="text-center">
+                    <div>
+                      <input class="form-check-input" type="checkbox" [checked]="row.confirmado === 1"
+                        [disabled]="true" />
+                    </div>
+                  </td>
+                  <td class="text-center">
+                    <span
+                      [title]="row.recuperable == 1 ? 'El costo de este insumo sera recuperado por el cliente' : ''">
+                      <i class="fas" [ngClass]="{
+                          'fa-info-circle text-success': row.recuperable == 1,
+                          'fa-building text-primary': row.recuperable == 0
+                        }"></i>
+                    </span>
+                  </td>
+                  <td *ngFor="let prov of cotProv">
+                    <div *ngIf="row.confirmado === 1" class="input-group input-group-sm">
+                      <span class="input-group-text rounded-start-3">$</span>
+                      <input type="text" [(ngModel)]="row['precio_' + prov.proveedores_id.id]"
+                        [ngModelOptions]="{ standalone: true }" placeholder="Precio unitario" mask="separator"
+                        thousandSeparator="," class="form-control form-control-sm text-end rounded-end-3"
+                        [disabled]="row['disabled_' + prov.proveedores_id.id]" (input)="updateTotals()"
+                        title="Precio unitario" />
+                    </div>
+                  </td>
+                </tr>
+              </tbody>
+            </ng-template>
+
+            <!-- Footer de totales -->
+            <tfoot *ngIf="esModoPreciosCotizacion ? mostrarTotal : cotProv.length > 0">
+              <tr>
+                <td
+                  [attr.colspan]="(solicitudCompra?.multiUnidad ? 7 : 6) + (esModoPreciosCotizacion || modifica ? 1 : 0)"
+                  class="text-end">
+                  <strong>SUB-TOTAL <small>(Sin IVA)</small></strong>
+                </td>
+                <ng-container *ngIf="!esModoPreciosCotizacion; else subTotalCotizacion">
+                  <td *ngFor="let prov of cotProv" class="text-center"
+                    [ngClass]="{ 'text-danger': sumarDetalle(prov.detalles) > 50000 }">
+                    <strong>{{ sumarDetalle(prov.detalles) | currency }}</strong>
+                  </td>
+                  <td *ngIf="esModoEdicionDetalles && !modoLectura"></td>
+                </ng-container>
+                <ng-template #subTotalCotizacion>
+                  <td *ngFor="let prov of cotProv" [ngClass]="{
+                      'bg-success-subtle text-success': totals['precio_' + prov.proveedores_id.id] === totalMasBajo
+                    }" class="text-end">
+                    <strong>
+                      {{ totals['precio_' + prov.proveedores_id.id] | currency : 'MXN' : 'symbol-narrow' : '1.4-4' }}
+                    </strong>
+                  </td>
+                  <td *ngIf="esModoEdicionDetalles && !modoLectura"></td>
+                </ng-template>
+              </tr>
+              <tr>
+                <td
+                  [attr.colspan]="(solicitudCompra?.multiUnidad ? 7 : 6) + (esModoPreciosCotizacion || modifica ? 1 : 0)"
+                  class="text-end">
+                  <strong>TOTAL</strong>
+                </td>
+                <ng-container *ngIf="!esModoPreciosCotizacion; else totalCotizacion">
+                  <td *ngFor="let prov of cotProv" class="text-center"
+                    [ngClass]="{ 'text-danger': sumarDetalle(prov.detalles) > 50000 }">
+                    <strong>{{ sumarDetalle(prov.detalles) * 1.16 | currency }}</strong>
+                  </td>
+                  <td *ngIf="esModoEdicionDetalles && !modoLectura"></td>
+                </ng-container>
+                <ng-template #totalCotizacion>
+                  <td *ngFor="let prov of cotProv" [ngClass]="{
+                      'bg-success text-white': totals['precio_' + prov.proveedores_id.id] === totalMasBajo
+                    }" class="text-end">
+                    <strong [title]="
+                        totals['precio_' + prov.proveedores_id.id] === totalMasBajo
+                          ? 'Este es el precio mas bajo'
+                          : ''
+                      ">
+                      {{
+                      totals['precio_' + prov.proveedores_id.id] * 1.16
+                      | currency : 'MXN' : 'symbol-narrow' : '1.4-4'
+                      }}
+                    </strong>
+                  </td>
+                  <td *ngIf="esModoEdicionDetalles && !modoLectura"></td>
+                </ng-template>
+              </tr>
+            </tfoot>
+          </table>
+
+          <div class="p-2 d-flex justify-content-end"
+            *ngIf="esModoPreciosCotizacion && tienePermiso('view btn save precios') && !mostrarObs">
+            <button *ngIf="solicitudCompra.estatus === enEsts.EnCotizacion && !isLoad" type="button"
+              class="btn btn-sm btn-primary rounded-pill px-2" (click)="guardarPrecios()">
+              <ng-container *ngIf="!saving; else loadingGuardando">
+                <i class="fas fa-money-check-alt"></i> Guardar Precios
+              </ng-container>
+              <ng-template #loadingGuardando>
+                <span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>
+                Guardando...
+              </ng-template>
+            </button>
           </div>
-        </td>
-        <td class="text-center">
-          <span [title]="row.recuperable == 1 ? 'El costo de este insumo sera recuperado por el cliente' : '' "><i class="fas" [ngClass]="{
-          'fa-info-circle text-success': row.recuperable == 1,
-          'fa-building text-primary': row.recuperable == 0}"></i>
-          </span>
-        </td>
-        <td *ngFor="let prov of cotProv; let i = index">
-          <!-- <td *ngFor="let prov of row.detalles"> -->
-          <div *ngIf = "row.confirmado === 1" class="input-group input-group-sm">
-            <span class="input-group-text">$</span>
-            <input
-              type="text"
-              [(ngModel)]="row['precio_' + prov.proveedores_id.id]"
-              placeholder="Precio unitario"
-              mask="separator"
-              thousandSeparator=","
-              class="form-control form-control-sm text-end"
-              [disabled]="row['disabled_' + +prov.proveedores_id.id]"
-              (input)="updateTotals()"
-              title="Precio unitario"
-            />
-          </div>
-        </td>
-      </tr>
-    </tbody>
-    <tfoot *ngIf="mostrarTotal">
-      <tr >
-        <td [attr.colspan]="solicitudCompra.multiUnidad ? 8 : 7" class="text-end">
-          <Strong> SUB-TOTAL<small>(Sin IVA)</small></Strong>
-        </td>
-        <td
-          *ngFor="let prov of cotProv"
-          [ngClass]="{'bg-success-subtle text-success': totals['precio_' + prov.proveedores_id.id] === totalMasBajo}"
-          class="text-end"
-        >
-          <strong>
-            {{ totals["precio_" + prov.proveedores_id.id] | currency:'MXN':'symbol-narrow':'1.4-4'  }}
-          </strong>
-        </td>
-      </tr>
-      <tr >
-        <td [attr.colspan]="solicitudCompra.multiUnidad ? 8 : 7" class="text-end">
-          <Strong>TOTAL</Strong>
-        </td>
-        <td
-          *ngFor="let prov of cotProv"
-          [ngClass]="{'bg-success text-white': totals['precio_' + prov.proveedores_id.id] === totalMasBajo}"
-          class="text-end"
-        >
-          <strong [title]="totals['precio_' + prov.proveedores_id.id] === totalMasBajo ? 'Este es el precio mas bajo' : ''">
-            {{ totals["precio_" + prov.proveedores_id.id] * 1.16 | currency:'MXN':'symbol-narrow':'1.4-4' }}
-          </strong>
-        </td>
-      </tr>
-    </tfoot>
-  </table>
-  <div class="p-2 d-flex justify-content-end" *ngIf="tienePermiso('view btn save precios') && !mostrarObs">
-    <button *ngIf= "solicitudCompra.estatus === enEsts.EnCotizacion && !isLoad" class="btn btn-sm btn-primary" (click)="guardarPrecios()">
-       <ng-container *ngIf="!saving; else loadingGuardando">
-        <i class="fas fa-money-check-alt"></i> Guardar Precios
-      </ng-container>
-      <ng-template #loadingGuardando>
-          <span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>
-          Guardando...
-      </ng-template>
-    </button>
+        </div>
+      </form>
     </div>
-  </div>
-  <!-- form para actualizar o quitar detalles -->
 
-  <ng-template #elseBlock ><i class="fas far fa-eye-slash"></i></ng-template>
+    <ng-template #elseBlock><i class="fas far fa-eye-slash"></i></ng-template>
   </div>
 </div>
 
-  <!-- Fin tabla detalle solicitud + precios cotizaciones -->
-  <app-table-files-cotizaciones
-    *ngIf="(mostrarTotal && solicitudCompra.estatus > enEsts.Solicitado)"
-    [tipo] = "tipo"
-    [ordenCompra]="ordenCompra"
-    [solicitudCompra]="solicitudCompra"
-    [cotProv]="cotProv"
-    [saving]="saving"
-    [mostrarObs]="mostrarObs"
-    (savePrices)="guardarPrecios()"
-    (actualizarDetalles)="getDetalles()"
-    (actualizarStatus)="actualizarStatus.emit()"
-    (selectCotizacion)="manejoCheck($event)"
-  ></app-table-files-cotizaciones>
+<!-- Fin tabla detalle solicitud + precios cotizaciones -->
+<app-table-files-cotizaciones
+
+  *ngIf="esModoPreciosCotizacion ? (mostrarTotal && solicitudCompra.estatus > enEsts.Solicitado) : cotProv.length > 0"
+  [tipo]="tipo" [ordenCompra]="ordenCompra" [solicitudCompra]="solicitudCompra" [cotProv]="cotProv" [saving]="saving"
+  [mostrarObs]="mostrarObs" (savePrices)="guardarPrecios()" (actualizarDetalles)="getDetalles()" [cotizacion]="cotizacion"
+  (actualizarStatus)="actualizarStatus.emit()"></app-table-files-cotizaciones>

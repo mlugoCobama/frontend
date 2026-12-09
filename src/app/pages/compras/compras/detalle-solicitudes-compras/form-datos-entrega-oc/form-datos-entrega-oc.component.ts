@@ -65,12 +65,17 @@ export class FormDatosEntregaOcComponent implements AfterViewInit {
         categoria: new FormControl(""),
       });
 
-      if (this.solicitudCompra?.tipo === 1 || this.solicitudCompra?.tipo === 4) {
+      if (this.solicitudCompra?.tipo === 1) {
         this.formOrdenCompra.get('categoria')?.setValidators([Validators.required]);
       } else {
         this.formOrdenCompra.get('categoria')?.clearValidators();
       }
       this.formOrdenCompra.get('categoria')?.updateValueAndValidity();
+
+      if(this.solicitudCompra?.sistema){
+        console.log(this.solicitudCompra?.sistema)
+        this.formOrdenCompra.patchValue({categoria:this.solicitudCompra?.sistema ?? "" });
+      }
 
       resolve(true);
     });

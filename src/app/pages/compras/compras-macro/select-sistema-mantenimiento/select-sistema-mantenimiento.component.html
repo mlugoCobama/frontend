@@ -1,6 +1,6 @@
-<div class="card">
-  
-  <div  class="card-body">
+<!-- <div class="card">
+
+  <div  class="card-body"> -->
     <div class="d-flex justify-content-center" *ngIf="isLoad">
             <div class="spinner-border" role="status">
               <span class="visually-hidden">Loading...</span>
@@ -17,7 +17,7 @@
         name="sistema"
         id="sistema"
       >
-        <option value="" selected>Seleccione {{ setTextosDescriptivos().complemeto }}</option>
+        <option [value]="null" selected>Seleccione {{ setTextosDescriptivos().complemeto }}</option>
         <option *ngFor="let sistema of sistemas" [value]="sistema.id">
           {{ sistema.sistema }}
         </option>
@@ -41,7 +41,7 @@
         name="tipoMantenimiento"
         id="tipoMantenimiento"
       >
-        <option value="" selected>Seleccione tipo</option>
+        <option [value]="null" selected>Seleccione tipo</option>
         <option *ngFor="let tipo of tiposMantenimiento" [value]="tipo.id">
           {{ tipo.nombre }}
         </option>
@@ -55,21 +55,10 @@
         </div>
       </div>
     </div>
-
-    <!-- <div class="col-auto d-flex align-items-end">
-      <button
-        *ngIf="formSistemaMantenimiento.enabled"
-        class="btn btn-primary btn-sm"
-        (click)="onSubmit()"
-        type="submit"
-      >
-        Enviar
-      </button>
-    </div> -->
   </div>
 </form>
-  </div>
-</div>
+  <!-- </div>
+</div> -->
 
 
 

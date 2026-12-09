@@ -3,11 +3,6 @@ import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from "src/environments/environment";
 
-const token = localStorage.getItem('token');
-
-const headers = new HttpHeaders({
-  'Authorization': `Bearer ${token}`
-});
 
 @Injectable({
   providedIn: 'root'
@@ -20,7 +15,11 @@ export class AlmacenService {
    * @returns
    */
   public getAll(): Observable<any> {
-    return this.http.get(environment.apiUrl + `compras/AlmacenCompras`, {headers});
+    return this.http.get(environment.apiUrl + `compras/AlmacenCompras`);
+  }
+
+  public getEntradasPendientes(tipo:number): Observable<any> {
+    return this.http.get(environment.apiUrl + `compras/AlmacenCompras/${tipo}`);
   }
 
   /**
@@ -28,24 +27,23 @@ export class AlmacenService {
    * @returns
    */
   public getTecnicosTi(): Observable<any> {
-    return this.http.get(environment.apiUrl + `compras/getTecnicos`, {headers});
+    return this.http.get(environment.apiUrl + `compras/getTecnicos`);
   }
 
   /**
    * Recupera los técnicos de ti
    * @returns
    */
-  public getExistencias(): Observable<any> {
-    
-    return this.http.get(environment.apiUrl + `compras/getExsitencias/3`, {headers});
+  public getExistencias(empresa:any): Observable<any> {
+
+    return this.http.get(environment.apiUrl + `compras/getExsitencias/3/${empresa}`);
   }
 
-  public getMovimientos(): Observable<any> {
-    
-    return this.http.get(environment.apiUrl + `compras/getMovimientos`, {headers});
+  public getMovimientos(payload:any): Observable<any> {
+    return this.http.post(environment.apiUrl + `compras/getMovimientos`, payload);
   }
 
   public storeMovimientos(data:any): Observable<any> {
-    return this.http.post(environment.apiUrl + `compras/AlmacenCompras`, data,{headers});
+    return this.http.post(environment.apiUrl + `compras/AlmacenCompras`, data);
   }
 }

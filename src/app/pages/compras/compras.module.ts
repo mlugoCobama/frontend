@@ -35,7 +35,6 @@ import { FormActualizarDetalleComponent } from './forms-solicitud/form-actualiza
 import { ScrollingModule } from '@angular/cdk/scrolling';
 
 import { NgxMaskDirective, NgxMaskPipe, provideNgxMask } from 'ngx-mask';
-import { TablaDetallesSolicitudComponent } from './compras/detalle-solicitudes-compras/tabla-detalles-solicitud/tabla-detalles-solicitud.component';
 import { BontonesGeneralesComponent } from './botonera/bontones-generales/bontones-generales.component';
 import { BotnesAdminComponent } from './botonera/botnes-admin/botnes-admin.component';
 import { TablaPreciosDetallesComponent } from './forms-solicitud/tabla-precios-detalles/tabla-precios-detalles.component';
@@ -91,6 +90,19 @@ import { DispersionesComponent } from './dispersiones/dispersiones.component';
 import { TablaDispersionesComponent } from './dispersiones/tabla-dispersiones/tabla-dispersiones.component';
 import { CatTagsComponent } from './cat-tags/cat-tags.component';
 import { ModalTagsComponent } from './cat-tags/modal-tags/modal-tags.component';
+import { SalidaDetalleModalComponent } from './almacen/salida-detalle-modal/salida-detalle-modal.component';
+import { FiltroComprasComponent } from './compras/filtro-compras/filtro-compras.component';
+import { CatProductosComponent } from './cat-productos/cat-productos.component';
+import { ProveedoresMultiselectComponent } from './cat-productos/proveedores-multiselect/proveedores-multiselect.component';
+import { FormPreciosComponent } from './cat-productos/form-precios/form-precios.component';
+import { ModalProductosComponent } from './cat-productos/modal-productos/modal-productos.component';
+import { CdkTableModule } from '@angular/cdk/table';
+import { TablaExistenciasComponent } from './almacen/tabla-existencias/tabla-existencias.component';
+import { ModalMovimientosAlmacenComponent } from './almacen/tabla-existencias/modal-movimientos-almacen/modal-movimientos-almacen.component';
+import { TableroComprasComponent } from './compras/tablero-compras/tablero-compras.component';
+import { TableroComprasMacroComponent } from './compras-macro/tablero-compras-macro/tablero-compras-macro.component';
+import { InfoEntregaOrdenCompraComponent } from './compras/detalle-solicitudes-compras/info-entrega-orden-compra/info-entrega-orden-compra.component';
+import { ModalSetup2faComponent } from './compras/detalle-solicitudes-compras/table-files-cotizaciones/modal-setup-2fa/modal-setup-2fa.component';
 @NgModule({
   declarations: [
     ComprasComponent,
@@ -118,7 +130,6 @@ import { ModalTagsComponent } from './cat-tags/modal-tags/modal-tags.component';
     FormDetalleSolicitudComponent,
     FormSolicitudComponent,
     FormActualizarDetalleComponent,
-    TablaDetallesSolicitudComponent,
     BontonesGeneralesComponent,
     BotnesAdminComponent,
     TablaPreciosDetallesComponent,
@@ -174,6 +185,18 @@ import { ModalTagsComponent } from './cat-tags/modal-tags/modal-tags.component';
     TablaDispersionesComponent,
     CatTagsComponent,
     ModalTagsComponent,
+    SalidaDetalleModalComponent,
+    FiltroComprasComponent,
+    CatProductosComponent,
+    ProveedoresMultiselectComponent,
+    FormPreciosComponent,
+    ModalProductosComponent,
+    TablaExistenciasComponent,
+    ModalMovimientosAlmacenComponent,
+    TableroComprasComponent,
+    TableroComprasMacroComponent,
+    InfoEntregaOrdenCompraComponent,
+    ModalSetup2faComponent,
 
   ],
   imports: [
@@ -188,8 +211,8 @@ import { ModalTagsComponent } from './cat-tags/modal-tags/modal-tags.component';
     NgxMaskDirective,
     NgxMaskPipe,
     ScrollingModule,
-
-  ],
+    CdkTableModule
+],
 
   providers: [
     provideNgxMask()

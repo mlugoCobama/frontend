@@ -1,0 +1,98 @@
+<div class="modal-header align-items-center border-bottom py-2 px-3">
+  <div class="d-flex align-items-center gap-2 min-w-0">
+    <h6 class="modal-title fw-semibold mb-0 text-truncate">
+      Activar Authenticator
+    </h6>
+    <span
+      *ngIf="!yaConfigurado && usuario?.id"
+      class="badge rounded-pill font-size-11"
+      [ngClass]="'text-bg-' + colorTiempo">
+      <i class="bx bx-time-five me-1"></i>{{ segundosRestantes }}s
+    </span>
+  </div>
+
+  <button
+    type="button"
+    class="btn-close btn-sm ms-2"
+    aria-label="Cerrar"
+    [disabled]="verificando"
+    (click)="cancelar()">
+  </button>
+</div>
+
+<!-- Barra de tiempo restante (60s) -->
+<!-- <div *ngIf="!yaConfigurado && usuario?.id" class="progress rounded-0" style="height: 4px;">
+  <div
+    class="progress-bar"
+    role="progressbar"
+    [ngClass]="'bg-' + colorTiempo"
+    [style.width.%]="porcentajeTiempo"
+    [attr.aria-valuenow]="segundosRestantes"
+    aria-valuemin="0"
+    [attr.aria-valuemax]="duracionSegundos">
+  </div>
+</div> -->
+
+<div class="modal-body p-3">
+  <!-- Error -->
+  <div *ngIf="errorMsg" class="alert py-2 px-3 fw-semibold mb-3 rounded-4 text-center" [ngClass]="yaConfigurado ? 'alert-warning mb-0' : 'alert-danger'" role="alert">
+    <i class="bx me-1" [ngClass]="yaConfigurado ? 'bx-info-circle' : 'bx-error-circle'"></i>
+    {{ errorMsg }}
+  </div>
+
+  <!-- Cargando QR -->
+  <div *ngIf="cargandoQr" class="text-center py-4">
+    <div class="spinner-border text-primary spinner-border-sm me-2" role="status"></div>
+    <span class="text-muted">Generando código QR...</span>
+  </div>
+
+  <!-- QR + Código de 6 dígitos (creación única) -->
+  <ng-container *ngIf="!cargandoQr && !yaConfigurado && qrDataUrl">
+    <div class="text-center mb-3">
+      <div class="p-2 d-inline-block border rounded-4 bg-white border-primary shadow-sm">
+        <img [src]="qrDataUrl" alt="Código QR 2FA" width="190" height="190" class="d-block" />
+      </div>
+      <p class="text-muted small mt-2 mb-0">
+        Escanea el QR con <strong>Authenticator</strong> e ingresa el código antes de que termine el tiempo.
+      </p>
+    </div>
+
+    <form [formGroup]="formCodigo" (ngSubmit)="confirmarCodigo()" id="formSetup2faRapido" novalidate>
+      <label for="codigoSetup2fa" class="form-label small fw-semibold d-block text-center mb-1">
+        Código de verificación (6 dígitos)
+      </label>
+      <input
+        #codeInput
+        id="codigoSetup2fa"
+        type="text"
+        inputmode="numeric"
+        maxlength="6"
+        autocomplete="one-time-code"
+        class="form-control form-control-sm text-center fw-bold font-monospace"
+        [class.is-invalid]="(formCodigo.get('code')?.invalid && formCodigo.get('code')?.touched) || errorMsg"
+        placeholder="000000"
+        formControlName="code"
+        (input)="onCodeInput($event)" />
+    </form>
+  </ng-container>
+</div>
+
+<div class="modal-footer border-top py-2 px-3">
+  <button
+    type="button"
+    class="btn btn-sm btn-light"
+    [disabled]="verificando"
+    (click)="cancelar()">
+    {{ yaConfigurado ? 'Cerrar' : 'Cancelar' }}
+  </button>
+
+  <button
+    *ngIf="!yaConfigurado && qrDataUrl"
+    type="submit"
+    form="formSetup2faRapido"
+    class="btn btn-sm btn-success"
+    [disabled]="formCodigo.invalid || verificando || cargandoQr">
+    <span *ngIf="verificando" class="spinner-border spinner-border-sm me-1"></span>
+    {{ verificando ? 'Activando...' : 'Activar' }}
+  </button>
+</div>

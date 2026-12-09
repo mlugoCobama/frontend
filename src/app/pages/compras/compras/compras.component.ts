@@ -1,5 +1,4 @@
-import { Component, OnInit, NgModule, OnDestroy } from "@angular/core";
-import { environment } from "src/environments/environment";
+import { Component, OnInit } from "@angular/core";
 import { ModalComprasComponent } from "./modal-compras/modal-compras.component";
 import { ModalSeguimientoComponent } from "./modal-seguimiento/modal-seguimiento.component";
 import { ModalPreviewOrdenCompraComponent } from "./modal-preview-orden-compra/modal-preview-orden-compra.component";
@@ -24,8 +23,6 @@ import { CotizacionesService } from "src/app/core/services/compras/cotizaciones/
   styleUrls: ["./compras.component.css"],
 })
 
-
-
 export class ComprasComponent implements OnInit {
   vistaKanban: boolean = false;
   public tipoCompras = 1;
@@ -47,6 +44,12 @@ export class ComprasComponent implements OnInit {
   public rawEmpresas: any = [];
   public usuarioSolicita: any;
 
+ public anio = new Date().getFullYear();
+ public mes = null;
+ public intercompania:any = null;
+ public empresa:any = '';
+
+
 
   isLoadingGenerarOrden = false;
   isLoadingCotizar = false;
@@ -56,10 +59,15 @@ export class ComprasComponent implements OnInit {
 
   private readonly STORAGE_KEY_VISTA = 'vistaComprasKanban';
 
+    public modelBusqueda = [  "folio", "usuario_destino",  "fecha",
+                            "usuario_solicita", "empresa", "estado",
+                          "centro_costo", "proveedor",  "total_orden",
+                          "folio_oc", "modo_pago",  "pagado"];
+
   /**
    * Objeto que envió al componente detallesSolicitudCompra
    */
-  public solicitudCompra: any; 
+  public solicitudCompra: any;
   public status: any = false;
   public data: any;
   public enEsts = EstadoSolicitud;
@@ -91,7 +99,7 @@ export class ComprasComponent implements OnInit {
     }
 
     this.getEmpresas();
-    
+
   }
 
   ngOnDestroy(): void {}
@@ -180,10 +188,11 @@ export class ComprasComponent implements OnInit {
 }
 
   //Recupera todos los registros de solicitudes de compras
-  private getAll(intercompania) {
+  private getAll(intercompania:any, mes:any, anio:any) {
+    this.intercompania = intercompania;
     this.isLoad = true;
     this.comprasService
-      .getAll(intercompania, this.usuarioSolicita?.id)
+      .getAll(intercompania, this.usuarioSolicita?.id, mes, anio)
       .subscribe(
         (response) => {
           if (response) {
@@ -192,7 +201,7 @@ export class ComprasComponent implements OnInit {
               response.tipo == "compras" || response.tipo == "RT"
                 ? true
                 : false;
-            this.ordenador = new FuncionesTablas(this.data);
+            // this.ordenador = new FuncionesTablas(this.data);
             this.datosFiltrados = [...this.data];
 
             this.isLoad = false;
@@ -215,19 +224,15 @@ export class ComprasComponent implements OnInit {
   }
 
   public getUsuarioActivo() {
-    const usuarioActivo = this.localStorage.getItem("currentUser");
-    this.usuarioSolicita = usuarioActivo["usuarioActivo"][0];
+    this.usuarioSolicita = this.localStorage.getLocalUser();
     if (this.usuarioSolicita?.empresas != null) {
-      this.filtrarEmpresas(this.rawEmpresas, this.usuarioSolicita?.empresas);
+      this.empresas = this.rawEmpresas;
     }
-    this.getAll(this.usuarioSolicita?.intercompania);
-  }
 
-  filtrarEmpresas(data, empRel) {
-    this.empresas = data
-    // data.filter((empresa) =>
-    //   empRel.includes(empresa.intercompania)
-    // );
+    this.empresa = this.usuarioSolicita.empresa;
+    this.intercompania = this.usuarioSolicita?.intercompania;
+
+    this.getAll(this.usuarioSolicita?.intercompania, this.mes, this.anio);
   }
 
   /**
@@ -245,7 +250,7 @@ export class ComprasComponent implements OnInit {
     this.modalRef.content.closeBtnName = "Close";
     this.modalRef.content.event.subscribe(() => {
       this.isLoad = true;
-      this.getAll(this.usuarioSolicita.intercompania);
+      this.getAll(this.usuarioSolicita.intercompania, this.mes, this.anio);
     });
     this.modalRef.content.modalCerrado.subscribe(() => {
       this.modalAbierto = false;
@@ -253,7 +258,7 @@ export class ComprasComponent implements OnInit {
   }
   // Funcion para llenar la vista con el detalle component
   public openDetallesSolicitud(dato: any, evento: any =  null)  {
-    this.solicitudSelecionada = true;
+      this.solicitudSelecionada = true;
       this.solicitudSelecionada = true;
       this.solicitudCompra = dato; // Objeto que se envía al detalleSolicitudCompra
       this.status = this.solicitudCompra.estatus;
@@ -270,7 +275,7 @@ export class ComprasComponent implements OnInit {
     this.status = null;
     this.mostrarBoton = false;
     // this.vistaKanban = false;
-    this.getAll(this.usuarioSolicita.intercompania);
+    this.getAll(this.intercompania, this.mes, this.anio);
   }
   //Muestra u oculta el panel de cotizaciones
   mostrarCotizacion() {
@@ -378,30 +383,8 @@ export class ComprasComponent implements OnInit {
     this.status = status;
   }
 
-  //Funciones de la tabla
-  ordenarPor(columna: keyof any) {
-    this.datosFiltrados = this.ordenador.ordenar(columna);
-  }
 
-  getIconoOrden(columna: keyof any): string {
-    return this.ordenador.getIcono(columna);
-  }
-
-  public modelBusqueda = [  "folio", "usuario_destino",  "fecha",
-                            "usuario_solicita", "empresa", "estado",
-                          "centro_costo", "proveedor",  "total_orden",
-                          "folio_oc", "modo_pago",  "pagado"];
-  filtrarTabla() {
-    this.busqueda2 = "";
-    this.datosFiltrados = this.ordenador.filtrar(this.busqueda, this.modelBusqueda);
-  }
-
-  filtrarTabla2() {
-    this.busqueda = "";
-    this.datosFiltrados = this.ordenador.filtrar(this.busqueda2, this.modelBusqueda);
-  }
-
-  openModalSeguimiento(item){
+  openModalSeguimiento(item:any){
    this.modalAbierto = true;
     const initialState: ModalOptions = {
       initialState: {
@@ -420,7 +403,7 @@ export class ComprasComponent implements OnInit {
     });
   }
 
-  public openModalOC(item) {
+  public openModalOC(item:any) {
     if(item.folio_oc != "-"){
       this.modalAbierto = true;
     const initialState: ModalOptions = {
@@ -439,7 +422,7 @@ export class ComprasComponent implements OnInit {
       this.modalAbierto = false;
     });
     }
-    
+
   }
 
   public alternarVista(): void {
@@ -454,7 +437,7 @@ export class ComprasComponent implements OnInit {
   public tienePermiso(permiso: string): boolean {
   const permisosRaw = localStorage.getItem('permisos');
   if (!permisosRaw) return false;
-  
+
   try {
     const permisos = JSON.parse(permisosRaw);
     const lista = permisos.map((p: any) => p.name);
@@ -477,7 +460,7 @@ enviarRevisionSolicitud() {
       showCancelButton: true,
       confirmButtonText: 'Enviar',
       cancelButtonText: 'Cancelar',
-      allowOutsideClick: false, 
+      allowOutsideClick: false,
       buttonsStyling: false,
       customClass: {
         confirmButton: 'btn btn-sm btn-primary m-1',
@@ -531,5 +514,35 @@ enviarRevisionSolicitud() {
       );
       }
     });
+  }
+
+  aplicarFiltros(filtros: any) {
+    const intercomBuscado = this.findIntercompania(filtros.empresa);
+    if(this.anio != filtros.anio || this.mes != filtros.mes || this.intercompania != intercomBuscado){
+      const empresa = this.tienePermiso('view select emp users compras') ? intercomBuscado : this.usuarioSolicita.intercompania;
+      this.getAll(empresa, filtros.mes, filtros.anio);
+
+      this.anio = filtros.anio;
+      this.mes  = filtros.mes;
+      this.intercompania = intercomBuscado;
+      this.empresa = filtros.empresa;
+    }
+
+    if(this.tienePermiso('view select emp quick compras')){
+      this.datosFiltrados = this.data.filter((reporte:any) => {
+        const coincideProveedor = !filtros.proveedor || reporte.proveedor === filtros.proveedor;
+        return (coincideProveedor);
+      });
+    }
+  }
+
+  recargar(filtros: any){
+    const empresa = filtros.empresa == '' ? this.usuarioSolicita.intercompania : this.findIntercompania(filtros.empresa);
+    this.getAll(empresa, filtros.mes, filtros.anio);
+  }
+
+  findIntercompania(valor:any){
+    return this.rawEmpresas.find((empresa:any) => empresa.name == valor)?.intercompania
+    ?? (valor == null ? null : this.usuarioSolicita.intercomania)
   }
 }

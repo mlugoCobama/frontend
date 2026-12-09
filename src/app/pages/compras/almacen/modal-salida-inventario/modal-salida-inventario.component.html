@@ -1,6 +1,6 @@
 <div class="modal-header">
   <h5 class="modal-title" id="exampleModalLabel">
-    Salida de almacén - Por mantenimiento
+    Salida de almacén
   </h5>
   <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close" id="close-modal" (click)="cerrarModal()"></button>
 </div>
@@ -8,9 +8,11 @@
 
     <app-form-salida-inventario
     #formSalidaInventario
-    [tecnicos] = "tecnicos"
-    [materiales] = "data"
-    [isLoad] = "isLoad"
+    [tecnicos]="tecnicos"
+    [empresas]="empresas"
+    [materiales]="data"
+    [isLoad]="isLoad"
+    (findExistencias)="getExistencias($event)"
     >
     </app-form-salida-inventario>
 

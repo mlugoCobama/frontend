@@ -6,20 +6,32 @@
 </div>
 
 <div class="modal-body">
-  <app-form-solicitud 
-    #formSolicitud 
-    [submitted]="submitted" 
+  <app-form-solicitud
+    #formSolicitud
+    [submitted]="submitted"
     (closeModal)="cerrarModal()"
+    (switchSelect)="especificaSistema = $event"
   ></app-form-solicitud>
 
-  <app-select-sistema-mantenimiento 
-  *ngIf = "tienePermiso('view form tipo mantenimiento')"
+  <app-select-sistema-mantenimiento
+    [hidden]="!especificaSistema"
+    *ngIf="tienePermiso('view form tipo mantenimiento')"
     #formSelectsSistemaManteniemiento
+    (categoriaChange)="findCatalogo($event)"
     [tipo]=3
   ></app-select-sistema-mantenimiento>
 
-  <app-form-detalle-solicitud 
+  <app-select-sistema-mantenimiento
+    *ngIf="!tienePermiso('view form tipo mantenimiento')"
+    #formSelectsSistemaManteniemiento
+    (categoriaChange)="findCatalogo($event)"
+    [tipo]=1
+  ></app-select-sistema-mantenimiento>
+
+  <app-form-detalle-solicitud
     #formDetalleSolicitud
+    [useCatalogo]="useCatalogo"
+    [subCategorias]="productosCategoria"
   ></app-form-detalle-solicitud>
 </div>
 
@@ -30,7 +42,7 @@
   >
     Cerrar
   </button>
-  <button 
+  <button
   [disabled]="sending"
   type="button" class="btn btn-primary btn-sm" (click)="save()">
   <i class="bx bxs-send " [ngClass]="{ 'bx-fade-right': sending }" ></i>

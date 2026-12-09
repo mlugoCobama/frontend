@@ -148,6 +148,9 @@ export class PanelCotizacionesComponent implements OnInit {
               "success",
               "success"
             );
+
+            this.actualizarStatus.emit();
+
             this.formProveedoresCotizacion.reset();
             // Reiniciar el FormArray con un solo campo
             while (this.proveedoresArray.length > 1) {
@@ -188,7 +191,6 @@ export class PanelCotizacionesComponent implements OnInit {
     }
 
     this.submitted = false;
-    this.actualizarStatus.emit();
   }
 
   /**

@@ -1,4 +1,4 @@
-<div class="card border rounded-4 shadow-lg" *ngIf="solicitudCompra.auto_gg === 0 || solicitudCompra.auto_admin === 0 || (solicitudCompra.auto_macro === 0 && solicitudCompra.tipo == 2)">
+<div class="card border rounded-4 shadow-lg" >
   <div class="card-header rounded-4 bg-primary text-white fw-semibold text-center">
     <strong> Da click en tu botón para autorizar la solicitud y continuar con el proceso </strong>
   </div>
@@ -6,26 +6,63 @@
     <div class="row">
       <div class="d-flex justify-content-evenly gap-2 col-9 mx-auto">
         <button [disabled] = "working" *ngIf="solicitudCompra.auto_gg === 0 && tienePermiso('view btn autorizacion gg') && validarEmpresaUsuario()"
-          class="btn btn-primary col-md-4" type="button" (click)="autorizar('auto_gg')">
+          class="btn btn-primary rounded-4 fw-semibold col-md-4" type="button" (click)="autorizar('auto_gg')">
           <ng-container *ngIf="!working; else spinner">
-            <strong> Autoriza: Gerencia general </strong>
+            Autoriza: Gerencia general
           </ng-container>
         </button>
         <button [disabled] = "working" *ngIf="solicitudCompra.auto_admin === 0 && tienePermiso('view btn autorizacion ga') && validarEmpresaUsuario()"
-          class="btn btn-info col-md-4" type="button" (click)="autorizar('auto_admin')">
+          class="btn btn-info rounded-4 fw-semibold col-md-4" type="button" (click)="autorizar('auto_admin')">
           <ng-container *ngIf="!working; else spinner">
-            <strong> Autoriza: Gerencia administrativa </strong>
+            Autoriza: Gerencia administrativa
           </ng-container>
         </button>
+
+        <button [disabled] = "working" *ngIf="solicitudCompra.auto_admin === 0 && tienePermiso('view btn autorizacion go') && validarEmpresaUsuario()"
+          class="btn btn-info rounded-4 fw-semibold col-md-4" type="button" (click)="autorizar('auto_admin')">
+          <ng-container *ngIf="!working; else spinner">
+            Autoriza: Gerencia operativa
+          </ng-container>
+        </button>
+
         <button
         [disabled] = "working"
           *ngIf="solicitudCompra.auto_macro === 0  && solicitudCompra.auto_gg === 1 && solicitudCompra.auto_admin === 1 && tienePermiso('view btn autorizacion macro') && solicitudCompra.tipo === 2"
-          class="btn btn-warning col-md-4" type="button" (click)="guardar('auto_macro')">
+          class="btn btn-warning rounded-4 fw-semibold col-md-4" type="button" (click)="guardar('auto_macro')">
           <ng-container *ngIf="!working; else spinner">
-            <strong> Autoriza: Macro taller </strong>
+            Autoriza: Macro taller
           </ng-container>
         </button>
       </div>
+    </div>
+
+    <div
+      *ngIf="mostrarOpcionesSecundarias()"
+      class="border-top mt-3 pt-3 d-flex flex-wrap justify-content-center align-items-center gap-2"
+    >
+      <span class="text-muted me-1">Otras opciones:</span>
+
+      <button
+        [disabled]="working"
+        *ngIf="tienePermiso('view btn solicitar recotizacion') && validarEmpresaUsuario()"
+        class="btn btn-sm btn-outline-secondary rounded-4 fw-semibold"
+        type="button"
+        (click)="onSolicitarRecotizacion()"
+      >
+        <i class="fas fa-undo-alt me-1"></i>
+        Solicitar recotización
+      </button>
+
+      <button
+        [disabled]="working"
+        *ngIf="tienePermiso('view btn cancelar admins') && validarEmpresaUsuario()"
+        class="btn btn-sm btn-outline-danger rounded-4 fw-semibold"
+        type="button"
+        (click)="onCancelarSolicitud()"
+      >
+        <i class="fas fa-ban me-1"></i>
+        Cancelar solicitud
+      </button>
     </div>
   </div>
 </div>
