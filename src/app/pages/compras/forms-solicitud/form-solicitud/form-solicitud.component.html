@@ -46,6 +46,12 @@
           {{ centro.Descripcion }}
         </option>
       </select>
+      <div *ngIf="solicitudCompraFormControl.c_c.touched || submitted">
+        <div
+          class="text-danger form-text" *ngIf="solicitudCompraFormControl.c_c.errors?.['required']">
+          Centro de costos es requerido.
+        </div>
+      </div>
     </div>
 
     <div class="col-md-12">

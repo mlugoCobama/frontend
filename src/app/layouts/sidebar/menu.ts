@@ -224,6 +224,13 @@ export const MENU: MenuItem[] = [
         parentId: 7,
         permission: "view dispersion diesel",
       },
+      {
+        id: 15,
+        label: "Requisiciones de Pago",
+        link: "/compras/requisiciones-pagos",
+        permission: "view requisiciones pago",
+        parentId: 7,
+      },
 
     ],
   },

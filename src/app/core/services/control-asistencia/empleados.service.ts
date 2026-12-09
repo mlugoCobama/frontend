@@ -40,5 +40,12 @@ export class EmpleadosService {
     return this.http.post(environment.apiBiometricosUrl + 'v1/employees/' + id +  '/enroll-fingerprint', data );
   }
 
+  public getExpediente(id: number): Observable<any> {
+    return this.http.get(environment.apiBiometricosUrl + 'v1/employees/' + id + '/expediente');
+  }
+
+  public saveExpediente(id: number, data: FormData): Observable<any> {
+    return this.http.post(environment.apiBiometricosUrl + 'v1/employees/' + id + '/expediente', data);
+  }
 
 }

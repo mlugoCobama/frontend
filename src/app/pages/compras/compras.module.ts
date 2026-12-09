@@ -103,6 +103,10 @@ import { TableroComprasComponent } from './compras/tablero-compras/tablero-compr
 import { TableroComprasMacroComponent } from './compras-macro/tablero-compras-macro/tablero-compras-macro.component';
 import { InfoEntregaOrdenCompraComponent } from './compras/detalle-solicitudes-compras/info-entrega-orden-compra/info-entrega-orden-compra.component';
 import { ModalSetup2faComponent } from './compras/detalle-solicitudes-compras/table-files-cotizaciones/modal-setup-2fa/modal-setup-2fa.component';
+import { RequisicionesPagosComponent } from './requisiciones-pagos/requisiciones-pagos.component';
+import { TablaRequisicionesPagosComponent } from './requisiciones-pagos/tabla-requisiciones-pagos/tabla-requisiciones-pagos.component';
+import { FormRequisicionPagoComponent } from './requisiciones-pagos/form-requisicion-pago/form-requisicion-pago.component';
+import { CardInfoRequisicionPagoComponent } from './requisiciones-pagos/card-info-requisicion-pago/card-info-requisicion-pago.component';
 @NgModule({
   declarations: [
     ComprasComponent,
@@ -197,6 +201,10 @@ import { ModalSetup2faComponent } from './compras/detalle-solicitudes-compras/ta
     TableroComprasMacroComponent,
     InfoEntregaOrdenCompraComponent,
     ModalSetup2faComponent,
+    RequisicionesPagosComponent,
+    TablaRequisicionesPagosComponent,
+    FormRequisicionPagoComponent,
+    CardInfoRequisicionPagoComponent,
 
   ],
   imports: [

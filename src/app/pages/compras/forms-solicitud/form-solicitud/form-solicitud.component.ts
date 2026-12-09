@@ -1,5 +1,5 @@
 import { Component, OnInit, Output, EventEmitter, Input } from '@angular/core';
-import { FormBuilder, FormControl, FormGroup, Validators } from "@angular/forms";
+import { AbstractControl, FormBuilder, FormControl, FormGroup, ValidationErrors, Validators } from "@angular/forms";
 
 //services
 import { UsuariosService } from "src/app/core/services/compras/usuarios.service";
@@ -15,7 +15,7 @@ import { PermisosService } from 'src/app/core/services/permisos.service';
   templateUrl: './form-solicitud.component.html',
   styleUrl: './form-solicitud.component.css'
 })
-export class FormSolicitudComponent implements OnInit{
+export class FormSolicitudComponent implements OnInit {
 
   public isLoading: boolean = true;
   public submittedDetail: boolean = false;
@@ -27,8 +27,8 @@ export class FormSolicitudComponent implements OnInit{
 
   public formSolicitudCompra!: FormGroup;
   public centrosCostos = catCentrosCostos;
-  public usuarios:any = [];
-  public empresas:any = [];
+  public usuarios: any = [];
+  public empresas: any = [];
 
   public usuarioSolicita: any = {
     id: null,
@@ -41,16 +41,16 @@ export class FormSolicitudComponent implements OnInit{
     intercompania: 0,
     empresa: "Cargando. . .",
     isAgencia: false
-    };
+  };
 
   public interAgencias = [
     7102, 7075, 7074, 7072, 7071, 7064, 7063, 7062, 7061, 7051, 712, 710, 706,
   ];
 
   public tiposCompras = [
-    {tipoCompra: 'Compras Generales Gaseras', claveNum : 1 },
-    {tipoCompra: 'Compras Infraestructura / Soporte / TI ', claveNum : 3},
-    {tipoCompra: 'Compras Generales Autos', claveNum : 4},
+    { tipoCompra: 'Compras Generales Gaseras', claveNum: 1 },
+    { tipoCompra: 'Compras Infraestructura / Soporte / TI ', claveNum: 3 },
+    { tipoCompra: 'Compras Generales Autos', claveNum: 4 },
   ];
 
   @Input() datos: any;
@@ -65,7 +65,7 @@ export class FormSolicitudComponent implements OnInit{
     private alertasService: SwalComprsServiceService,
     private permisosService: PermisosService,
 
-  ){}
+  ) { }
 
   ngOnInit(): void {
     this.getEmpresas();
@@ -74,9 +74,9 @@ export class FormSolicitudComponent implements OnInit{
 
   }
 
-   /**
-   * Construcción del formulario
-   */
+  /**
+  * Construcción del formulario
+  */
   private buildForm() {
     return new Promise((resolve, reject) => {
       this.formSolicitudCompra = this.formBuilder.group({
@@ -90,9 +90,9 @@ export class FormSolicitudComponent implements OnInit{
       resolve(true);
     });
   }
-    /**
-   * Funciones form solicitud
-   */
+  /**
+ * Funciones form solicitud
+ */
   get solicitudCompraFormControl() {
     return this.formSolicitudCompra.controls;
   }
@@ -102,19 +102,19 @@ export class FormSolicitudComponent implements OnInit{
 
     const usuarioActivo = this.localStorage.getLocalUser();
     this.usuarioSolicita = usuarioActivo;
-    if(this.usuarioSolicita){
+    if (this.usuarioSolicita) {
       if (this.usuarioSolicita.empresas != null) {
-      this.filtrarEmpresas(this.empresas, this.usuarioSolicita.empresas);
-    }
-    this.getUsuarios(this.usuarioSolicita.intercompania);
-    this.formSolicitudCompra.patchValue({empresa :  this.usuarioSolicita.intercompania});
-    }else{
+        this.filtrarEmpresas(this.empresas, this.usuarioSolicita.empresas);
+      }
+      this.getUsuarios(this.usuarioSolicita.intercompania);
+      this.formSolicitudCompra.patchValue({ empresa: this.usuarioSolicita.intercompania });
+    } else {
       this.alertasService.mostrarAlerta(
-            'error',
-            "Intente iniciar sesión nuevamente",
-            "warning",
-            "warning"
-          );
+        'error',
+        "Intente iniciar sesión nuevamente",
+        "warning",
+        "warning"
+      );
       this.closeModal.emit();
       return;
     }
@@ -130,7 +130,8 @@ export class FormSolicitudComponent implements OnInit{
     this.isLoad = false;
     this.disabled = false;
     this.isAgencia = this.interAgencias.some((num) => num === Number(intercompania));
-    if (intercompania != "" && (this.isAgencia === false || this.tienePermiso('view form tipo mantenimiento')) ) {
+    this.actualizarValidacionCentroCostos();
+    if (intercompania != "" && (this.isAgencia === false || this.tienePermiso('view form tipo mantenimiento'))) {
       this.usuariosService.getUsuariosEmpresas(intercompania).subscribe(
         (response) => {
           if (response) {
@@ -187,10 +188,10 @@ export class FormSolicitudComponent implements OnInit{
     );
   }
 
-  filtrarEmpresas(data, empRel){
+  filtrarEmpresas(data, empRel) {
     this.empresas = data.filter(empresa =>
-                empRel.includes(empresa.intercompania)
-  );
+      empRel.includes(empresa.intercompania)
+    );
   }
 
   /**
@@ -230,44 +231,68 @@ export class FormSolicitudComponent implements OnInit{
    * Recupera el valor de isAgencia para validar si el usuario o solicitud pertenece a una agencia
    * @returns recupera un true o un false
    */
-  getIsAgencia(){
+  getIsAgencia() {
     return this.isAgencia;
   }
 
   mostrarErroresFormulario() {
-  const errores = obtenerErroresFormulario(this.formSolicitudCompra);
+    const errores = obtenerErroresFormulario(this.formSolicitudCompra);
 
-  if (errores.length > 0) {
-    return errores[0]; // o mostrar todos
-  }
-}
-
-public setValues() {
-  if(this.usuarioSolicita.intercompania != this.datos?.intercompania){
-    this.getUsuarios(this.datos?.intercompania);
+    if (errores.length > 0) {
+      return errores[0]; // o mostrar todos
+    }
   }
 
-  const valores = {
-    empresa: this.datos?.intercompania,
-    usuario_destino: this.datos?.usuario_destino_id,
-    c_c: this.datos?.c_c,
-    motivo: this.datos?.motivo,
-    requiere_anticipo: this.datos?.requiere_anticipo == 1 ? "true" : "false"
-  };
+  public setValues() {
+    if (this.usuarioSolicita.intercompania != this.datos?.intercompania) {
+      this.getUsuarios(this.datos?.intercompania);
+    } else {
+      this.isAgencia = this.interAgencias.some((num) => num === Number(this.datos?.intercompania));
+      this.actualizarValidacionCentroCostos();
+    }
 
-  this.formSolicitudCompra.patchValue(valores);
+    const valores = {
+      empresa: this.datos?.intercompania,
+      usuario_destino: this.datos?.usuario_destino_id,
+      c_c: this.datos?.c_c,
+      motivo: this.datos?.motivo,
+      requiere_anticipo: this.datos?.requiere_anticipo == 1 ? "true" : "false"
+    };
 
-  this.formSolicitudCompra.get('usuario_destino')?.disable();
-  this.formSolicitudCompra.get('empresa')?.disable();
-}
+    this.formSolicitudCompra.patchValue(valores);
 
-tienePermiso(permiso: string = ''): boolean {
+    this.formSolicitudCompra.get('usuario_destino')?.disable();
+    this.formSolicitudCompra.get('empresa')?.disable();
+  }
+
+  tienePermiso(permiso: string = ''): boolean {
     if (!permiso) return true;
     return this.permisosService.tienePermiso(permiso);
   }
 
-  habilitarSelects(evento:any){
+  habilitarSelects(evento: any) {
     this.switchSelect.emit(evento.target.checked);
+  }
+
+  private centroCostoRequeridoValidator = (control: AbstractControl): ValidationErrors | null => {
+    const value = control.value;
+    if (value === null || value === undefined || value === '' || Number(value) <= 0) {
+      return { required: true };
+    }
+    return null;
+  };
+
+  private actualizarValidacionCentroCostos() {
+    const c_cControl = this.formSolicitudCompra?.get('c_c');
+    if (!c_cControl) return;
+
+    if (this.isAgencia && !this.tienePermiso('view form tipo mantenimiento')) {
+      c_cControl.setValidators([this.centroCostoRequeridoValidator]);
+    } else {
+      c_cControl.clearValidators();
+      c_cControl.setValue(0);
+    }
+    c_cControl.updateValueAndValidity();
   }
 
 }

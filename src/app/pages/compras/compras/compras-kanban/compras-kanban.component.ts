@@ -62,7 +62,7 @@ agrupaciones = {
   'En cotización': ['EN COTIZACIÓN'],
   'Generar Orden de Compra': ['ORDEN DE COMPRA'],
   'Autorizado' : ['AUTORIZADA'],
-  'Esp. Autorización a pago' : ['AUTO. A PAGO'],
+  'Esp. Autorización a pago' : ['ESP. AUTORIZACIÓN A PAGO'],
   'En surtido': ['EN SURTIDO'],
   'Entregada Parcialmente': ['ENTREGADO PARCIALMENTE'],
   'Por facturar': ['POR FACTURAR'],

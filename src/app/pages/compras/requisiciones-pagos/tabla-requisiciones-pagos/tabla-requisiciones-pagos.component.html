@@ -1,0 +1,109 @@
+<div *ngIf="loading" class="text-center py-5">
+  <div class="spinner-border" role="status">
+    <span class="visually-hidden">Cargando...</span>
+  </div>
+  <div class="mt-2 text-muted">Cargando requisiciones de pago...</div>
+</div>
+
+<div *ngIf="!loading" class="table-responsive border rounded-4" style="overflow-y: auto; max-height: 62vh;">
+  <table class="table table-sm table-bordered table-hover align-middle mb-0">
+    <thead class="table-light thead-sticky">
+      <tr>
+        <th *ngIf="!modoLectura" class="text-center col-check">
+          <input type="checkbox" class="form-check-input" aria-label="Seleccionar todos" [(ngModel)]="seleccionarTodos"
+            (change)="toggleSeleccionarTodos()" />
+        </th>
+        <th class="small">Descripción</th>
+        <th class="small">Cuenta contable</th>
+        <th class="small">Empresa</th>
+        <th class="small">Tipo comprobante y folio</th>
+        <th class="small">Origen</th>
+        <th class="small">Beneficiario</th>
+        <th class="small">Banco</th>
+        <th class="small">Cuenta</th>
+        <th class="small text-end">Valor factura</th>
+        <th class="small text-end">Total a pagar</th>
+        <th class="small">Método de pago</th>
+        <th class="small col-observaciones">Observaciones</th>
+        <th *ngIf="!modoLectura" class="small text-center">Acciones</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr *ngIf="filas.length === 0">
+        <td [attr.colspan]="modoLectura ? 12 : 14" class="text-center py-4 text-muted">
+          {{ mensajeVacio }}
+        </td>
+      </tr>
+
+      <tr *ngFor="let item of filas; let i = index">
+        <td *ngIf="!modoLectura" class="text-center">
+          <input type="checkbox" class="form-check-input" [attr.aria-label]="'Seleccionar requisición ' + (i + 1)"
+            [(ngModel)]="item.seleccionado" (change)="actualizarEstadoSeleccionTodos()" />
+        </td>
+        <td class="small text-truncate" style="max-width: 20rem;" title="{{ item.descripcion }}">
+          {{ item.descripcion }}
+        </td>
+        <td class="text-nowrap">{{ item.cuentaContable }}</td>
+        <td class="text-nowrap">
+          <span class="badge badge-light text-dark">{{ item.empresa }}</span>
+        </td>
+        <td class="text-nowrap">
+          <span class="fw-semibold">{{ item.tipoComprobante }}</span>
+          <!-- <span *ngIf="item.folio"> - {{ item.folio }}</span> -->
+        </td>
+        <td class="text-nowrap">{{ item.origen }}</td>
+        <td class="text-nowrap small">
+          {{ item.beneficiario ?? 'Dato no disponible Rfc Emisor:' + item.rfcProveedor }}
+        </td>
+        <td class="text-nowrap small fw-medium">{{ item.banco ?? 'N/D' }}</td>
+        <td class="text-nowrap font-monospace">{{ item.cuenta ?? 'No Disponible' }}</td>
+        <td class="text-end text-nowrap fw-semibold">
+          {{ item.valorFactura | currency:'MXN':'$':'1.2-2' }}
+        </td>
+        <td *ngIf="item.mostrarTotal" [attr.rowspan]="item.rowspan"
+          class="text-end text-nowrap fw-bold align-middle total-pagar-cell">
+          {{ item.totalAPagar | currency:'MXN':'$':'1.2-2' }}
+        </td>
+        <td class="text-nowrap text-center">
+          <span class="badge font-size-11 fw-semibold" [ngClass]="{
+              'text-primary bg-primary-subtle': item.metodoPago?.toUpperCase() === 'PPD',
+              'text-warning bg-warning-subtle': item.metodoPago?.toUpperCase() === 'PUE'
+            }">
+            {{ item.metodoPago }}
+          </span>
+        </td>
+        <td>
+          <ng-container *ngIf="!modoLectura; else obsSoloLectura">
+            <textarea rows="1" class="form-control form-control-sm textarea-observaciones"
+              [ngClass]="{ 'is-invalid': item.errorObservacion }" placeholder="Agregar comentarios..."
+              [(ngModel)]="item.observaciones" (ngModelChange)="limpiarErrorObservacion(item)"></textarea>
+            <div *ngIf="item.errorObservacion" class="invalid-feedback d-block">
+              El comentario es obligatorio para rechazar el pago.
+            </div>
+          </ng-container>
+          <ng-template #obsSoloLectura>
+            <span class="small">{{ item.observaciones || '—' }}</span>
+          </ng-template>
+        </td>
+        <td *ngIf="!modoLectura" class="text-center text-nowrap">
+          <button type="button" class="btn btn-sm btn-outline-danger fw-semibold" title="Rechazar pago"
+            (click)="rechazarPago(item)">
+            <i class="fas fa-times-circle "></i>
+          </button>
+        </td>
+      </tr>
+    </tbody>
+    <tfoot *ngIf="filas.length > 0" class="table-light tfoot-sticky">
+      <tr class="fw-bold">
+        <td [attr.colspan]="modoLectura ? 8 : 9" class="text-end">Totales:</td>
+        <td class="text-end text-nowrap">
+          {{ totalValorFactura | currency:'MXN':'$':'1.2-2' }}
+        </td>
+        <td class="text-end text-nowrap total-pagar-cell">
+          {{ totalGeneralAPagar | currency:'MXN':'$':'1.2-2' }}
+        </td>
+        <td [attr.colspan]="modoLectura ? 2 : 3"></td>
+      </tr>
+    </tfoot>
+  </table>
+</div>

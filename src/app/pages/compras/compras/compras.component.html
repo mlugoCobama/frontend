@@ -28,9 +28,10 @@
                 ></app-botnes-admin>
 
               <app-bontones-generales [status]="status" [mostrarBoton]="mostrarBoton"
-                [showBtnAdd] = "tienePermiso('show btn compras generales')"
+                [showBtnAdd]="tienePermiso('show btn compras generales')"
                 [solicitudSelecionada]="solicitudSelecionada" (btnDescargarOC)="btnDescargarOC()"
-                (regresar)="regresar()" (openModalNuevo)="openModalNuevo()"></app-bontones-generales>
+                (regresar)="regresar()" (openModalNuevo)="openModalNuevo()"
+                [showBtnSolicitudPago]="tienePermiso('show btn solicitud pago')"></app-bontones-generales>
             </div>
           </div>
         </div>

@@ -1,0 +1,91 @@
+<form [formGroup]="form" (ngSubmit)="onSubmit()" class="row g-2 align-items-end">
+  <!-- Empresa -->
+  <div class="col-md-2">
+    <label for="empresa" class="form-label small fw-semibold text-secondary mb-1">
+      Empresa
+    </label>
+    <select
+      id="empresa"
+      formControlName="empresa"
+      class="form-select form-select-sm"
+      [ngClass]="{ 'is-invalid': isInvalid('empresa') }"
+      (change)="onEmpresaChange()"
+    >
+      <option [value]="null" disabled>Selecciona una empresa...</option>
+      <option [value]="">Todas</option>
+      <option *ngFor="let emp of empresas" [ngValue]="getEmpresaValue(emp)">
+        {{ getEmpresaLabel(emp) }}
+      </option>
+    </select>
+  </div>
+
+  <!-- Fecha programada de pago -->
+  <div class="col-md-2">
+    <label for="fechaProgramadaPago" class="form-label small fw-semibold text-secondary mb-1">
+      Fecha programada pago
+    </label>
+    <input
+      id="fechaProgramadaPago"
+      type="date"
+      formControlName="fechaProgramadaPago"
+      class="form-control form-control-sm"
+      [ngClass]="{ 'is-invalid': isInvalid('fechaProgramadaPago') }"
+    />
+  </div>
+
+  <!-- Institución financiera -->
+  <div class="col-md-2">
+    <label for="institucionFinanciera" class="form-label small fw-semibold text-secondary mb-1">
+      Institución financiera
+    </label>
+    <input
+      id="institucionFinanciera"
+      type="text"
+      formControlName="institucionFinanciera"
+      class="form-control form-control-sm"
+      [ngClass]="{ 'is-invalid': isInvalid('institucionFinanciera') }"
+      placeholder="Institución financiera..."
+    />
+  </div>
+
+  <!-- Cuenta contable -->
+  <div class="col-md-2">
+    <label for="cuentaContable" class="form-label small fw-semibold text-secondary mb-1">
+      Cuenta contable
+    </label>
+    <input
+      id="cuentaContable"
+      type="text"
+      formControlName="cuentaContable"
+      class="form-control form-control-sm"
+      [ngClass]="{ 'is-invalid': isInvalid('cuentaContable') }"
+      placeholder="Cuenta contable..."
+    />
+  </div>
+
+  <!-- Observaciones (Tesorería) -->
+  <div class="col-md-2">
+    <label for="observacionesTesoreria" class="form-label small fw-semibold text-secondary mb-1">
+      Observaciones (Tesorería)
+    </label>
+    <textarea
+      id="observacionesTesoreria"
+      rows="1"
+      formControlName="observacionesTesoreria"
+      class="form-control form-control-sm textarea-sm-inline"
+      placeholder="Agregar observaciones..."
+    ></textarea>
+  </div>
+
+  <!-- Botón Guardar -->
+  <div class="col-md-2 d-grid">
+    <button
+      type="submit"
+      class="btn btn-sm btn-primary fw-semibold"
+      [disabled]="guardando"
+    >
+      <i class="bx me-1" [ngClass]="guardando ? 'bx-loader-alt bx-spin' : 'bxs-save'"></i>
+      {{ guardando ? 'Guardando...' : 'Guardar' }}
+    </button>
+  </div>
+</form>

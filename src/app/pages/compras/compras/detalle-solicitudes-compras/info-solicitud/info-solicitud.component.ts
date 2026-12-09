@@ -40,4 +40,8 @@ export class InfoSolicitudComponent implements OnInit{
       this.proveedoresService.abrirArchivo(prov);
 
     }
+
+    buscarCentroCosto(id:any) {
+      return this.centrosCostos.find((item:any) => item.Id === String(id)).Descripcion ?? 'CENTRO DE COSTO NO DISPONIBLE';
+    }
 }

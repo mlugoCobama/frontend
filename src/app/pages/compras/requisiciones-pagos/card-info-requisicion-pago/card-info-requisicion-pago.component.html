@@ -1,0 +1,60 @@
+  <div class="card shadow-sm rounded-4 mb-3">
+    <div class="card-body">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 pb-2 mb-3 border-bottom">
+        <div class="d-flex align-items-center gap-2">
+          <span class="fw-bold text-primary">{{ corteSeleccionado.folio_corte }}</span>
+          <span class="badge font-size-11 fw-semibold" [ngClass]="getEstatusBadgeClass(corteSeleccionado.estatus)">
+            {{ corteSeleccionado.estatus }}
+          </span>
+        </div>
+        <div class="d-flex flex-wrap gap-3 small text-muted">
+          <span>
+            <strong class="text-secondary">Elaboración:</strong>
+            {{ corteSeleccionado.fecha_elaboracion ? (corteSeleccionado.fecha_elaboracion | date:'dd/MM/yyyy') : 'N/D'
+            }}
+          </span>
+          <span>
+            <strong class="text-secondary">Programada pago:</strong>
+            {{ corteSeleccionado.fecha_programada_pago ? (corteSeleccionado.fecha_programada_pago | date:'dd/MM/yyyy') :
+            'N/D' }}
+          </span>
+          <span>
+            <strong class="text-secondary">Monto total:</strong>
+            <span class="fw-bold text-dark">
+              {{ corteSeleccionado.monto_total | currency:'MXN':'$':'1.2-2' }}
+            </span>
+          </span>
+        </div>
+      </div>
+
+      <div class="row g-2">
+        <div class="col-md-3">
+          <label class="form-label small fw-semibold text-secondary mb-1">Empresa</label>
+          <div class="form-control form-control-sm bg-light">
+            {{ corteSeleccionado.empresa || 'N/D' }}
+          </div>
+        </div>
+
+        <div class="col-md-3">
+          <label class="form-label small fw-semibold text-secondary mb-1">Institución financiera</label>
+          <div class="form-control form-control-sm bg-light">
+            {{ corteSeleccionado.institucion_financiera_pago || 'N/D' }}
+          </div>
+        </div>
+
+        <div class="col-md-2">
+          <label class="form-label small fw-semibold text-secondary mb-1">Cuenta contable</label>
+          <div class="form-control form-control-sm bg-light font-monospace">
+            {{ corteSeleccionado.cuenta_contable_pago || 'N/D' }}
+          </div>
+        </div>
+
+        <div class="col-md-4">
+          <label class="form-label small fw-semibold text-secondary mb-1">Observaciones (Tesorería)</label>
+          <div class="form-control form-control-sm bg-light">
+            {{ corteSeleccionado.observaciones_tesoreria || 'Sin observaciones' }}
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>

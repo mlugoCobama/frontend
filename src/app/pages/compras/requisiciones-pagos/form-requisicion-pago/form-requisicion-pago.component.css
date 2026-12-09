@@ -1,0 +1,4 @@
+.textarea-sm-inline {
+  min-height: calc(1.5em + 0.5rem + 2px);
+  resize: vertical;
+}

@@ -11,6 +11,7 @@ import { EmpleadosService } from 'src/app/core/services/control-asistencia/emple
 import { FuncionesTablas } from 'src/app/core/helpers/funciones-tablas';
 import { estatusColores , categorias, categoriasGPS, modelFiltrado} from 'src/app/shared/constants/constantes-pv';
 import { ModalEmpleadosComponent } from './modal-empleados/modal-empleados.component';
+import { ModalExpedienteComponent } from './modal-expediente/modal-expediente.component';
 import Swal from 'sweetalert2';
 
 
@@ -255,6 +256,24 @@ export class EmpleadosComponent implements OnInit {
         this.modalAbierto = false;
       });
     }
+
+  public openModalExpediente() {
+    this.modalAbierto = true;
+    const initialState: ModalOptions = {
+      initialState: {
+        empleado: this.empleado
+      },
+      class: 'modal-lg'
+    };
+    this.modalRef = this.modalService.show(ModalExpedienteComponent, initialState);
+    this.modalRef.content.event.subscribe(() => {
+      this.isLoad = true;
+      this.getEmpleados(this.intercompania);
+    });
+    this.modalRef.content.modalCerrado.subscribe(() => {
+      this.modalAbierto = false;
+    });
+  }
 
   public registerFinger() {
 
