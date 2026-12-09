@@ -1,0 +1,139 @@
+<app-card-top [title]="tituloVista" [hasButtons]="true" [showBtnNuevo]="vista === 'listado'"
+  [showBtnVolver]="vista !== 'listado'" (nuevo)="abrirNuevaRequisicion()" (volver)="volverAlListado()"></app-card-top>
+
+<!-- Vista principal: filtro por empresa y tabla de requisiciones de pago guardadas -->
+<ng-container *ngIf="vista === 'listado'">
+  <div class="card shadow-sm rounded-4 mb-3">
+    <div class="card-body py-3">
+      <div class="row g-3 align-items-end m-0">
+        <!-- Empresa -->
+        <div class="col-md-3 m-0">
+          <label for="filtroEmpresa" class="form-label fw-semibold small mb-1">
+            Empresa
+          </label>
+          <select
+            id="filtroEmpresa"
+            class="form-select form-select-sm"
+            [(ngModel)]="filtroEmpresa"
+            (ngModelChange)="aplicarFiltroEmpresa()"
+          >
+            <option [ngValue]="null">Todas las empresas</option>
+            <ng-container *ngFor="let empresa of rawEmpresas">
+              <option
+                *ngIf="tienePermiso(empresa.permiso)"
+                [ngValue]="empresa.name ?? empresa.nombre"
+              >
+                {{ empresa.name ?? empresa.nombre }}
+              </option>
+            </ng-container>
+          </select>
+        </div>
+
+        <!-- Recargar -->
+        <div class="col-md-2 m-0 d-flex gap-2">
+          <button
+            type="button"
+            class="btn btn-outline-info btn-sm"
+            title="Recargar"
+            (click)="recargarCortes()"
+          >
+            <i class="fas fa-undo"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card shadow-sm rounded-4">
+    <div class="card-body">
+      <div *ngIf="isLoadCortes" class="text-center py-5">
+        <div class="spinner-border" role="status">
+          <span class="visually-hidden">Cargando...</span>
+        </div>
+        <div class="mt-2 text-muted">Cargando requisiciones de pago guardadas...</div>
+      </div>
+
+      <div *ngIf="!isLoadCortes" class="table-responsive border rounded-4" style="overflow-y: auto; max-height: 65vh;">
+        <table class="table table-sm table-bordered table-hover align-middle mb-0">
+          <thead class="table-light thead-sticky">
+            <tr>
+              <!-- <th class="small text-center">ID</th> -->
+              <th class="small">Folio corte</th>
+              <th class="small">Empresa</th>
+              <th class="small">Fecha elaboración</th>
+              <th class="small">Fecha programada pago</th>
+              <th class="small">Institución financiera</th>
+              <th class="small">Cuenta contable</th>
+              <th class="small text-end">Monto total</th>
+              <th class="small text-center">Estatus</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngIf="cortesGuardados.length === 0">
+              <td colspan="9" class="text-center py-4 text-muted">
+                No existen requisiciones de pago guardadas por mostrar
+              </td>
+            </tr>
+
+            <tr *ngFor="let corte of cortesGuardados" class="fila-clickeable" (click)="verDetalleCorte(corte)">
+              <!-- <td class="text-center text-nowrap fw-semibold">{{ corte.id }}</td> -->
+              <td class="text-nowrap fw-semibold">{{ corte.folio_corte }}</td>
+              <td class="text-nowrap">
+                <span class="badge badge-light text-dark">{{ corte.empresa }}</span>
+              </td>
+              <td class="text-nowrap">
+                {{ corte.fecha_elaboracion ? (corte.fecha_elaboracion | date:'dd/MM/yyyy') : 'N/D' }}
+              </td>
+              <td class="text-nowrap">
+                {{ corte.fecha_programada_pago ? (corte.fecha_programada_pago | date:'dd/MM/yyyy') : 'N/D' }}
+              </td>
+              <td class="text-nowrap">{{ corte.institucion_financiera_pago || 'N/D' }}</td>
+              <td class="text-nowrap font-monospace">{{ corte.cuenta_contable_pago || 'N/D' }}</td>
+              <td class="text-end text-nowrap fw-bold">
+                {{ corte.monto_total | currency:'MXN':'$':'1.2-2' }}
+              </td>
+              <td class="text-center text-nowrap">
+                <span class="badge font-size-11 fw-semibold" [ngClass]="getEstatusBadgeClass(corte.estatus)">
+                  {{ corte.estatus }}
+                </span>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</ng-container>
+
+<!-- Pantalla para generar una nueva requisición de pago -->
+<ng-container *ngIf="vista === 'nuevo'">
+  <div class="card shadow-sm rounded-4 mb-3">
+    <div class="card-body">
+      <app-form-requisicion-pago [empresas]="rawEmpresas" [guardando]="guardando"
+        (empresaCambio)="onEmpresaCambio($event)"
+        (guardar)="onGuardarRequisicion($event)"></app-form-requisicion-pago>
+    </div>
+  </div>
+
+  <div class="card shadow-sm rounded-4">
+    <div class="card-body">
+      <app-tabla-requisiciones-pagos [datos]="datosIniciales" [loading]="isLoad" [modoLectura]="false"
+        [mensajeVacio]="empresaSeleccionada ? 'No existen requisiciones de pago pendientes para la empresa seleccionada' : 'Selecciona una empresa para consultar los pagos pendientes'"
+        (seleccionCambio)="onSeleccionCambio($event)"
+        (rechazar)="onRechazarPago($event)"></app-tabla-requisiciones-pagos>
+    </div>
+  </div>
+</ng-container>
+
+<!-- Pantalla de detalle de una requisición de pago guardada -->
+<ng-container *ngIf="vista === 'detalle' && corteSeleccionado">
+  <app-card-info-requisicion-pago [corteSeleccionado]="corteSeleccionado">
+  </app-card-info-requisicion-pago>
+
+  <div class="card shadow-sm rounded-4">
+    <div class="card-body">
+      <app-tabla-requisiciones-pagos [datos]="detalleCorte" [loading]="isLoadDetalle" [modoLectura]="true"
+        [mensajeVacio]="'Esta requisición de pago no tiene registros por mostrar'"></app-tabla-requisiciones-pagos>
+    </div>
+  </div>
+</ng-container>

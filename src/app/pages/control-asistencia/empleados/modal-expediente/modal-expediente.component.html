@@ -1,0 +1,167 @@
+<div class="modal-header">
+  <div>
+    <h5 class="modal-title mb-0">
+      <i class="fas fa-folder-open me-2"></i>Expediente del Empleado
+    </h5>
+    <span class="text-muted small" *ngIf="empleado">
+      {{ empleado.first_name }} {{ empleado.last_name }}
+      <span *ngIf="empleado.pin" class="badge bg-secondary">No. {{ empleado.pin }}</span>
+    </span>
+  </div>
+  <button
+    type="button"
+    class="btn-close"
+    aria-label="Cerrar"
+    (click)="cerrarModal()"
+  ></button>
+</div>
+
+<div class="modal-body">
+  <div *ngIf="isLoading" class="d-flex justify-content-center align-items-center py-4">
+    <div class="spinner-border text-primary" role="status">
+      <span class="visually-hidden">Cargando...</span>
+    </div>
+  </div>
+
+  <ng-container *ngIf="!isLoading">
+
+    <!-- Formulario Reactivo -->
+    <form [formGroup]="expedienteForm" enctype="multipart/form-data">
+      <div class="row g-3">
+        <div class="col-md-6" *ngFor="let doc of documentos">
+          <div class="card rounded-4 h-100 border">
+            <div class="card-body d-flex flex-column justify-content-between">
+              <div>
+                <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
+                  <label class="form-label fw-semibold mb-0" [for]="doc.key">
+                    {{ doc.label }}
+                  </label>
+                  <span
+                    *ngIf="archivosSeleccionados[doc.key]"
+                    class="badge bg-info fw-semibold rounded-pill"
+                  >
+                    Por guardar
+                  </span>
+                  <span
+                    *ngIf="!archivosSeleccionados[doc.key] && documentosGuardados[doc.key]"
+                    class="badge bg-success fw-semibold rounded-pill"
+                  >
+                    Cargado
+                  </span>
+                  <span
+                    *ngIf="!archivosSeleccionados[doc.key] && !documentosGuardados[doc.key]"
+                    class="badge bg-secondary fw-semibold rounded-pill"
+                  >
+                    Pendiente
+                  </span>
+                </div>
+
+                <p class="text-muted small mb-2">{{ doc.descripcion }}</p>
+
+                <input
+                  #fileInput
+                  type="file"
+                  class="form-control form-control-sm"
+                  [id]="doc.key"
+                  accept="application/pdf,image/jpeg,image/png"
+                  [ngClass]="{ 'is-invalid': f[doc.key].touched && f[doc.key].invalid }"
+                  (change)="onFileChange($event, doc.key)"
+                />
+
+                <div *ngIf="f[doc.key].touched && f[doc.key].errors?.['invalidType']" class="invalid-feedback d-block">
+                  Solo se permiten archivos PDF, JPG o PNG.
+                </div>
+                <div *ngIf="f[doc.key].touched && f[doc.key].errors?.['maxSize']" class="invalid-feedback d-block">
+                  El archivo excede el tamaño máximo de 5 MB.
+                </div>
+
+                <div *ngIf="archivosSeleccionados[doc.key]" class="form-text text-truncate">
+                  <i class="fas fa-paperclip me-1"></i>{{ archivosSeleccionados[doc.key]?.name }}
+                </div>
+              </div>
+
+              <div class="d-flex gap-2 mt-3">
+                <button
+                  type="button"
+                  class="btn btn-outline-primary btn-sm flex-grow-1 rounded-pill"
+                  [disabled]="!tieneDocumento(doc.key)"
+                  (click)="verDocumento(doc.key)"
+                >
+                  <i class="fas fa-eye me-1"></i>Ver
+                </button>
+                <button
+                  *ngIf="archivosSeleccionados[doc.key]"
+                  type="button"
+                  class="btn btn-outline-danger btn-sm  rounded-pill"
+                  (click)="clearFile(doc.key, fileInput)"
+                >
+                  <i class="fas fa-times me-1"></i>Quitar
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </form>
+
+    <!-- Vista previa del documento -->
+    <div *ngIf="vistaPrevia" class="card border rounded-4 mt-4">
+      <div class="card-header  rounded-top-4  d-flex justify-content-between align-items-center">
+        <span class="fw-semibold">
+          <i class="fas fa-file-alt me-1"></i>Vista previa: {{ vistaPrevia.label }}
+        </span>
+        <div class="d-flex gap-2">
+          <button
+            type="button"
+            class="btn btn-outline-secondary btn-sm rounded-pill"
+            (click)="abrirEnNuevaPestana(vistaPrevia.rawUrl)"
+          >
+            <i class="fas fa-external-link-alt me-1"></i>Abrir en pestaña
+          </button>
+          <button
+            type="button"
+            class="btn-close"
+            aria-label="Cerrar vista previa"
+            (click)="cerrarVistaPrevia()"
+          ></button>
+        </div>
+      </div>
+      <div class="card-body text-center">
+        <img
+          *ngIf="vistaPrevia.esImagen"
+          [src]="vistaPrevia.safeUrl"
+          [alt]="vistaPrevia.label"
+          class="img-fluid rounded border"
+        />
+        <div *ngIf="!vistaPrevia.esImagen" class="ratio ratio-16x9">
+          <iframe
+            [src]="vistaPrevia.safeUrl"
+            [title]="vistaPrevia.label"
+            class="border rounded-4"
+          ></iframe>
+        </div>
+      </div>
+    </div>
+  </ng-container>
+</div>
+
+<div class="modal-footer">
+  <button
+    type="button"
+    class="btn btn-secondary btn-sm"
+    [disabled]="sending"
+    (click)="cerrarModal()"
+  >
+    Cerrar
+  </button>
+  <button
+    type="button"
+    class="btn btn-primary btn-sm"
+    [disabled]="sending || isLoading || !tieneNuevosArchivos || expedienteForm.invalid"
+    (click)="save()"
+  >
+    <span *ngIf="sending" class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>
+    <i *ngIf="!sending" class="fas fa-save me-1"></i>
+    {{ sending ? 'Guardando...' : 'Guardar expediente' }}
+  </button>
+</div>

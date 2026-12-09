@@ -10,6 +10,7 @@ import { ModalModule } from 'ngx-bootstrap/modal';
 import { UIModule } from 'src/app/shared/ui/ui.module';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { ModalEmpleadosComponent } from './empleados/modal-empleados/modal-empleados.component';
+import { ModalExpedienteComponent } from './empleados/modal-expediente/modal-expediente.component';
 import { ModalReporteComponent } from './asistencia/modal-reporte/modal-reporte.component';
 
 
@@ -19,6 +20,7 @@ import { ModalReporteComponent } from './asistencia/modal-reporte/modal-reporte.
     BiometricosComponent,
     AsistenciaComponent,
     ModalEmpleadosComponent,
+    ModalExpedienteComponent,
     ModalReporteComponent
   ],
   imports: [

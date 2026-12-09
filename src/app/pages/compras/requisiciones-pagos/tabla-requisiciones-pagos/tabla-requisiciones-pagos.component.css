@@ -1,0 +1,30 @@
+.col-check {
+  width: 2.5rem;
+}
+
+.col-observaciones {
+  min-width: 14rem;
+}
+
+.total-pagar-cell {
+  background-color: #f8f9fa;
+  border: 1px solid #000;
+}
+
+.textarea-observaciones {
+  min-height: 1.9rem;
+  resize: vertical;
+}
+
+.thead-sticky th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+
+.tfoot-sticky td {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  background-color: #f8f9fa;
+}
