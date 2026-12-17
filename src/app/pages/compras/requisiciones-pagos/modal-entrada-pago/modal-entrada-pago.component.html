@@ -1,0 +1,188 @@
+<div class="modal-header">
+  <h5 class="modal-title">
+    <!-- <i class="bx bx-receipt me-1 text-primary"></i> -->
+    Nueva factura para pago
+  </h5>
+  <button type="button" class="btn-close" aria-label="Cerrar" (click)="cerrarModal()"></button>
+</div>
+
+<div class="modal-body">
+  <form [formGroup]="form" class="row g-2">
+    <!-- Empresa a la que se carga el gasto -->
+    <div class="col-md-6">
+      <label for="entradaEmpresa" class="form-label small fw-semibold text-secondary mb-1">
+        Empresa a la que se carga el gasto <span class="text-danger">*</span>
+      </label>
+      <select *ngIf="puedeSeleccionarEmpresa; else empresaFijaTpl" id="entradaEmpresa"
+        class="form-select form-select-sm" formControlName="intercompania" [compareWith]="compararIntercompania"
+        [ngClass]="{ 'is-invalid': isInvalid('intercompania') }">
+        <option [ngValue]="''" disabled>Selecciona una empresa...</option>
+        <ng-container *ngFor="let item of empresas">
+          <option *ngIf="tienePermiso(item.permiso)" [ngValue]="item.intercompania">
+            {{ item.name ?? item.nombre }}
+          </option>
+        </ng-container>
+      </select>
+      <ng-template #empresaFijaTpl>
+        <div class="form-control form-control-sm bg-light fw-semibold">
+          {{ nombreEmpresaActiva || 'N/D' }}
+        </div>
+      </ng-template>
+      <div *ngIf="isInvalid('intercompania')" class="invalid-feedback d-block">
+        La empresa es obligatoria.
+      </div>
+    </div>
+
+    <!-- Importe a pagar -->
+    <div class="col-md-6">
+      <label for="entradaImporte" class="form-label small fw-semibold text-secondary mb-1">
+        Importe a pagar <span class="text-danger">*</span>
+      </label>
+      <div class="input-group input-group-sm">
+        <span class="input-group-text">$</span>
+        <input id="entradaImporte" type="number" step="0.01" min="0.01" class="form-control form-control-sm text-end"
+          formControlName="importe" [ngClass]="{ 'is-invalid': isInvalid('importe') }" placeholder="0.00" />
+        <span class="input-group-text">MXN</span>
+      </div>
+      <div *ngIf="isInvalid('importe')" class="invalid-feedback d-block">
+        Ingresa un importe mayor a $0.00.
+      </div>
+    </div>
+
+    <!-- Descripción o motivo del gasto -->
+    <div class="col-12">
+      <label for="entradaDescripcion" class="form-label small fw-semibold text-secondary mb-1">
+        Descripción o motivo del gasto <span class="text-danger">*</span>
+      </label>
+      <textarea id="entradaDescripcion" rows="2" class="form-control form-control-sm" formControlName="descripcion"
+        [ngClass]="{ 'is-invalid': isInvalid('descripcion') }"
+        placeholder="Describe el concepto o motivo del gasto..."></textarea>
+      <div *ngIf="isInvalid('descripcion')" class="invalid-feedback d-block">
+        La descripción o motivo del gasto es obligatoria.
+      </div>
+    </div>
+
+    <!-- Beneficiario -->
+    <div class="col-md-6">
+      <label for="entradaBeneficiario" class="form-label small fw-semibold text-secondary mb-1">
+        Beneficiario <span class="text-danger">*</span>
+      </label>
+      <input id="entradaBeneficiario" type="text" class="form-control form-control-sm" formControlName="beneficiario"
+        [ngClass]="{ 'is-invalid': isInvalid('beneficiario') }" placeholder="Nombre o razón social del beneficiario" />
+      <div *ngIf="isInvalid('beneficiario')" class="invalid-feedback d-block">
+        El beneficiario es obligatorio.
+      </div>
+    </div>
+
+    <!-- Banco -->
+    <div class="col-md-6">
+      <label for="entradaBanco" class="form-label small fw-semibold text-secondary mb-1">
+        Banco <span class="text-danger">*</span>
+      </label>
+      <input id="entradaBanco" type="text" class="form-control form-control-sm" formControlName="banco"
+        [ngClass]="{ 'is-invalid': isInvalid('banco') }" placeholder="Ej. BBVA, Banorte, Bajío, Santander..." />
+      <div *ngIf="isInvalid('banco')" class="invalid-feedback d-block">
+        El banco es obligatorio.
+      </div>
+    </div>
+
+    <!-- Número de cuenta o cuenta CLABE -->
+    <div class="col-md-6">
+      <label for="entradaCuenta" class="form-label small fw-semibold text-secondary mb-1">
+        Número de cuenta / Cuenta CLABE <span class="text-danger">*</span>
+      </label>
+      <input id="entradaCuenta" type="text" class="form-control form-control-sm" formControlName="cuenta"
+        [ngClass]="{ 'is-invalid': isInvalid('cuenta') }" placeholder="Cuenta o CLABE interbancaria (18 dígitos)" />
+      <div *ngIf="isInvalid('cuenta')" class="invalid-feedback d-block">
+        El número de cuenta o CLABE es obligatorio.
+      </div>
+    </div>
+
+    <!-- Línea de captura (opcional) -->
+    <div class="col-md-6">
+      <label for="entradaLineaCaptura" class="form-label small fw-semibold text-secondary mb-1">
+        Línea de captura <span class="text-muted fw-normal">(opcional)</span>
+      </label>
+      <input id="entradaLineaCaptura" type="text" class="form-control form-control-sm" formControlName="linea_captura"
+        placeholder="Ingresar si aplica línea de captura" />
+    </div>
+
+    <!-- Sección Factura (obligatoria) -->
+    <!-- <div class="col-12 mt-2">
+      <div class="p-2 border rounded-4"> -->
+    <!-- <div class="small fw-semibold text-secondary mb-2">
+          Factura <span class="text-danger">*</span>
+        </div> -->
+
+    <div class="row g-2">
+      <div class="col-md-6">
+        <label for="entradaFacturaPdf" class="form-label small fw-semibold text-secondary mb-1">
+          Factura: Archivo PDF <span class="text-danger">*</span>
+        </label>
+        <div class="input-group input-group-sm">
+          <input #inputPdf id="entradaFacturaPdf" type="file" accept=".pdf,application/pdf"
+            class="form-control form-control-sm" [ngClass]="{ 'is-invalid': isInvalid('factura_pdf') }"
+            (change)="onPdfSelected($event)" />
+          <button *ngIf="facturaPdf" type="button" class="btn btn-outline-secondary btn-sm" title="Quitar PDF"
+            (click)="limpiarPdf(inputPdf)">
+            <i class="fas fa-times"></i>
+          </button>
+        </div>
+        <div *ngIf="isInvalid('factura_pdf')" class="invalid-feedback d-block">
+          El archivo PDF es obligatorio.
+        </div>
+        <div *ngIf="facturaPdf" class="small text-muted text-truncate mt-1">
+          <i class="far fa-file-pdf text-danger me-1"></i>{{ facturaPdf.name }}
+        </div>
+      </div>
+
+      <div class="col-md-6">
+        <label for="entradaFacturaXml" class="form-label small fw-semibold text-secondary mb-1">
+          Factura: Archivo XML <span class="text-danger">*</span>
+        </label>
+        <div class="input-group input-group-sm">
+          <input #inputXml id="entradaFacturaXml" type="file" accept=".xml,application/xml,text/xml"
+            class="form-control form-control-sm" [ngClass]="{ 'is-invalid': isInvalid('factura_xml') }"
+            (change)="onXmlSelected($event)" />
+          <button *ngIf="facturaXml" type="button" class="btn btn-outline-secondary btn-sm" title="Quitar XML"
+            (click)="limpiarXml(inputXml)">
+            <i class="fas fa-times"></i>
+          </button>
+        </div>
+        <div *ngIf="isInvalid('factura_xml')" class="invalid-feedback d-block">
+          El archivo XML es obligatorio.
+        </div>
+        <div *ngIf="facturaXml" class="small text-muted text-truncate mt-1">
+          <i class="far fa-file-code text-primary me-1"></i>{{ facturaXml.name }}
+        </div>
+      </div>
+    </div>
+    <!-- </div>
+    </div> -->
+
+    <!-- Sección Gasto recuperable -->
+    <div class="col-12 mt-2">
+      <div class="p-2 border rounded-4">
+        <div class="form-check form-switch mb-0">
+          <input id="entradaRecuperable" type="checkbox" class="form-check-input" formControlName="es_recuperable" />
+          <label for="entradaRecuperable" class="form-check-label small fw-semibold">
+            Gasto recuperable
+          </label>
+          <!-- <div class="form-text mt-0 small">
+            Se paga con recursos de la empresa pero el costo será cubierto por el cliente.
+          </div> -->
+        </div>
+      </div>
+    </div>
+  </form>
+</div>
+
+<div class="modal-footer">
+  <button type="button" class="btn btn-secondary btn-sm" [disabled]="sending" (click)="cerrarModal()">
+    Cerrar
+  </button>
+  <button type="button" class="btn btn-primary btn-sm fw-semibold" [disabled]="sending" (click)="guardar()">
+    <i class="fas fa-save me-1"></i>
+    {{ sending ? 'Guardando...' : 'Guardar entrada' }}
+  </button>
+</div>

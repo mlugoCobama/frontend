@@ -22,10 +22,12 @@ export class TotalesComponent implements AfterViewInit {
   @Input() color: string;
 
   public title: string;
+  public icon: string = 'bx bx-dollar-circle';
 
   public money: string  = '';
 
   public diferencia: number = 0;
+  public porcentaje: number | null = null;
   public totalMes: number = 0;
   public totalMesAnt: number = 0;
 
@@ -103,12 +105,29 @@ export class TotalesComponent implements AfterViewInit {
     this.totalMes = this.dataMes.find((registro) => registro.estacion === "Total");
     this.totalMesAnt = this.dataMesAnterior.find((registro) => registro.estacion === "Total");
     this.diferencia = this.totalMes[this.concepto] - this.totalMesAnt[this.concepto];
+    const valorAnt = Number(this.totalMesAnt[this.concepto]);
+    this.porcentaje = valorAnt !== 0 && !isNaN(valorAnt) ? (this.diferencia / Math.abs(valorAnt)) * 100 : null;
+    this.setIcon();
 
     this.options.series[0]['name'] = this.title;
     this.options.series[0]['data'] = this.dataSerie;
     this.options.colors.unshift(this.color);
     var chart = new ApexCharts(document.querySelector("#chart_"+ this.concepto), this.options);
     chart.render();
+  }
+
+  private setIcon() {
+    switch (this.concepto) {
+      case 'venta_litros':
+        this.icon = 'bx bx-gas-pump';
+        break;
+      case 'gasto':
+        this.icon = 'bx bx-wallet';
+        break;
+      default:
+        this.icon = 'bx bx-dollar-circle';
+        break;
+    }
   }
 
   private setTitle() {

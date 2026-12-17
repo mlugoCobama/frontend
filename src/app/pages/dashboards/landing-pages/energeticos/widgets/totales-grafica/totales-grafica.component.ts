@@ -17,12 +17,14 @@ export class TotalesGraficaComponent {
   @Input() color:string;
 
   public title: string;
+  public icon: string = 'bx bx-trending-up';
 
   public money: string  = '';
 
   public totalMes: number = 0;
   public totalMesAnt: number = 0;
   public diferencia: number = 0;
+  public porcentaje: number | null = null;
 
   private dataSerie: any[] = [];
 
@@ -85,6 +87,9 @@ export class TotalesGraficaComponent {
     this.totalMes = this.dataMes.find((registro) => registro.estacion === "Total");
     this.totalMesAnt = this.dataMesAnterior.find((registro) => registro.estacion === "Total");
     this.diferencia = this.totalMes[this.concepto] -  this.totalMesAnt[this.concepto];
+    const valorAnt = Number(this.totalMesAnt[this.concepto]);
+    this.porcentaje = valorAnt !== 0 && !isNaN(valorAnt) ? (this.diferencia / Math.abs(valorAnt)) * 100 : null;
+    this.icon = this.concepto === 'personal' ? 'bx bx-group' : 'bx bx-trending-up';
   
     this.options.series[0]['name'] = this.title;
     this.options.series[0]['data'] = this.dataSerie;

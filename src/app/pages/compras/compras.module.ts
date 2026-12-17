@@ -106,6 +106,7 @@ import { ModalSetup2faComponent } from './compras/detalle-solicitudes-compras/ta
 import { RequisicionesPagosComponent } from './requisiciones-pagos/requisiciones-pagos.component';
 import { TablaRequisicionesPagosComponent } from './requisiciones-pagos/tabla-requisiciones-pagos/tabla-requisiciones-pagos.component';
 import { FormRequisicionPagoComponent } from './requisiciones-pagos/form-requisicion-pago/form-requisicion-pago.component';
+import { ModalEntradaPagoComponent } from './requisiciones-pagos/modal-entrada-pago/modal-entrada-pago.component';
 import { CardInfoRequisicionPagoComponent } from './requisiciones-pagos/card-info-requisicion-pago/card-info-requisicion-pago.component';
 @NgModule({
   declarations: [
@@ -204,6 +205,7 @@ import { CardInfoRequisicionPagoComponent } from './requisiciones-pagos/card-inf
     RequisicionesPagosComponent,
     TablaRequisicionesPagosComponent,
     FormRequisicionPagoComponent,
+    ModalEntradaPagoComponent,
     CardInfoRequisicionPagoComponent,
 
   ],

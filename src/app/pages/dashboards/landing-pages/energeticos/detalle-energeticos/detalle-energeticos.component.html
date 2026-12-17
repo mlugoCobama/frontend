@@ -2,18 +2,16 @@
     <div class="col-12">
         <div class="page-title-box d-flex align-items-center justify-content-between">
             <div>
-                <a [routerLink]="[ '../../energeticos']" class="btn btn-primary btn-sm"> <i class="bx bx-arrow-back "></i> Atras</a>
+                <a [routerLink]="[ '../../energeticos']" class="btn btn-primary btn-sm"> <i class="bx bx-arrow-back "></i> Atrás</a>
                 <br>
-                <h4 class="mb-0 font-size-18 pt-2">Gaseras - {{titulo}} {{nombreMes}} {{ anioSeleccionado }}</h4>
+                <h4 class="mb-0 font-size-18 pt-2">Gaseras - {{titulo | titlecase}} ({{nombreMes}} {{ anioSeleccionado }})</h4>
             </div>
 
             <div class="page-title-right ">
                 <ol class="breadcrumb m-0 ">
                     <ng-container>
-                        <!-- <li class="breadcrumb-item"><a [routerLink]="[ '../../energeticos']">Home</a> </li> -->
-                        <li class="breadcrumb-item"><a href="javascript: void(0);">Detalle {{titulo}}</a>
-                        </li>
-                        <li class="breadcrumb-item active">Gaseras </li>
+                        <li class="breadcrumb-item"><a [routerLink]="[ '../../energeticos']">Gaseras</a></li>
+                        <li class="breadcrumb-item active">Detalle {{titulo | titlecase}}</li>
                     </ng-container>
                 </ol>
             </div>
@@ -23,7 +21,7 @@
 
 <div class="d-flex justify-content-center" *ngIf="isLoad" >
     <div class="spinner-border text-primary" role="status">
-      <span class="visually-hidden">Loading...</span>
+      <span class="visually-hidden">Cargando...</span>
     </div>
   </div>
 
@@ -39,12 +37,9 @@
                           </select>
                     </div>
                     <div class="col">
-                        <select class="form-select form-select-sm" (change)="onChange('selectAnio', $event.target.value)"  [value]="anioSeleccionado">
+                        <select class="form-select form-select-sm" (change)="onChange('selectAnio', $event.target.value)" [value]="anioSeleccionado">
                             <option selected disabled>Selecciona un año</option>
-                            <option value="2023">2023</option>
-                            <option value="2024">2024</option>
-                            <option value="2025">2025</option>
-                            <option value="2026">2026</option>
+                            <option *ngFor="let a of anios" [value]="a" [selected]="anioSeleccionado === a">{{ a }}</option>
                           </select>
                     </div>
                     <div class="col">
@@ -87,14 +82,14 @@
 </div>
 
 <div class="row" *ngIf="!isLoad">
-    <div class="col-6">
+    <div class="col-12 col-xl-6">
         <div class="row">
             <div class="col-sm-12">
                 <app-tabla (filtroGlobal)="filtrarInfo()" [tipo]="tipo" [concepto]="concepto"></app-tabla>
             </div>
         </div>
     </div>
-    <div class="col-6">
+    <div class="col-12 col-xl-6">
         <div class="row">
             <div class="col-sm-12">
                 <app-grafica-barra  [concepto]="concepto"></app-grafica-barra>
@@ -104,7 +99,7 @@
 </div>
 
 <div class="row" *ngIf="!isLoad">
-    <div class="col-6">
+    <div class="col-12 col-xl-6">
         <div class="row">
             <div class="col-sm-12">
                 <app-porcentajes-graficas  [concepto]="concepto"></app-porcentajes-graficas>

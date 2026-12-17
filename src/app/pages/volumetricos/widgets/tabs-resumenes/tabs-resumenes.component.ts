@@ -269,7 +269,7 @@ private mapearMovimientos(
                         0),
 
                     precio:
-                    this.processVolumetricos.moneda(cfdi.PrecioVentaOCompraOContrap ?? 0),
+                    this.processVolumetricos.moneda(cfdi.PrecioVentaOCompraOContrap ?? cfdi.PrecioCompra ??  cfdi.PrecioDeVentaAlPublico ?? 0),
 
                     aclaracion:null
 

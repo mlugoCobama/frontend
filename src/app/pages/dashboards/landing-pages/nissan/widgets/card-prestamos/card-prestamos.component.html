@@ -1,26 +1,29 @@
-<div class="card  rounded-4 shadow-sm" [routerLink]="[ '../',tipo, concepto ]">
+<div class="card rounded-4 shadow-sm dashboard-card-clickable" [routerLink]="[ '../',tipo, concepto ]">
   <div class="card-body">
-    <h5 class="text-muted mb-0">
-      <i class="mdi mdi-cash h2 text-warning align-middle mb-0 me-1"></i>
-      {{title}}
-    </h5>
+    <div class="d-flex align-items-center justify-content-between mb-3">
+      <h5 class="text-muted mb-0">
+        <i class="bx bx-credit-card h3 text-warning align-middle mb-0 me-1"></i>
+        {{title}}
+      </h5>
+      <span class="text-primary font-size-12 fw-medium">Ver detalle <i class="bx bx-right-arrow-alt align-middle"></i></span>
+    </div>
     <div class="row text-center">
       <div class="col-6">
         <p class="text-muted mb-2">Este Mes:</p>
-        <h3 class="mb-0">$ {{totalMes || 0 | number}}</h3>
+        <h3 class="mb-0 tabular-nums">$ {{totalMes || 0 | number}}</h3>
         <p>Total</p>
         <p class="text-muted mb-2">Intereses</p>
-        <h5 class="mb-0">
+        <h5 class="mb-0 tabular-nums">
           <span class="font-size-14 text-muted"></span>
           $ {{interesMes || 0 | number}}
         </h5>
       </div>
-      <div class="col-6 border-left">
+      <div class="col-6 border-start">
         <p class="text-muted mb-2">El mes pasado:</p>
-        <h3 class="mb-0">$ {{totalMesAnt || 0 | number}}</h3>
+        <h3 class="mb-0 tabular-nums">$ {{totalMesAnt || 0 | number}}</h3>
         <p>Total</p>
         <p class="text-muted mb-2">Intereses</p>
-        <h5 class="mb-0">
+        <h5 class="mb-0 tabular-nums">
           <span class="font-size-14 text-muted"></span>
           $ {{interesMesAnt || 0 | number}}
         </h5>
@@ -30,20 +33,20 @@
   <div class="card-body border-top py-2 text-center">
     <ng-container *ngIf="difTotal > 0; else elseTemplate">
       <p class="mb-0">
-        <span class="badge badge-soft-success me-1"><i
+        <span class="badge badge-soft-danger me-1 tabular-nums"><i
             class="bx bx-trending-up align-bottom me-1"
           ></i>
-          + {{difTotal || 0 | number}}</span
+          + $ {{difTotal || 0 | number}}<ng-container *ngIf="porcentajeTotal !== null"> (+{{ porcentajeTotal | number:'1.1-1' }}%)</ng-container></span
         >
         En comparación con el mes anterior
       </p>
   </ng-container>
   <ng-template #elseTemplate>
     <p class="mb-0">
-      <span class="badge badge-soft-danger me-1"><i
+      <span class="badge badge-soft-success me-1 tabular-nums"><i
           class="bx bx-trending-down align-bottom me-1"
         ></i>
-        {{difTotal || 0 | number}}</span
+        $ {{difTotal || 0 | number}}<ng-container *ngIf="porcentajeTotal !== null"> ({{ porcentajeTotal | number:'1.1-1' }}%)</ng-container></span
       >
       En comparación con el mes anterior
     </p>

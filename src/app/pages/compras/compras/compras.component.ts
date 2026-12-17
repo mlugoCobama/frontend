@@ -1,5 +1,6 @@
 import { Component, OnInit } from "@angular/core";
 import { ModalComprasComponent } from "./modal-compras/modal-compras.component";
+import { ModalEntradaPagoComponent } from "../requisiciones-pagos/modal-entrada-pago/modal-entrada-pago.component";
 import { ModalSeguimientoComponent } from "./modal-seguimiento/modal-seguimiento.component";
 import { ModalPreviewOrdenCompraComponent } from "./modal-preview-orden-compra/modal-preview-orden-compra.component";
 import { BsModalRef, BsModalService, ModalOptions } from "ngx-bootstrap/modal";
@@ -253,6 +254,27 @@ export class ComprasComponent implements OnInit {
       this.getAll(this.usuarioSolicita.intercompania, this.mes, this.anio);
     });
     this.modalRef.content.modalCerrado.subscribe(() => {
+      this.modalAbierto = false;
+    });
+  }
+
+  /**
+   * Abre el modal para registrar una nueva entrada de pago
+   */
+  public openModalEntradaPago(): void {
+    this.modalAbierto = true;
+    const modalRef = this.modalService.show(ModalEntradaPagoComponent, {
+      class: 'modal-lg',
+      backdrop: 'static',
+      initialState: {
+        empresas: this.rawEmpresas,
+        empresaDefault: this.usuarioSolicita?.intercompania ?? '',
+        puedeSeleccionarEmpresa: this.tienePermiso('view select emp users compras'),
+        nombreEmpresaActiva: this.usuarioSolicita?.empresa ?? ''
+      }
+    });
+
+    modalRef.onHide?.subscribe(() => {
       this.modalAbierto = false;
     });
   }

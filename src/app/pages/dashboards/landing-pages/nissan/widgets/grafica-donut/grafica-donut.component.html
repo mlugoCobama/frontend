@@ -1,11 +1,11 @@
 <div class="card  rounded-4 shadow-sm">
   <div class="card-body">
     <h5 class="text-muted mb-4">
-      <i class="fas fa-percent h5 text-warning align-middle mb-0 me-1"></i
+      <i class="{{icon}} h4 text-warning align-middle mb-0 me-1"></i
       >{{ title }}
     </h5>
-    <div class="row">
-      <div class="col-lg-4 col-4">
+    <div class="row align-items-center">
+      <div class="col-12 col-md-4 mb-3 mb-md-0">
         <div class="text-muted">
           <div class="mb-4">
             <p>Este mes</p>
@@ -18,13 +18,13 @@
 
             <div>
               <ng-container *ngIf="diferencia > 0; else elseTemplate">
-                <span class="badge badge-soft-success font-size-12 me-1">
-                  + {{ diferencia || 0 | number }}</span
+                <span class="badge font-size-12 me-1" [ngClass]="concepto === 'gasto' ? 'badge-soft-danger' : 'badge-soft-success'">
+                  + {{money}} {{ diferencia || 0 | number }}<ng-container *ngIf="porcentaje !== null"> (+{{ porcentaje | number:'1.1-1' }}%)</ng-container></span
                 >
               </ng-container>
               <ng-template #elseTemplate>
-                <span class="badge badge-soft-danger font-size-12 me-1">
-                  {{money}} {{ diferencia || 0 | number }}</span
+                <span class="badge font-size-12 me-1" [ngClass]="concepto === 'gasto' ? 'badge-soft-success' : 'badge-soft-danger'">
+                  {{money}} {{ diferencia || 0 | number }}<ng-container *ngIf="porcentaje !== null"> ({{ porcentaje | number:'1.1-1' }}%)</ng-container></span
                 >
               </ng-template>
             </div>
@@ -41,7 +41,7 @@
         </div>
       </div>
 
-      <div class="col-lg-8 col-8" >
+      <div class="col-12 col-md-8" >
         <div id="chart_dona_{{ concepto }}"></div>
       </div>
     </div>

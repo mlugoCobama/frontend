@@ -5,11 +5,16 @@
   <div class="mt-2 text-muted">Cargando requisiciones de pago...</div>
 </div>
 
+<div *ngIf="!loading" class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-2 px-1 small text-muted">
+
+
+</div>
+
 <div *ngIf="!loading" class="table-responsive border rounded-4" style="overflow-y: auto; max-height: 62vh;">
   <table class="table table-sm table-bordered table-hover align-middle mb-0">
     <thead class="table-light thead-sticky">
       <tr>
-        <th *ngIf="!modoLectura" class="text-center col-check">
+        <th *ngIf="mostrarChecks" class="text-center col-check">
           <input type="checkbox" class="form-check-input" aria-label="Seleccionar todos" [(ngModel)]="seleccionarTodos"
             (change)="toggleSeleccionarTodos()" />
         </th>
@@ -22,21 +27,24 @@
         <th class="small">Banco</th>
         <th class="small">Cuenta</th>
         <th class="small text-end">Valor factura</th>
+        <th class="small">Rec.</th>
         <th class="small text-end">Total a pagar</th>
         <th class="small">Método de pago</th>
+        <th class="small">Estado</th>
         <th class="small col-observaciones">Observaciones</th>
-        <th *ngIf="!modoLectura" class="small text-center">Acciones</th>
+
+        <th *ngIf="mostrarAcciones" class="small text-center">Acciones</th>
       </tr>
     </thead>
     <tbody>
       <tr *ngIf="filas.length === 0">
-        <td [attr.colspan]="modoLectura ? 12 : 14" class="text-center py-4 text-muted">
+        <td [attr.colspan]="13 + (mostrarChecks ? 1 : 0) + (mostrarAcciones ? 1 : 0)" class="text-center py-4 text-muted">
           {{ mensajeVacio }}
         </td>
       </tr>
 
-      <tr *ngFor="let item of filas; let i = index">
-        <td *ngIf="!modoLectura" class="text-center">
+      <tr *ngFor="let item of filas; let i = index" [ngClass]="{ 'table-secondary opacity-75': item.estatusLinea === 2 || item.estatusLinea === 4 }">
+        <td *ngIf="mostrarChecks" class="text-center">
           <input type="checkbox" class="form-check-input" [attr.aria-label]="'Seleccionar requisición ' + (i + 1)"
             [(ngModel)]="item.seleccionado" (change)="actualizarEstadoSeleccionTodos()" />
         </td>
@@ -60,6 +68,9 @@
         <td class="text-end text-nowrap fw-semibold">
           {{ item.valorFactura | currency:'MXN':'$':'1.2-2' }}
         </td>
+        <td>
+          <i [ngClass]="item.recuperable ? 'text-success' : 'text-danger'" class="fas fa-money-bill-wave-alt mx-1"> </i>
+        </td>
         <td *ngIf="item.mostrarTotal" [attr.rowspan]="item.rowspan"
           class="text-end text-nowrap fw-bold align-middle total-pagar-cell">
           {{ item.totalAPagar | currency:'MXN':'$':'1.2-2' }}
@@ -72,38 +83,98 @@
             {{ item.metodoPago }}
           </span>
         </td>
+        <td class="text-center" [ngClass]="getEstatusItemStyle(item)" [title]="getEstatusItemLabel(item)">
+          <i class="fas fa-circle"></i>
+        </td>
         <td>
-          <ng-container *ngIf="!modoLectura; else obsSoloLectura">
+          <ng-container *ngIf="(mostrarChecks || (modoTesoreria && esPartidaActivaCorte(item))); else obsSoloLectura">
             <textarea rows="1" class="form-control form-control-sm textarea-observaciones"
               [ngClass]="{ 'is-invalid': item.errorObservacion }" placeholder="Agregar comentarios..."
               [(ngModel)]="item.observaciones" (ngModelChange)="limpiarErrorObservacion(item)"></textarea>
             <div *ngIf="item.errorObservacion" class="invalid-feedback d-block">
-              El comentario es obligatorio para rechazar el pago.
+              El comentario es obligatorio para devolver el pago.
             </div>
           </ng-container>
           <ng-template #obsSoloLectura>
             <span class="small">{{ item.observaciones || '—' }}</span>
           </ng-template>
         </td>
-        <td *ngIf="!modoLectura" class="text-center text-nowrap">
-          <button type="button" class="btn btn-sm btn-outline-danger fw-semibold" title="Rechazar pago"
-            (click)="rechazarPago(item)">
-            <i class="fas fa-times-circle "></i>
-          </button>
+        <td *ngIf="mostrarAcciones" class="text-center text-nowrap">
+          <ng-container *ngIf="modoTesoreria; else accionRegistroORechazar">
+            <button
+              *ngIf="esPartidaActivaCorte(item); else badgeLinea"
+              type="button"
+              class="btn btn-sm btn-outline-warning fw-semibold"
+              title="Devolver a pagos pendientes"
+              (click)="devolverPartida(item)"
+            >
+              <i class="fas fa-undo me-1"></i>Devolver
+            </button>
+          </ng-container>
+          <ng-template #accionRegistroORechazar>
+            <ng-container *ngIf="modoRegistroPago; else accionRechazar">
+              <button
+                *ngIf="esPartidaActivaCorte(item); else badgeLinea"
+                type="button"
+                class="btn btn-sm btn-outline-success fw-semibold"
+                title="Registrar pago realizado"
+                (click)="registrarPagoPartida(item)"
+              >
+                <i class="fas fa-check-circle me-1"></i>Pagado
+              </button>
+            </ng-container>
+          </ng-template>
+          <ng-template #badgeLinea>
+            <span
+              class="badge font-size-11"
+              [title]="item.referenciaBancaria ? 'Ref: ' + item.referenciaBancaria : ''"
+              [ngClass]="{
+                'text-warning bg-warning-subtle': item.estatusLinea === 2,
+                'text-success bg-success-subtle': item.estatusLinea === 3,
+                'text-danger bg-danger-subtle': item.estatusLinea === 4
+              }"
+            >
+              {{ getEstatusLineaLabel(item.estatusLinea) }}
+            </span>
+          </ng-template>
+          <ng-template #accionRechazar>
+            <button type="button" class="btn btn-sm btn-outline-danger fw-semibold" title="Rechazar pago"
+              (click)="rechazarPago(item)">
+              <i class="fas fa-times-circle "></i>
+            </button>
+          </ng-template>
         </td>
       </tr>
     </tbody>
     <tfoot *ngIf="filas.length > 0" class="table-light tfoot-sticky">
       <tr class="fw-bold">
-        <td [attr.colspan]="modoLectura ? 8 : 9" class="text-end">Totales:</td>
+        <td [attr.colspan]="8 + (mostrarChecks ? 1 : 0)" class="text-end">Totales:</td>
         <td class="text-end text-nowrap">
           {{ totalValorFactura | currency:'MXN':'$':'1.2-2' }}
         </td>
+        <td></td>
         <td class="text-end text-nowrap total-pagar-cell">
           {{ totalGeneralAPagar | currency:'MXN':'$':'1.2-2' }}
         </td>
-        <td [attr.colspan]="modoLectura ? 2 : 3"></td>
+        <td [attr.colspan]="3 + (mostrarAcciones ? 1 : 0)"></td>
       </tr>
     </tfoot>
   </table>
 </div>
+
+<div *ngIf="!loading" class="d-flex align-items-center justify-content-between border bg-light small rounded-pill p-2 gap-3 mt-4">
+  <div>
+      <span class="fw-semibold text-secondary">Simbología:</span>
+      <span *ngFor="let est of simbologiaEstatus" class="d-inline-flex align-items-center gap-1 ms-1">
+        <i class="fas fa-circle" [ngClass]="est.colorClass"></i>
+        <span>{{ est.label }}</span>
+      </span>
+    </div>
+    <div class="d-inline-flex align-items-center gap-2">
+        <i class="fas fa-money-bill-wave-alt text-success" title="El costo se traslada al cliente"></i>
+        <span>Recuperable</span>
+        <i class="fas fa-money-bill-wave-alt text-danger" title="Pagado por la empresa"></i>
+        <span>No Recuperable</span>
+    </div>
+</div>
+

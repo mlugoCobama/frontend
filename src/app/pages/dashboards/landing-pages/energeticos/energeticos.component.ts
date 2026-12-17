@@ -36,6 +36,7 @@ export class EnergeticosComponent implements OnInit {
   public dataTotalAnioAnt: any;
 
   public isLoad: boolean = true;
+  public hasError: boolean = false;
 
   public meses = dataMeses;
 
@@ -55,27 +56,63 @@ export class EnergeticosComponent implements OnInit {
 
   public nombreMes: any;
   public anioActual: any;
-  public fecha:any = new Date();
+  public fecha: any = new Date();
+  public mesSeleccionado: string = '';
+  public anioSeleccionado: string = '';
+  public divisionSeleccionada: string = 'all';
+  public anios: string[] = [];
+  private anioSistema: number = new Date().getFullYear();
+  private mesSistema: number = new Date().getMonth();
 
   // Recupera los datos en base a la fecha actual
   private getDataAnual() {
-      // let fecha = new Date();
-      // this.fecha.setMonth(this.fecha.getMonth()-1);
+      this.anios = Array.from(
+        { length: this.anioSistema - 2022 },
+        (_, i) => String(2023 + i)
+      );
       let mes = this.fecha.getMonth();
       let anio = this.datepipe.transform(this.fecha, "y");
-      this.consultarDatos((mes+1), anio);
-      // this.nombreMes = this.meses[Number(mes)]["nombre"];
-      // this.anioActual = anio;
+      this.anioSeleccionado = anio;
+      this.consultarDatos((mes + 1), anio, this.divisionSeleccionada);
   }
 
-  /**
-   * Recupera los datos a consultar y los coloca en el local storage
-   * Si hay datos para el mes almacena en el local storage
-   * Si no hay datos busca de nuevo y resta un mes
-   * @param mes
-   * @param anio
-   */
+  public onChangeFiltro(select: string, value: string) {
+    if (select === 'selectMes') {
+      this.mesSeleccionado = value;
+    } else {
+      this.anioSeleccionado = value;
+    }
+  }
+
+  public onChangeDivision(value: string) {
+    this.divisionSeleccionada = value;
+    this.filtrarPeriodo();
+  }
+
+  public filtrarMeses(mes: string): boolean {
+    return Number(this.anioSeleccionado) === this.anioSistema && Number(mes) > this.mesSistema;
+  }
+
+  public filtrarPeriodo() {
+    if (!this.mesSeleccionado || !this.anioSeleccionado) {
+      return;
+    }
+    this.consultarDatos(Number(this.mesSeleccionado) + 1, this.anioSeleccionado, this.divisionSeleccionada);
+  }
+
+  public reintentar() {
+    this.isLoad = true;
+    this.hasError = false;
+    if (this.mesSeleccionado && this.anioSeleccionado) {
+      this.filtrarPeriodo();
+    } else {
+      this.getDataAnual();
+    }
+  }
+
   consultarDatos(mes, anio, division = "all"){
+    this.isLoad = true;
+    this.hasError = false;
     this.energerticosGaseras.getAnual(1, mes, anio, division).subscribe(
       (data: ResponseEnergeticosGaseras) => {
         if (data.success) {
@@ -90,13 +127,19 @@ export class EnergeticosComponent implements OnInit {
           const mes = this.dataMesActual.find((registro) => registro.id != "Total");
           const periodo =  mes.fecha.split("-")
           this.nombreMes = this.meses[periodo[1]-1]["nombre"];
+          this.mesSeleccionado = periodo[1];
           this.anioActual = periodo[2];
+          this.anioSeleccionado = periodo[2];
           this.alertService.alertError(data.message, data.success);
         } else {
+          this.isLoad = false;
+          this.hasError = true;
           this.alertService.alertError(data.message, data.success);
         }
       },
       (error) => {
+        this.isLoad = false;
+        this.hasError = true;
         this.alertService.alertError(error, false);
       }
     );

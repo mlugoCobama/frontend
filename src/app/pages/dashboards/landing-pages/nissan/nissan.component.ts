@@ -39,6 +39,7 @@ export class NissanComponent implements OnInit {
   public dataTotalAnioAnt: any;
 
   public isLoad: boolean = true;
+  public hasError: boolean = false;
 
   public meses = dataMeses;
 
@@ -46,7 +47,13 @@ export class NissanComponent implements OnInit {
 
   public anioActual: any;
 
-  public fecha:any = new Date(); 
+  public fecha: any = new Date();
+  public mesSeleccionado: string = '';
+  public anioSeleccionado: string = '';
+  public anios: string[] = [];
+  public seccionActiva: 'all' | 'comercial' | 'postventa' | 'finanzas' | 'metas' = 'all';
+  private anioSistema: number = new Date().getFullYear();
+  private mesSistema: number = new Date().getMonth();
 
   constructor(
     public alertService: AlertErrorService,
@@ -63,18 +70,56 @@ export class NissanComponent implements OnInit {
 
   // Recupera los datos en base a la fecha actual
   private getDataAnual() {
+      this.anios = Array.from(
+        { length: this.anioSistema - 2022 },
+        (_, i) => String(2023 + i)
+      );
       let mes = this.fecha.getMonth();
       let anio = this.datepipe.transform(this.fecha, "y");
-      
+      this.anioSeleccionado = anio;
       this.consultarDatos((mes + 1), anio);
   }
 
-  /**
-   * Recupera los datos a consultar y los coloca en el local storage
-   * @param mes 
-   * @param anio 
-   */
+  public setSeccion(seccion: 'all' | 'comercial' | 'postventa' | 'finanzas' | 'metas') {
+    this.seccionActiva = seccion;
+  }
+
+  public mostrarSeccion(seccion: 'comercial' | 'postventa' | 'finanzas' | 'metas'): boolean {
+    return this.seccionActiva === 'all' || this.seccionActiva === seccion;
+  }
+
+  public onChangeFiltro(select: string, value: string) {
+    if (select === 'selectMes') {
+      this.mesSeleccionado = value;
+    } else {
+      this.anioSeleccionado = value;
+    }
+  }
+
+  public filtrarMeses(mes: string): boolean {
+    return Number(this.anioSeleccionado) === this.anioSistema && Number(mes) > this.mesSistema;
+  }
+
+  public filtrarPeriodo() {
+    if (!this.mesSeleccionado || !this.anioSeleccionado) {
+      return;
+    }
+    this.consultarDatos(Number(this.mesSeleccionado) + 1, this.anioSeleccionado);
+  }
+
+  public reintentar() {
+    this.isLoad = true;
+    this.hasError = false;
+    if (this.mesSeleccionado && this.anioSeleccionado) {
+      this.filtrarPeriodo();
+    } else {
+      this.getDataAnual();
+    }
+  }
+
   consultarDatos(mes: any, anio: any){
+    this.isLoad = true;
+    this.hasError = false;
     this.agencias.getAnual(3, mes, anio).subscribe(
       (data: ResponseAgenciasNissan) => {
         if (data.success) {
@@ -90,13 +135,19 @@ export class NissanComponent implements OnInit {
           const mes = this.dataMesActual.find((registro) => registro.id != "Total");
           const periodo =  mes.fecha.split("-")
           this.nombreMes = this.meses[periodo[1]-1]["nombre"];
+          this.mesSeleccionado = periodo[1];
           this.anioActual = periodo[2];
+          this.anioSeleccionado = periodo[2];
           
         } else {
+          this.isLoad = false;
+          this.hasError = true;
           this.alertService.alertError(data.message, data.success);
         }
       },
       (error) => {
+        this.isLoad = false;
+        this.hasError = true;
         this.alertService.alertError(error, false);
       }
     );

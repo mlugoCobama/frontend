@@ -4,7 +4,7 @@
             <div class="float-end">
 
             </div>
-            <h4 class="card-title mb-4">{{title | titlecase }}</h4>
+            <h4 class="card-title mb-4"><i class="{{icon}} h4 text-warning align-middle mb-0 me-1"></i>{{title | titlecase }}</h4>
         </div>
 
         <div class="row">
@@ -21,10 +21,10 @@
 
                         <div>
                             <ng-container *ngIf="diferencia > 0; else elseTemplate">
-                                <span class="badge badge-soft-success font-size-12 me-1"> + {{ diferencia | number }}</span>
+                                <span class="badge badge-soft-success font-size-12 me-1"> + {{ money }} {{ diferencia | number }}<ng-container *ngIf="porcentaje !== null"> (+{{ porcentaje | number:'1.1-1' }}%)</ng-container></span>
                             </ng-container>
                             <ng-template #elseTemplate>
-                                <span class="badge badge-soft-danger font-size-12 me-1"> {{ diferencia | number }}</span>
+                                <span class="badge badge-soft-danger font-size-12 me-1"> {{ money }} {{ diferencia | number }}<ng-container *ngIf="porcentaje !== null"> ({{ porcentaje | number:'1.1-1' }}%)</ng-container></span>
                             </ng-template>
 
                         </div>

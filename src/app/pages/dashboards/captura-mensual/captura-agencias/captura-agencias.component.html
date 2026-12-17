@@ -2,7 +2,7 @@
   <div class="col-12">
     <div
       class="page-title-box d-flex align-items-center justify-content-between">
-      <h4 class="mb-0 font-size-18"></h4>
+      <h4 class="mb-0 font-size-18">Captura Mensual - Agencias Nissan</h4>
       <div class="page-title-right">
         <ol class="breadcrumb m-0">
           <ng-container>
@@ -27,41 +27,37 @@
       </div>
     </div>
     <div class="card-body">
-      <div class="row">
-        <div class="col-3">
+      <div class="row g-2 align-items-end">
+        <div class="col-12 col-md-4">
           <label class="form-label">Mes:</label>
           <select
-            class="form-control form-control-sm"
+            class="form-select form-select-sm"
             (change)="onSelectedMes($event.target.value)"
           >
             <option value="0" default>Selecciona un mes</option>
             <option value="{{ mes.mes }}" *ngFor="let mes of meses">
-              {{ mes.nombre }}
+              {{ mes.nombre | titlecase }}
             </option>
           </select>
           <div *ngIf="!mes">
             <div class="text-danger text-sm">Selecciona un mes</div>
           </div>
         </div>
-        <div class="col-3">
+        <div class="col-12 col-md-4">
           <label class="form-label">Año:</label>
           <select
-            #anios
-            class="form-control form-control-sm"
+            #aniosSelect
+            class="form-select form-select-sm"
             (change)="onSelectedAnio($event.target.value)"
           >
             <option value="0" default>Selecciona un año</option>
-            <option value="2022">2022</option>
-            <option value="2023">2023</option>
-            <option value="2024">2024</option>
-            <option value="2025">2025</option>
-            <option value="2026">2026</option>
+            <option *ngFor="let a of anios" [value]="a">{{ a }}</option>
           </select>
           <div *ngIf="!anio">
             <div class="text-danger text-sm">Selecciona un año</div>
           </div>
         </div>
-        <div class="col-3 mt-4">
+        <div class="col-12 col-md-4 d-flex flex-wrap gap-1">
           <button
             type="submit"
             class="btn btn-info btn-sm me-1"
@@ -74,7 +70,7 @@
             </div>
             <div *ngIf="isDisabled">
               <div class="spinner-grow spinner-grow-sm" role="status">
-                <span class="visually-hidden">Loading...</span>
+                <span class="visually-hidden">Cargando...</span>
               </div>
               Buscando
             </div>
@@ -103,21 +99,34 @@
       <!-- TABLA PARA VER INFORMACIÓN Y CARGAR DATOS -->
       <div class="row" *ngIf="showTable">
         <form>
-          <!-- <p *ngIf="showInstructions" class="text-center">
-            <i class="fas fa-paste"></i>&nbsp;<strong
-              >Pega aquí tu tabla de excel</strong
-            >
-          </p> -->
-
-          <div class="d-flex justify-content-center" *ngIf="!isLoad">
-            <div class="spinner-border" role="status">
-              <span class="visually-hidden">Loading...</span>
+          <div class="d-flex justify-content-center py-4" *ngIf="!isLoad">
+            <div class="spinner-border text-primary" role="status">
+              <span class="visually-hidden">Cargando...</span>
             </div>
           </div>
 
+          <!-- Zona visual de pegado desde Excel -->
+          <div class="mb-3" *ngIf="showInstructions && isLoad">
+            <div class="border border-2 border-primary-subtle rounded-4 p-4 text-center bg-light" style="border-style: dashed !important; cursor: pointer;" (click)="clickPaste()">
+              <i class="bx bx-spreadsheet text-primary" style="font-size: 2.25rem;"></i>
+              <h6 class="mt-2 mb-1">Pega aquí tu tabla de Excel</h6>
+              <p class="text-muted font-size-13 mb-3">Copia los conceptos y sucursales desde tu hoja de cálculo y haz clic para previsualizar los datos antes de guardar.</p>
+              <button type="button" class="btn btn-success btn-sm" (click)="$event.stopPropagation(); clickPaste()">
+                <i class="bx bx-paste me-1"></i>Pegar desde portapapeles
+              </button>
+            </div>
+          </div>
+
+          <!-- Aviso de datos pegados listos para guardar -->
+          <div class="mb-2" *ngIf="!showInstructions && isLoad && showBtnAccion">
+            <div class="alert alert-success py-2 px-3 d-flex align-items-center justify-content-between mb-0 rounded-3">
+              <span><i class="bx bx-check-circle me-1"></i>Se detectaron <strong>{{ dataMesAgencias?.length || 0 }}</strong> filas listas para {{ accion | lowercase }}. Revisa la vista previa antes de confirmar.</span>
+            </div>
+          </div>
+
+          <div class="table-responsive" *ngIf="!showInstructions && isLoad">
           <table
-            *ngIf="!showInstructions && isLoad"
-            class="table table-sm table-bordered"
+            class="table table-sm table-bordered table-hover align-middle"
           >
             <thead class="text-center table-light">
               <tr *ngIf="existInfo" class="text-center">
@@ -147,6 +156,7 @@
               </tr>
             </tbody>
           </table>
+          </div>
         </form>
       </div>
     </div>

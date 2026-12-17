@@ -31,6 +31,8 @@ public title: any;
 public totalMes: number = 0;
 public totalMesAnt: number = 0;
 public diferencia: number = 0;
+public porcentaje: number | null = null;
+public icon: string = 'bx bx-pie-chart-alt-2';
 
 public conceptos: any = [];
 public simbolo:  any = [];
@@ -196,6 +198,7 @@ public options = {
       this.totalMes = totales.reduce((a, b) => {return a + b}, 0);
       this.totalMesAnt = totalesMA.reduce((a, b) => {return a + b}, 0);
       this.diferencia = this.totalMes - this.totalMesAnt;
+      this.porcentaje = this.totalMesAnt !== 0 && !isNaN(this.totalMesAnt) ? (this.diferencia / Math.abs(this.totalMesAnt)) * 100 : null;
     }
 
     private setTitle() {
@@ -203,22 +206,26 @@ public options = {
           case 'ventas_postventa':
             this.title = 'Ventas de post venta';
             this.conceptos = ['ventas_servicio', 'refacciones_mostrador','refacciones_hyp','refacciones_servicio'];
-            this.simbolo = "$"
+            this.simbolo = "$";
+            this.icon = 'bx bx-wrench';
             break;
           case 'inventarios':
             this.title = 'Inventarios';
             this.conceptos = ['inventario_nuevos', 'inventario_refacciones','inventario_seminuevos'];
-            this.simbolo = ""
+            this.simbolo = "";
+            this.icon = 'bx bx-package';
             break;
           case 'utilidad_area':
-            this.title = 'Utilidad por area';
+            this.title = 'Utilidad por área';
             this.conceptos = ['area_postventa', 'area_comercial'];
-            this.simbolo = "$"
+            this.simbolo = "$";
+            this.icon = 'bx bx-trending-up';
             break;
           case 'personal':
             this.title = 'Personal';
             this.conceptos = ['personal_ventas', 'personal_usados', 'personal_refacciones', 'personal_servicios', 'personal_admin', 'personal_apvs'];
-            this.simbolo = ""
+            this.simbolo = "";
+            this.icon = 'bx bx-group';
             break;
         default:
           break;

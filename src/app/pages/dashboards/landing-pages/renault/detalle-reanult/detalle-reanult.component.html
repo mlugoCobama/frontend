@@ -5,11 +5,11 @@
     >
       <div>
         <a [routerLink]="['../../reanult']" class="btn btn-primary btn-sm">
-          <i class="bx bx-arrow-back"></i> Atras</a
+          <i class="bx bx-arrow-back"></i> Atrás</a
         >
         <br />
         <h4 class="mb-0 font-size-18 pt-2">
-          Renault - {{ titulo }} / {{ nombreMes }} {{ anioSeleccionado }}
+          Renault - {{ titulo | titlecase }} / {{ nombreMes }} {{ anioSeleccionado }}
         </h4>
       </div>
 
@@ -17,12 +17,9 @@
         <ol class="breadcrumb m-0">
           <ng-container>
             <li class="breadcrumb-item">
-              <a [routerLink]="['../../reanult']">Home</a>
+              <a [routerLink]="['../../reanult']">Renault</a>
             </li>
-            <li class="breadcrumb-item">
-              <a href="javascript: void(0);">Detalle {{ titulo }}</a>
-            </li>
-            <li class="breadcrumb-item active">Renault</li>
+            <li class="breadcrumb-item active">Detalle {{ titulo | titlecase }}</li>
           </ng-container>
         </ol>
       </div>
@@ -32,7 +29,7 @@
 
 <div class="d-flex justify-content-center" *ngIf="isLoad">
   <div class="spinner-border text-primary" role="status">
-    <span class="visually-hidden">Loading...</span>
+    <span class="visually-hidden">Cargando...</span>
   </div>
 </div>
 
@@ -64,10 +61,7 @@
               [value]="anioSeleccionado"
             >
               <option selected disabled>Selecciona un año</option>
-              <option value="2023">2023</option>
-              <option value="2024">2024</option>
-              <option value="2025">2025</option>
-              <option value="2026">2026</option>
+              <option *ngFor="let a of anios" [value]="a" [selected]="anioSeleccionado === a">{{ a }}</option>
             </select>
           </div>
           <div class="col">

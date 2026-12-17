@@ -15,6 +15,13 @@ export interface CrearRequisicionPagoPayload {
   partidas: PartidaRequisicionPagoPayload[];
 }
 
+export type TipoGerenciaAutorizacion = 'gerencia_administrativa' | 'gerencia_general';
+
+export interface UsuarioFirmaCorte {
+  id: number;
+  name: string;
+}
+
 export interface RequisicionPagoCorte {
   id: number;
   folio_corte: string;
@@ -25,7 +32,12 @@ export interface RequisicionPagoCorte {
   cuenta_contable_pago: string;
   observaciones_tesoreria?: string;
   monto_total: number;
+  estatus_id?: number;
   estatus: string;
+  solicita?: UsuarioFirmaCorte | null;
+  reviso?: UsuarioFirmaCorte | null;
+  autorizo?: UsuarioFirmaCorte | null;
+  aplico?: UsuarioFirmaCorte | null;
   pagos?: RequisicionPago[];
   detalles?: RequisicionPago[];
 }
@@ -33,6 +45,7 @@ export interface RequisicionPagoCorte {
 export interface RequisicionPago {
   id?: number;
   obligacion_id?: number;
+  detalleId?: number;
   seleccionado: boolean;
   descripcion: string;
   cuentaContable: string;
@@ -45,8 +58,15 @@ export interface RequisicionPago {
   banco: string;
   cuenta: string;
   valorFactura: number;
+  saldoPendiente?: number;
+  montoAPagar?: number;
   metodoPago: string;
   observaciones: string;
+  estatus?: number;
+  estatusLinea?: number;
+  referenciaBancaria?: string | null;
+  fechaPagoReal?: string | null;
+  recuperable: boolean;
 }
 
 export interface RequisicionPagoFila extends RequisicionPago {

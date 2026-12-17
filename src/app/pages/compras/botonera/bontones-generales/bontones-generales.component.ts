@@ -16,10 +16,12 @@ export class BontonesGeneralesComponent {
   @Input() solicitudSelecionada:any = null;
   @Input() showBtnAdd:boolean = false;
   @Input() showBtnSolicitudPago = false;
+  @Input() showBtnEntradaPago = false;
   @Output() btnDescargarOC = new EventEmitter<void>();
   @Output() regresar = new EventEmitter<void>();
   @Output() openModalNuevo = new EventEmitter<void>();
   @Output() openModalSolicitudPago = new EventEmitter<void>();
+  @Output() openModalEntradaPago = new EventEmitter<void>();
 
   public clickDescargar() {
       this.btnDescargarOC.emit();
@@ -35,6 +37,10 @@ export class BontonesGeneralesComponent {
 
   public clickSolicitudPago() {
       this.openModalSolicitudPago.emit();
+  }
+
+  public clickEntradaPago() {
+      this.openModalEntradaPago.emit();
   }
 
   public puedeCrearSolicitud(): boolean {

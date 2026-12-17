@@ -31,7 +31,8 @@
                 [showBtnAdd]="tienePermiso('show btn compras generales')"
                 [solicitudSelecionada]="solicitudSelecionada" (btnDescargarOC)="btnDescargarOC()"
                 (regresar)="regresar()" (openModalNuevo)="openModalNuevo()"
-                [showBtnSolicitudPago]="tienePermiso('show btn solicitud pago')"></app-bontones-generales>
+                [showBtnEntradaPago]="tienePermiso('show btn solicitud pago')"
+                (openModalEntradaPago)="openModalEntradaPago()"></app-bontones-generales>
             </div>
           </div>
         </div>

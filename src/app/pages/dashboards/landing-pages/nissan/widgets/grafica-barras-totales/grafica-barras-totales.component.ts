@@ -28,6 +28,7 @@ export class GraficaBarrasTotalesComponent implements AfterViewInit {
   public money: string = "";
 
   public diferencia: number = 0;
+  public porcentaje: number | null = null;
   public totalMes: number = 0;
   public totalMesAnt: number = 0;
 
@@ -121,6 +122,7 @@ export class GraficaBarrasTotalesComponent implements AfterViewInit {
     this.totalMes = this.dataSerie.reduce((a, b) => {return a + b}, 0)
     this.totalMesAnt = this.dataSerieMA.reduce((a, b) => {return a + b}, 0)
     this.diferencia =  this.totalMes - this.totalMesAnt;
+    this.porcentaje = this.totalMesAnt !== 0 && !isNaN(this.totalMesAnt) ? (this.diferencia / Math.abs(this.totalMesAnt)) * 100 : null;
   }
   
   /**

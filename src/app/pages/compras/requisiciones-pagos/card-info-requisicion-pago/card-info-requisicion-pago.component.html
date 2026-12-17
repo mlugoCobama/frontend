@@ -2,26 +2,26 @@
     <div class="card-body">
       <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 pb-2 mb-3 border-bottom">
         <div class="d-flex align-items-center gap-2">
-          <span class="fw-bold text-primary">{{ corteSeleccionado.folio_corte }}</span>
-          <span class="badge font-size-11 fw-semibold" [ngClass]="getEstatusBadgeClass(corteSeleccionado.estatus)">
-            {{ corteSeleccionado.estatus }}
+          <span class="fw-bold text-primary">{{ corteSeleccionado?.folio_corte }}</span>
+          <span class="badge font-size-11 fw-semibold" [ngClass]="getEstatusBadgeClass(corteSeleccionado?.estatus)">
+            {{ corteSeleccionado?.estatus }}
           </span>
         </div>
         <div class="d-flex flex-wrap gap-3 small text-muted">
           <span>
             <strong class="text-secondary">Elaboración:</strong>
-            {{ corteSeleccionado.fecha_elaboracion ? (corteSeleccionado.fecha_elaboracion | date:'dd/MM/yyyy') : 'N/D'
+            {{ corteSeleccionado?.fecha_elaboracion ? (corteSeleccionado?.fecha_elaboracion | date:'dd/MM/yyyy') : 'N/D'
             }}
           </span>
           <span>
             <strong class="text-secondary">Programada pago:</strong>
-            {{ corteSeleccionado.fecha_programada_pago ? (corteSeleccionado.fecha_programada_pago | date:'dd/MM/yyyy') :
+            {{ corteSeleccionado?.fecha_programada_pago ? (corteSeleccionado?.fecha_programada_pago | date:'dd/MM/yyyy') :
             'N/D' }}
           </span>
           <span>
             <strong class="text-secondary">Monto total:</strong>
             <span class="fw-bold text-dark">
-              {{ corteSeleccionado.monto_total | currency:'MXN':'$':'1.2-2' }}
+              {{ corteSeleccionado?.monto_total | currency:'MXN':'$':'1.2-2' }}
             </span>
           </span>
         </div>
@@ -31,30 +31,154 @@
         <div class="col-md-3">
           <label class="form-label small fw-semibold text-secondary mb-1">Empresa</label>
           <div class="form-control form-control-sm bg-light">
-            {{ corteSeleccionado.empresa || 'N/D' }}
+            {{ corteSeleccionado?.empresa || 'N/D' }}
           </div>
         </div>
 
         <div class="col-md-3">
           <label class="form-label small fw-semibold text-secondary mb-1">Institución financiera</label>
           <div class="form-control form-control-sm bg-light">
-            {{ corteSeleccionado.institucion_financiera_pago || 'N/D' }}
+            {{ corteSeleccionado?.institucion_financiera_pago || 'N/D' }}
           </div>
         </div>
 
         <div class="col-md-2">
           <label class="form-label small fw-semibold text-secondary mb-1">Cuenta contable</label>
           <div class="form-control form-control-sm bg-light font-monospace">
-            {{ corteSeleccionado.cuenta_contable_pago || 'N/D' }}
+            {{ corteSeleccionado?.cuenta_contable_pago || 'N/D' }}
           </div>
         </div>
 
         <div class="col-md-4">
           <label class="form-label small fw-semibold text-secondary mb-1">Observaciones (Tesorería)</label>
           <div class="form-control form-control-sm bg-light">
-            {{ corteSeleccionado.observaciones_tesoreria || 'Sin observaciones' }}
+            {{ corteSeleccionado?.observaciones_tesoreria || 'Sin observaciones' }}
           </div>
         </div>
+      </div>
+
+      <!-- Cadena de firmas / autorizaciones -->
+      <div class="border-top mt-3 pt-3 d-flex flex-wrap justify-content-between align-items-center gap-3">
+        <div class="d-flex flex-wrap gap-3">
+          <div>
+            <span class="text-secondary small">Solicitó:</span>
+            <span class="ms-1 text-dark small fw-semibold ">{{ corteSeleccionado?.solicita?.name || 'N/D' }}</span>
+          </div>
+
+          <div>
+            <span class="text-secondary small">Gerencia Administrativa:</span>
+            <span *ngIf="corteSeleccionado?.reviso; else pendienteGA" class="badge text-success bg-success-subtle ms-1  fw-semibold">
+              <i class="fas fa-check-circle me-1"></i>{{ corteSeleccionado?.reviso.name }}
+            </span>
+            <ng-template #pendienteGA>
+              <span class="badge text-warning bg-warning-subtle ms-1 fw-semibold">Pendiente</span>
+            </ng-template>
+          </div>
+
+          <div>
+            <span class="text-secondary small">Gerencia General:</span>
+            <span *ngIf="corteSeleccionado?.autorizo; else pendienteGG" class="badge text-success bg-success-subtle ms-1  fw-semibold">
+              <i class="fas fa-check-circle me-1"></i>{{ corteSeleccionado?.autorizo.name }}
+            </span>
+            <ng-template #pendienteGG>
+              <span class="badge text-warning bg-warning-subtle ms-1  fw-semibold">Pendiente</span>
+            </ng-template>
+          </div>
+
+          <div *ngIf="corteSeleccionado?.aplico">
+            <span class="text-secondary fw-semibold small">Aplicó Tesorería:</span>
+            <span class="badge text-primary bg-primary-subtle ms-1 fw-semibold">
+              <i class="fas fa-check-double me-1"></i>{{ corteSeleccionado?.aplico.name }}
+            </span>
+          </div>
+        </div>
+
+        <div *ngIf="puedeAutorizarGA || puedeAutorizarGG" class="d-flex flex-wrap gap-2">
+          <button
+            *ngIf="puedeAutorizarGA"
+            type="button"
+            class="btn btn-info btn-sm rounded-4 fw-semibold"
+            [disabled]="autorizando"
+            (click)="onAutorizar('gerencia_administrativa')"
+          >
+            <ng-container *ngIf="!autorizando; else spinnerAuto">
+              <i class="fas fa-shield-alt me-1"></i>Autorizar: Gerencia Administrativa
+            </ng-container>
+          </button>
+
+          <button
+            *ngIf="puedeAutorizarGG"
+            type="button"
+            class="btn btn-primary btn-sm rounded-4 fw-semibold"
+            [disabled]="autorizando"
+            (click)="onAutorizar('gerencia_general')"
+          >
+            <ng-container *ngIf="!autorizando; else spinnerAuto">
+              <i class="fas fa-shield-alt me-1"></i>Autorizar: Gerencia General
+            </ng-container>
+          </button>
+        </div>
+      </div>
+
+      <ng-template #spinnerAuto>
+        <span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>
+        Autorizando...
+      </ng-template>
+
+      <!-- Panel de Tesorería (solo cuando el corte ya está AUTORIZADO y el usuario tiene permiso) -->
+      <div *ngIf="puedeOperarTesoreria" class="border-top mt-3 pt-3">
+        <div class="row g-2 align-items-end">
+          <div class="col-md-9">
+            <label for="obsTesoreriaPago" class="form-label small fw-semibold text-secondary mb-1">
+              Comentarios de Tesorería para envío a pago
+            </label>
+            <textarea
+              id="obsTesoreriaPago"
+              rows="2"
+              class="form-control form-control-sm"
+              [(ngModel)]="observacionesTesoreriaInput"
+              placeholder="Agrega observaciones o instrucciones de pago de Tesorería..."
+            ></textarea>
+          </div>
+          <div class="col-md-3 d-grid">
+            <button
+              type="button"
+              class="btn btn-success btn-sm rounded-4 fw-semibold"
+              [disabled]="aplicandoPago"
+              (click)="onEnviarAPago()"
+            >
+              <ng-container *ngIf="!aplicandoPago; else spinnerPago">
+                <i class="fas fa-money-check-alt me-1"></i>Enviar a pago
+              </ng-container>
+            </button>
+          </div>
+        </div>
+        <ng-template #spinnerPago>
+          <span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>
+          Enviando a pago...
+        </ng-template>
+      </div>
+
+      <!-- Panel de Encargado de Pagos (solo cuando el corte está ENVIADO A PAGO y el usuario tiene permiso) -->
+      <div *ngIf="puedeRegistrarPagos" class="border-top mt-3 pt-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <div class="small text-muted">
+          <i class="fas fa-info-circle text-primary me-1"></i>
+          Registra cada pago individualmente en la tabla inferior o marca todas las partidas pendientes como pagadas.
+        </div>
+        <button
+          type="button"
+          class="btn btn-success btn-sm rounded-4 fw-semibold"
+          [disabled]="registrandoPago"
+          (click)="onMarcarTodoPagado()"
+        >
+          <ng-container *ngIf="!registrandoPago; else spinnerRegistroPago">
+            <i class="fas fa-check-double me-1"></i>Marcar todas como pagadas
+          </ng-container>
+        </button>
+        <ng-template #spinnerRegistroPago>
+          <span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>
+          Registrando pagos...
+        </ng-template>
       </div>
     </div>
   </div>

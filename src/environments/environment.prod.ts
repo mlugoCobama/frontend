@@ -23,5 +23,4 @@ export const environment = {
   urlApiCodigoPostal: 'https://apicodigospostales.com/v1/',
   withCredentials: true,
   apiBiometricosUrl: 'http://192.168.22.226:8083/api/',
-  apiArchivos: 'http://cobamaservices.homelinux.org/api/',
 };

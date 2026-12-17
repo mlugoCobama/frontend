@@ -11,7 +11,7 @@ const routes: Routes = [
   { path: 'pages',  loadChildren: () => import('./extrapages/extrapages.module').then(m => m.ExtrapagesModule), canActivate: [AuthGuard] },
   { path: 'ucoip', component: LayoutComponent, loadChildren: () => import('./pages/ucoip/ucoip.module').then(m => m.UcoipModule), canActivate: [AuthGuard], data: {permission: 'view modulo ucoip'}  },
   { path: 'dashboard', component: LayoutComponent, loadChildren: () => import('./pages/dashboards/dashboards.module').then(m => m.DashboardsModule), canActivate: [AuthGuard], data: {permission: 'view modulo dashboard'} },
-  { path: 'compras', component: LayoutComponent, loadChildren: () => import('./pages/compras/compras.module').then(m => m.ComprasModule), canActivate: [AuthGuard], data: {permission: 'view modulo compras'} },
+  { path: 'compras', component: LayoutComponent, loadChildren: () => import('./pages/compras/compras.module').then(m => m.ComprasModule), canActivate: [AuthGuard] },
   { path: 'macro', component: LayoutComponent, loadChildren: () => import('./pages/macro/macro.module').then(m => m.MacroModule), canActivate: [AuthGuard], data: {permission: 'view modulo macro taller'} },
   { path: 'capacitacion-as', component: LayoutComponent, loadChildren: () => import('./pages/capacitacion-as/capacitacion-as.module').then(m => m.CapacitacionAsModule), canActivate: [AuthGuard], data: {permission: 'view modulo capacitacion as'} },
   { path: 'tarjetas-de-cliente', component: LayoutComponent, loadChildren: () => import('./pages/tarjeta-de-clientes/tarjeta-de-clientes.module').then(m => m.TarjetaDeClientesModule)},

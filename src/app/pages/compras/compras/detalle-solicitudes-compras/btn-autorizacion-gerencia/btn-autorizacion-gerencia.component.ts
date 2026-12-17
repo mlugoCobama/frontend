@@ -86,7 +86,7 @@ export class BtnAutorizacionGerenciaComponent {
   public mostrarOpcionesSecundarias(): boolean {
     return (
       this.validarEmpresaUsuario() &&
-      (this.tienePermiso("view btn cancelar admins") || this.tienePermiso("view btn recotizar"))
+      (this.tienePermiso("view btn cancelar admins") || this.tienePermiso("view btn solicitar recotizacion"))
     );
   }
 

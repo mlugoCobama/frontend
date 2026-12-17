@@ -24,14 +24,17 @@ export class TotalesUtilidadGraficaComponent implements AfterViewInit {
   @Input() color: string;
 
   public title: string;
+  public icon: string = 'bx bx-car';
 
   public money: string  = '';
   public concepto2: string;
   public diferencia: number = 0;
+  public porcentaje: number | null = null;
   public totalMes: number = 0;
   public totalMesAnt: number = 0;
 
   public diferencia1: number = 0;
+  public porcentaje1: number | null = null;
   public totalMes1: number = 0;
   public totalMesAnt1: number = 0;
 
@@ -100,8 +103,13 @@ export class TotalesUtilidadGraficaComponent implements AfterViewInit {
     // console.log(acumuladoMes);
     this.totalMesAnt = this.dataMesAnterior.find((registro) => registro.estacion === "Total");
     this.diferencia = this.totalMes[this.concepto] - this.totalMesAnt[this.concepto];
+    const valorAnt = Number(this.totalMesAnt[this.concepto]);
+    this.porcentaje = valorAnt !== 0 && !isNaN(valorAnt) ? (this.diferencia / Math.abs(valorAnt)) * 100 : null;
     this.concepto2 = `utilidad_${this.concepto}`
     this.diferencia1 = this.totalMes[this.concepto2] - this.totalMesAnt[this.concepto2];
+    const valorAnt1 = Number(this.totalMesAnt[this.concepto2]);
+    this.porcentaje1 = valorAnt1 !== 0 && !isNaN(valorAnt1) ? (this.diferencia1 / Math.abs(valorAnt1)) * 100 : null;
+    this.icon = (this.concepto === 'servicio' || this.concepto === 'hyp') ? 'bx bx-wrench' : 'bx bx-car';
 
     this.options.series[0]['name'] = 'Utilidad Bruta';
     this.options.series[0]['data'] = this.dataSerie1;

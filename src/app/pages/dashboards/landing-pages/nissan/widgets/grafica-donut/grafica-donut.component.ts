@@ -25,6 +25,8 @@ export class GraficaDonutComponent implements AfterViewInit {
   public totalMes: number = 0;
   public totalMesAnt: number = 0;
   public diferencia: number = 0;
+  public porcentaje: number | null = null;
+  public icon: string = 'bx bx-pie-chart-alt-2';
 
   public total2: string = "0";
   private labels: any;
@@ -175,6 +177,7 @@ export class GraficaDonutComponent implements AfterViewInit {
     this.totalMesAnt = totalMA[this.concepto];
 
     this.diferencia = this.totalMes - this.totalMesAnt;
+    this.porcentaje = this.totalMesAnt !== 0 && !isNaN(this.totalMesAnt) ? (this.diferencia / Math.abs(this.totalMesAnt)) * 100 : null;
 
     for (let i = 0; i < this.dataMes.length; i++) {
       if (this.dataMes[i]["estacion"] != "Total") {
@@ -204,27 +207,33 @@ export class GraficaDonutComponent implements AfterViewInit {
   private setTitle() {
     switch (this.concepto) {
       case "ventas_servicio":
-        this.money = "$"
+        this.money = "$";
         this.title = "Ventas Servicio";
+        this.icon = "bx bx-wrench";
         break;
       case "gasto":
-        this.money = "$"
+        this.money = "$";
         this.title = "Gastos";
+        this.icon = "bx bx-wallet";
         break;
       case "personal":
         this.title = "Personal";
+        this.icon = "bx bx-group";
         break;
       case "bono_marca":
-        this.money = "$"
+        this.money = "$";
         this.title = "Bonos Marcas";
+        this.icon = "bx bx-award";
         break;
       case "servicio":
-        this.money = "$"
+        this.money = "$";
         this.title = "Servicio";
+        this.icon = "bx bx-wrench";
         break;
       case "hyp":
-        this.money = "$"
+        this.money = "$";
         this.title = "HyP";
+        this.icon = "bx bx-wrench";
         break;
       default:
         break;

@@ -24,6 +24,10 @@ export class CapturaGasolineriasComponent implements OnInit {
   public mostrar: boolean = false;
   public formDatosEnergeticos: FormGroup; //Formulario dinámico
   public meses = dataMeses; //meses en el select
+  public anios: string[] = Array.from(
+    { length: new Date().getFullYear() - 2021 },
+    (_, i) => String(2022 + i)
+  );
   public isLoad = false; //bandera para mostrar bandera o spiner
   private fecha = new Date();
   public mes = this.fecha.getMonth();

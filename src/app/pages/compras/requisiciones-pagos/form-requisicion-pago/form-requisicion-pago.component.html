@@ -5,18 +5,27 @@
       Empresa
     </label>
     <select
+      *ngIf="puedeSeleccionarEmpresa; else nombreEmpresaForm"
       id="empresa"
       formControlName="empresa"
       class="form-select form-select-sm"
+      [compareWith]="compararEmpresa"
       [ngClass]="{ 'is-invalid': isInvalid('empresa') }"
       (change)="onEmpresaChange()"
     >
-      <option [value]="null" disabled>Selecciona una empresa...</option>
-      <option [value]="">Todas</option>
-      <option *ngFor="let emp of empresas" [ngValue]="getEmpresaValue(emp)">
-        {{ getEmpresaLabel(emp) }}
-      </option>
+      <option [ngValue]="null" disabled>Selecciona una empresa...</option>
+      <option [ngValue]="'Todas'" *ngIf="tienePermiso('view option todas select req pago')">Todas</option>
+      <ng-container *ngFor="let emp of empresas">
+        <option *ngIf="tienePermisoEmpresa(emp)" [ngValue]="getEmpresaValue(emp)">
+          {{ getEmpresaLabel(emp) }}
+        </option>
+      </ng-container>
     </select>
+    <ng-template #nombreEmpresaForm>
+      <p class="mb-0 py-1">
+        <strong>{{ nombreEmpresaActiva || 'Espera...' }}</strong>
+      </p>
+    </ng-template>
   </div>
 
   <!-- Fecha programada de pago -->

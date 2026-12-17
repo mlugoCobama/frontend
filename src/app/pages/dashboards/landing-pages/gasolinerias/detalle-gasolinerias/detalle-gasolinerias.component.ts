@@ -23,6 +23,10 @@ export class DetalleGasolineriasComponent implements OnInit {
   public dataEnergeticos: any;
 
   public meses = dataMeses;
+  public anios: string[] = Array.from(
+    { length: new Date().getFullYear() - 2022 },
+    (_, i) => String(2023 + i)
+  );
 
   public mesSeleccionado: any = 0;
 

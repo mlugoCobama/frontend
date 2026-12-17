@@ -1,0 +1,13 @@
+.dashboard-table-clickable tbody tr,
+.dashboard-table-clickable tfoot tr {
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.dashboard-table-clickable tbody tr.table-active {
+  font-weight: 600;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}

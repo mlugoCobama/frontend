@@ -1,6 +1,10 @@
 import { Component, inject, OnInit } from '@angular/core';
+import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
+import Swal from 'sweetalert2';
 import { RequisicionesPagosService } from 'src/app/core/services/compras/requisiciones-pagos.service';
 import { FormRequisicionPagoValue } from './form-requisicion-pago/form-requisicion-pago.component';
+import { ModalEntradaPagoComponent } from './modal-entrada-pago/modal-entrada-pago.component';
+import { ModalSetup2faComponent, UsuarioSetup2FA } from '../compras/detalle-solicitudes-compras/table-files-cotizaciones/modal-setup-2fa/modal-setup-2fa.component';
 import { UsuariosService } from 'src/app/core/services/compras/usuarios.service';
 import { SwalComprsServiceService } from 'src/app/core/services/compras/swal-comprs-service.service';
 import { PermisosService } from 'src/app/core/services/permisos.service';
@@ -8,8 +12,10 @@ import {
   CrearRequisicionPagoPayload,
   RequisicionPago,
   RequisicionPagoCorte,
-  RequisicionPagoFila
+  RequisicionPagoFila,
+  TipoGerenciaAutorizacion
 } from 'src/app/core/models/compras/requisicion-pago';
+import { LocalStorageServiceService } from 'src/app/core/services/local-storage-service.service';
 
 
 @Component({
@@ -18,18 +24,25 @@ import {
   styleUrls: ['./requisiciones-pagos.component.css']
 })
 export class RequisicionesPagosComponent implements OnInit {
+
+
   private requisicionPagoService = inject(RequisicionesPagosService);
   private usuariosService = inject(UsuariosService);
   private alertasService = inject(SwalComprsServiceService);
   private permisosService = inject(PermisosService);
+  private localStorage = inject(LocalStorageServiceService);
+  private modalService = inject(BsModalService);
+
+  public readonly permisoSelectEmpresas = 'view select empresas req pago';
+  public readonly permisoTesoreria = 'view btn tesoreria req pago';
+  public readonly permisoRegistrarPago = 'view btn registrar pago req pago';
 
   public rawEmpresas: any[] = [];
-  public filtroEmpresa: string | null = null;
+  public filtroEmpresa: string | number | null = null;
 
   public vista: 'listado' | 'nuevo' | 'detalle' = 'listado';
 
   // Listado de cortes / requisiciones guardadas
-  public cortesOriginales: RequisicionPagoCorte[] = [];
   public cortesGuardados: RequisicionPagoCorte[] = [];
   public isLoadCortes = false;
 
@@ -37,6 +50,10 @@ export class RequisicionesPagosComponent implements OnInit {
   public corteSeleccionado: RequisicionPagoCorte | null = null;
   public detalleCorte: RequisicionPago[] = [];
   public isLoadDetalle = false;
+  public autorizando = false;
+  public aplicandoPago = false;
+  public registrandoPago = false;
+  private bsModal2faRef?: BsModalRef;
 
   // Pantalla de nueva requisición (pagos pendientes)
   public datosIniciales: RequisicionPago[] = [];
@@ -47,12 +64,15 @@ export class RequisicionesPagosComponent implements OnInit {
 
   ngOnInit(): void {
     this.getEmpresas();
-    this.getCortes();
+    this.getUsuarioActivo();
+
+
   }
 
-  public getCortes(): void {
+  public getCortes(intercompania?: string | number | null): void {
     this.isLoadCortes = true;
-    this.requisicionPagoService.getCortes().subscribe({
+    const parametro = intercompania ?? undefined;
+    this.requisicionPagoService.getCortes(parametro).subscribe({
       next: (response) => {
         const data = Array.isArray(response?.data?.data)
           ? response.data.data
@@ -61,8 +81,7 @@ export class RequisicionesPagosComponent implements OnInit {
             : Array.isArray(response)
               ? response
               : [];
-        this.cortesOriginales = data;
-        this.aplicarFiltroEmpresa();
+        this.cortesGuardados = data;
         this.isLoadCortes = false;
       },
       error: (error) => {
@@ -77,20 +96,29 @@ export class RequisicionesPagosComponent implements OnInit {
     });
   }
 
-  public aplicarFiltroEmpresa(): void {
-    if (!this.filtroEmpresa) {
-      this.cortesGuardados = [...this.cortesOriginales];
-      return;
-    }
+  public get puedeSeleccionarEmpresa(): boolean {
+    return this.tienePermiso(this.permisoSelectEmpresas);
+  }
 
-    const filtroNormalizado = String(this.filtroEmpresa).trim().toLowerCase();
-    this.cortesGuardados = this.cortesOriginales.filter(
-      (corte) => String(corte.empresa ?? '').trim().toLowerCase() === filtroNormalizado
-    );
+  public aplicarFiltroEmpresa(): void {
+    const intercompania = this.puedeSeleccionarEmpresa
+      ? this.filtroEmpresa
+      : this.intercompaniaActiva;
+    this.getCortes(intercompania);
   }
 
   public recargarCortes(): void {
-    this.getCortes();
+    const intercompania = this.puedeSeleccionarEmpresa
+      ? this.filtroEmpresa
+      : this.intercompaniaActiva;
+    this.getCortes(intercompania);
+  }
+
+  public compararIntercompania(a: any, b: any): boolean {
+    if (a === null || a === undefined || b === null || b === undefined) {
+      return a === b;
+    }
+    return String(a) === String(b);
   }
 
   public tienePermiso(permiso: string = ''): boolean {
@@ -98,21 +126,49 @@ export class RequisicionesPagosComponent implements OnInit {
     return this.permisosService.tienePermiso(permiso);
   }
 
+  public abrirModalEntradaPago(): void {
+    const modalRef = this.modalService.show(ModalEntradaPagoComponent, {
+      class: 'modal-lg',
+      backdrop: 'static',
+      initialState: {
+        empresas: this.rawEmpresas,
+        empresaDefault: this.intercompaniaActiva,
+        puedeSeleccionarEmpresa: this.puedeSeleccionarEmpresa,
+        nombreEmpresaActiva: this.nombreEmpresaActiva
+      }
+    });
+
+    modalRef.content?.guardado.subscribe(() => {
+      if (this.vista === 'nuevo' && this.empresaSeleccionada) {
+        this.getSeguimiento(this.empresaSeleccionada);
+      } else {
+        this.recargarCortes();
+      }
+    });
+  }
+
   public abrirNuevaRequisicion(): void {
     this.vista = 'nuevo';
-    this.empresaSeleccionada = '';
+    this.empresaSeleccionada = this.intercompaniaActiva ?? '';
     this.datosIniciales = [];
     this.seleccionados = [];
+
+    if (this.empresaSeleccionada !== '' && this.empresaSeleccionada !== null) {
+      this.getSeguimiento(this.empresaSeleccionada);
+    }
   }
 
   public onEmpresaCambio(empresa: string | number): void {
-    this.empresaSeleccionada = empresa;
-    if (!empresa) {
+    const empresaActiva = this.puedeSeleccionarEmpresa
+      ? empresa
+      : (this.intercompaniaActiva ?? '');
+    this.empresaSeleccionada = empresaActiva;
+    if (!empresaActiva) {
       this.datosIniciales = [];
       this.seleccionados = [];
       return;
     }
-    this.getSeguimiento(empresa);
+    this.getSeguimiento(empresaActiva);
   }
 
   public volverAlListado(): void {
@@ -132,21 +188,15 @@ export class RequisicionesPagosComponent implements OnInit {
     this.isLoadDetalle = true;
     this.requisicionPagoService.getById(corteId).subscribe({
       next: (response) => {
-        const data = response?.data ?? response;
-
-        if (Array.isArray(data?.data)) {
-          this.detalleCorte = data.data;
-        } else if (Array.isArray(data)) {
-          this.detalleCorte = data;
-        } else if (data && typeof data === 'object') {
-          if (this.corteSeleccionado) {
-            this.corteSeleccionado = { ...this.corteSeleccionado, ...data };
+        if (response?.data) {
+          this.corteSeleccionado = response.data;
+          const idx = this.cortesGuardados.findIndex((c) => c.id === corteId);
+          if (idx !== -1) {
+            this.cortesGuardados[idx] = { ...this.cortesGuardados[idx], ...response.data };
           }
-          this.detalleCorte = data.partidas ?? data.pagos ?? data.detalles ?? [];
-        } else {
-          this.detalleCorte = [];
         }
-
+        const data = response?.data?.detalles ?? [];
+        this.detalleCorte = data;
         this.isLoadDetalle = false;
       },
       error: (error) => {
@@ -214,10 +264,10 @@ export class RequisicionesPagosComponent implements OnInit {
       institucion_financiera_pago: (formValues.institucionFinanciera || '').trim(),
       cuenta_contable_pago: (formValues.cuentaContable || '').trim(),
       observaciones_tesoreria: (formValues.observacionesTesoreria || '').trim() || null,
-      partidas: this.seleccionados.map((fila, index) => ({
+      partidas: this.seleccionados.map((fila) => ({
         obligacion_id: fila.obligacion_id ?? fila.id ?? null,
         monto_a_pagar: Number(fila.valorFactura) || 0,
-        prioridad_corte: index + 1,
+        prioridad_corte: 2,
         observaciones_pago: (fila.observaciones || '').trim() || null
       }))
     };
@@ -233,7 +283,7 @@ export class RequisicionesPagosComponent implements OnInit {
           'success'
         );
         this.volverAlListado();
-        this.getCortes();
+        this.getCortes(this.filtroEmpresa);
       },
       error: (error) => {
         this.guardando = false;
@@ -248,32 +298,419 @@ export class RequisicionesPagosComponent implements OnInit {
   }
 
   public onRechazarPago(evento: { fila: RequisicionPagoFila; observaciones: string }): void {
-    // TODO: conectar con el endpoint de rechazo en RequisicionesPagosService
-    console.log('Rechazar pago:', {
-      id: evento.fila.id,
-      observaciones: evento.observaciones
+    const obligacionId = evento.fila.obligacion_id ?? evento.fila.id;
+    if (!obligacionId) {
+      this.alertasService.mostrarAlerta(
+        'Error',
+        'No se encontró el identificador del pago a rechazar.',
+        'error',
+        'danger'
+      );
+      return;
+    }
+
+    this.requisicionPagoService.rechazarPago(obligacionId, evento.observaciones).subscribe({
+      next: (response) => {
+        this.alertasService.mostrarAlerta(
+          'Éxito',
+          response?.message || 'Pago rechazado correctamente.',
+          'success',
+          'success'
+        );
+
+        if (this.vista === 'nuevo' && this.empresaSeleccionada) {
+          this.getSeguimiento(this.empresaSeleccionada);
+        } else if (this.vista === 'detalle' && this.corteSeleccionado) {
+          this.getDetalleCorte(this.corteSeleccionado.id);
+        }
+      },
+      error: (error) => {
+        console.error('Error al rechazar pago:', error);
+        const mensaje =
+          error?.error?.message ||
+          error?.message ||
+          'Ocurrió un error al rechazar el pago.';
+        this.alertasService.mostrarAlerta('Error', mensaje, 'error', 'danger');
+      }
+    });
+  }
+
+  public onAutorizarCorte(gerencia: TipoGerenciaAutorizacion): void {
+    if (!this.corteSeleccionado) {
+      return;
+    }
+    this.pedirCodigoGoogleAuthenticator(gerencia);
+  }
+
+  private pedirCodigoGoogleAuthenticator(
+    gerencia: TipoGerenciaAutorizacion,
+    mensajeError?: string
+  ): void {
+    const tituloGerencia =
+      gerencia === 'gerencia_general'
+        ? 'Gerencia General'
+        : 'Gerencia Administrativa';
+
+    Swal.fire({
+      title: `Autorización - ${tituloGerencia}`,
+      html: `
+        <p class="text-muted small mb-2">
+          Ingresa el código de 6 dígitos de <strong>Authenticator</strong>
+        </p>
+        ${mensajeError ? `<div class="text-danger small fw-semibold mb-2">${mensajeError}</div>` : ''}
+        <button type="button" id="btn-setup-2fa-req-pago" class="btn btn-link btn-sm text-decoration-none p-0">
+          ¿Aún no tienes tu autenticador? Configurarlo ahora
+        </button>
+      `,
+      input: 'text',
+      inputAttributes: {
+        maxlength: '6',
+        inputmode: 'numeric',
+        autocomplete: 'one-time-code',
+        placeholder: '000000',
+        style: 'text-align: center; font-size: 1.5rem; letter-spacing: 0.4rem; font-weight: bold;'
+      },
+      showCancelButton: true,
+      confirmButtonText: 'Confirmar autorización',
+      cancelButtonText: 'Cancelar',
+      reverseButtons: true,
+      didOpen: () => {
+        const input = Swal.getInput();
+        input?.addEventListener('input', () => {
+          input.value = input.value.replace(/\D/g, '');
+          if (input.value.length === 6) {
+            Swal.clickConfirm();
+          }
+        });
+
+        const btnSetup = document.getElementById('btn-setup-2fa-req-pago');
+        btnSetup?.addEventListener('click', () => {
+          Swal.close();
+          this.abrirModalConfiguracion2FA(gerencia);
+        });
+      },
+      preConfirm: (code) => {
+        if (!/^\d{6}$/.test(code)) {
+          Swal.showValidationMessage('Ingresa los 6 dígitos numéricos');
+          return false;
+        }
+        return code;
+      }
+    }).then((result) => {
+      if (result.isConfirmed && result.value) {
+        this.ejecutarAutorizacionCorte(gerencia, result.value);
+      }
+    });
+  }
+
+  private abrirModalConfiguracion2FA(gerencia: TipoGerenciaAutorizacion): void {
+    const localUser = this.localStorage.getLocalUser();
+    const usuario: UsuarioSetup2FA = {
+      id: Number(localUser?.id || 0),
+      nombre: localUser?.nombreCompleto || localUser?.email || '',
+      correo: localUser?.email || '',
+      fieldAccess: gerencia
+    };
+
+    this.bsModal2faRef = this.modalService.show(ModalSetup2faComponent, {
+      initialState: { usuario },
+      class: 'modal-dialog-centered',
+      backdrop: 'static',
+      keyboard: false
+    });
+
+    this.bsModal2faRef.content?.activado.subscribe(() => {
+      this.alertasService.mostrarAlerta(
+        'Autenticador activado',
+        'Tu autenticador quedó vinculado. Ya puedes autorizar con tu código de 6 dígitos.',
+        'success',
+        'success'
+      );
+    });
+
+    this.bsModal2faRef.content?.expirado.subscribe(() => {
+      this.alertasService.mostrarAlerta(
+        'Tiempo agotado',
+        'Intenta de nuevo, recuerda que hay un tiempo límite.',
+        'warning',
+        'warning'
+      );
+    });
+
+    this.bsModal2faRef.content?.cerrar.subscribe(() => {
+      this.bsModal2faRef?.hide();
+    });
+  }
+
+  private ejecutarAutorizacionCorte(
+    gerencia: TipoGerenciaAutorizacion,
+    otpCode: string
+  ): void {
+    if (!this.corteSeleccionado) {
+      return;
+    }
+
+    const corteId = this.corteSeleccionado.id;
+    this.autorizando = true;
+
+    this.requisicionPagoService.autorizarCorte(corteId, gerencia, otpCode).subscribe({
+      next: (response) => {
+        this.autorizando = false;
+
+        if (response?.data) {
+          this.corteSeleccionado = response.data;
+          this.detalleCorte = response.data.detalles ?? this.detalleCorte;
+          const idx = this.cortesGuardados.findIndex((c) => c.id === corteId);
+          if (idx !== -1) {
+            this.cortesGuardados[idx] = { ...this.cortesGuardados[idx], ...response.data };
+          }
+        }
+
+        this.alertasService.mostrarAlerta(
+          'Autorizado',
+          response?.message || 'Autorización registrada correctamente.',
+          'success',
+          'success'
+        );
+      },
+      error: (error) => {
+        this.autorizando = false;
+        const errorCode = error?.error?.code;
+
+        if (
+          errorCode === '2FA_INVALID_CODE' ||
+          errorCode === '2FA_CODE_USED' ||
+          errorCode === '2FA_INVALID_FORMAT'
+        ) {
+          this.pedirCodigoGoogleAuthenticator(gerencia, error.error?.message);
+          return;
+        }
+
+        if (errorCode === '2FA_SETUP_REQUIRED') {
+          this.abrirModalConfiguracion2FA(gerencia);
+          return;
+        }
+
+        console.error('Error al autorizar corte de pago:', error);
+        const mensaje =
+          error?.error?.message ||
+          error?.message ||
+          'Ocurrió un error al registrar la autorización.';
+        this.alertasService.mostrarAlerta('Error', mensaje, 'error', 'danger');
+      }
+    });
+  }
+
+  public get puedeOperarTesoreriaDetalle(): boolean {
+    if (!this.corteSeleccionado) return false;
+    const esAutorizado =
+      this.corteSeleccionado.estatus_id !== undefined
+        ? this.corteSeleccionado.estatus_id === 3
+        : (this.corteSeleccionado.estatus || '').trim().toUpperCase() === 'AUTORIZADO';
+
+    return esAutorizado && this.tienePermiso(this.permisoTesoreria);
+  }
+
+  public onDevolverPartida(evento: { fila: RequisicionPagoFila; observaciones: string }): void {
+    if (!this.corteSeleccionado) {
+      return;
+    }
+
+    const detalleId = evento.fila.detalleId;
+    if (!detalleId) {
+      this.alertasService.mostrarAlerta(
+        'Error',
+        'No se encontró el identificador de la partida en el corte.',
+        'error',
+        'danger'
+      );
+      return;
+    }
+
+    const corteId = this.corteSeleccionado.id;
+    this.requisicionPagoService.devolverPartida(corteId, detalleId, evento.observaciones).subscribe({
+      next: (response) => {
+        if (response?.data) {
+          this.corteSeleccionado = response.data;
+          this.detalleCorte = response.data.detalles ?? [];
+          const idx = this.cortesGuardados.findIndex((c) => c.id === corteId);
+          if (idx !== -1) {
+            this.cortesGuardados[idx] = { ...this.cortesGuardados[idx], ...response.data };
+          }
+        }
+        this.alertasService.mostrarAlerta(
+          'Devuelto a pendientes',
+          response?.message || 'Partida devuelta a pagos pendientes correctamente.',
+          'success',
+          'success'
+        );
+      },
+      error: (error) => {
+        console.error('Error al devolver partida:', error);
+        const mensaje =
+          error?.error?.message ||
+          error?.message ||
+          'Ocurrió un error al devolver la partida a pendientes.';
+        this.alertasService.mostrarAlerta('Error', mensaje, 'error', 'danger');
+      }
+    });
+  }
+
+  public get puedeRegistrarPagosDetalle(): boolean {
+    if (!this.corteSeleccionado) return false;
+    const esEnviadoAPago =
+      this.corteSeleccionado.estatus_id !== undefined
+        ? this.corteSeleccionado.estatus_id === 6
+        : (this.corteSeleccionado.estatus || '').trim().toUpperCase() === 'ENVIADO A PAGO';
+
+    return esEnviadoAPago && this.tienePermiso(this.permisoRegistrarPago);
+  }
+
+  public onEnviarAPago(observacionesTesoreria: string): void {
+    if (!this.corteSeleccionado) {
+      return;
+    }
+
+    const corteId = this.corteSeleccionado.id;
+    this.aplicandoPago = true;
+
+    this.requisicionPagoService.enviarAPago(corteId, observacionesTesoreria || null).subscribe({
+      next: (response) => {
+        this.aplicandoPago = false;
+        if (response?.data) {
+          this.corteSeleccionado = response.data;
+          this.detalleCorte = response.data.detalles ?? this.detalleCorte;
+          const idx = this.cortesGuardados.findIndex((c) => c.id === corteId);
+          if (idx !== -1) {
+            this.cortesGuardados[idx] = { ...this.cortesGuardados[idx], ...response.data };
+          }
+        }
+        this.alertasService.mostrarAlerta(
+          'Enviado a pago',
+          response?.message || 'Requisición enviada al encargado de pagos correctamente.',
+          'success',
+          'success'
+        );
+      },
+      error: (error) => {
+        this.aplicandoPago = false;
+        console.error('Error al enviar corte a pago:', error);
+        const mensaje =
+          error?.error?.message ||
+          error?.message ||
+          'Ocurrió un error al enviar la requisición a pago.';
+        this.alertasService.mostrarAlerta('Error', mensaje, 'error', 'danger');
+      }
+    });
+  }
+
+  public onRegistrarPagoPartida(evento: { fila: RequisicionPagoFila; referenciaBancaria: string }): void {
+    if (!this.corteSeleccionado) {
+      return;
+    }
+
+    const detalleId = evento.fila.detalleId;
+    if (!detalleId) {
+      this.alertasService.mostrarAlerta(
+        'Error',
+        'No se encontró el identificador de la partida en el corte.',
+        'error',
+        'danger'
+      );
+      return;
+    }
+
+    const corteId = this.corteSeleccionado.id;
+    this.registrandoPago = true;
+
+    this.requisicionPagoService
+      .registrarPagoPartida(corteId, detalleId, evento.referenciaBancaria || null)
+      .subscribe({
+        next: (response) => {
+          this.registrandoPago = false;
+          if (response?.data) {
+            this.corteSeleccionado = response.data;
+            this.detalleCorte = response.data.detalles ?? this.detalleCorte;
+            const idx = this.cortesGuardados.findIndex((c) => c.id === corteId);
+            if (idx !== -1) {
+              this.cortesGuardados[idx] = { ...this.cortesGuardados[idx], ...response.data };
+            }
+          }
+          this.alertasService.mostrarAlerta(
+            'Pago registrado',
+            response?.message || 'Pago de la partida registrado correctamente.',
+            'success',
+            'success'
+          );
+        },
+        error: (error) => {
+          this.registrandoPago = false;
+          console.error('Error al registrar pago de partida:', error);
+          const mensaje =
+            error?.error?.message ||
+            error?.message ||
+            'Ocurrió un error al registrar el pago de la partida.';
+          this.alertasService.mostrarAlerta('Error', mensaje, 'error', 'danger');
+        }
+      });
+  }
+
+  public onMarcarTodoPagado(): void {
+    if (!this.corteSeleccionado) {
+      return;
+    }
+
+    const corteId = this.corteSeleccionado.id;
+    this.registrandoPago = true;
+
+    this.requisicionPagoService.aplicarPago(corteId, null).subscribe({
+      next: (response) => {
+        this.registrandoPago = false;
+        if (response?.data) {
+          this.corteSeleccionado = response.data;
+          this.detalleCorte = response.data.detalles ?? this.detalleCorte;
+          const idx = this.cortesGuardados.findIndex((c) => c.id === corteId);
+          if (idx !== -1) {
+            this.cortesGuardados[idx] = { ...this.cortesGuardados[idx], ...response.data };
+          }
+
+
+        }
+        this.alertasService.mostrarAlerta(
+          'Pagos registrados',
+          response?.message || 'Todas las partidas fueron registradas como pagadas.',
+          'success',
+          'success'
+        );
+      },
+      error: (error) => {
+        this.registrandoPago = false;
+        console.error('Error al marcar todas las partidas como pagadas:', error);
+        const mensaje =
+          error?.error?.message ||
+          error?.message ||
+          'Ocurrió un error al registrar los pagos.';
+        this.alertasService.mostrarAlerta('Error', mensaje, 'error', 'danger');
+      }
     });
   }
 
   public getEstatusBadgeClass(estatus: string): string {
-    // const normalizado = (estatus || '').trim().toUpperCase();
-    // switch (normalizado) {
-    //   case 'PAGADO':
-    //   case 'AUTORIZADO':
-    //   case 'APROBADO':
-    //   case 'FINALIZADO':
-    //     return 'text-success bg-success-subtle';
-    //   case 'PENDIENTE':
-    //   case 'EN PROCESO':
-    //   case 'PROGRAMADO':
-    //     return 'text-warning bg-warning-subtle';
-    //   case 'RECHAZADO':
-    //   case 'CANCELADO':
-    //     return 'text-danger bg-danger-subtle';
-    //   default:
-
-    // }
-    return 'text-secondary bg-secondary-subtle';
+    const normalizado = (estatus || '').trim().toUpperCase();
+    switch (normalizado) {
+      case 'PAGADO':
+      case 'AUTORIZADO':
+        return 'text-success bg-success-subtle';
+      case 'ENVIADO A PAGO':
+        return 'text-primary bg-primary-subtle';
+      case 'ESP. AUTORIZACION':
+      case 'EN AUTORIZACION':
+        return 'text-warning bg-warning-subtle';
+      case 'CANCELADO':
+        return 'text-danger bg-danger-subtle';
+      default:
+        return 'text-secondary bg-secondary-subtle';
+    }
   }
 
   public getEmpresas() {
@@ -298,5 +735,17 @@ export class RequisicionesPagosComponent implements OnInit {
         // console.error("Error fetching data:", error);
       }
     );
+  }
+
+  public usuarioActivo: any;
+  public intercompaniaActiva: any;
+  public nombreEmpresaActiva: any;
+
+  public getUsuarioActivo(): void {
+    this.usuarioActivo = this.localStorage.getLocalUser();
+    this.intercompaniaActiva = this.usuarioActivo?.intercompania ?? null;
+    this.nombreEmpresaActiva = this.usuarioActivo?.empresa ?? '';
+    this.filtroEmpresa = this.intercompaniaActiva;
+    this.getCortes(this.filtroEmpresa);
   }
 }

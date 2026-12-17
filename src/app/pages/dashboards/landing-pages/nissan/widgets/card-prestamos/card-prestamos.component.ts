@@ -26,6 +26,7 @@ export class CardPrestamosComponent implements AfterViewInit{
   public interesMesAnt:  any = 0;
 
   public difTotal: any = 0;
+  public porcentajeTotal: number | null = null;
   public difIntereses: any = 0;
 
   ngAfterViewInit(): void {
@@ -48,6 +49,8 @@ export class CardPrestamosComponent implements AfterViewInit{
     this.interesMesAnt = filaTotalesMesAnt[`${this.concepto}_interes`];
 
     this.difTotal =  Number(this.totalMes- this.totalMesAnt);
+    const totalAntNum = Number(this.totalMesAnt);
+    this.porcentajeTotal = totalAntNum !== 0 && !isNaN(totalAntNum) ? (this.difTotal / Math.abs(totalAntNum)) * 100 : null;
     this.difIntereses = Number(this.interesMes - this.interesMesAnt);
   }
 
@@ -57,10 +60,10 @@ export class CardPrestamosComponent implements AfterViewInit{
   private setTitle() {
     switch (this.concepto) {
         case 'nrf':
-          this.title = 'Prestamos NRF';
+          this.title = 'Préstamos NRF';
           break;
         case 'plan_piso':
-          this.title = 'Prestamos Bancarios';
+          this.title = 'Préstamos Bancarios';
           break;
       default:
         break;

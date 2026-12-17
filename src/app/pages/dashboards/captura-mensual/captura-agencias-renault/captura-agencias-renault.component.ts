@@ -17,6 +17,10 @@ import Swal from "sweetalert2";
 
 export class CapturaAgenciasRenaultComponent implements OnInit {
   public meses = dataMeses; //datos del select mes
+  public anios: string[] = Array.from(
+    { length: new Date().getFullYear() - 2021 },
+    (_, i) => String(2022 + i)
+  );
   public dataMesAgencias: any;
 
   private fecha = new Date();

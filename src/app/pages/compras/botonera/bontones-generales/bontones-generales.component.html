@@ -20,6 +20,16 @@
   </a>
 
   <a
+    *ngIf="!solicitudSelecionada && showBtnEntradaPago"
+    href="javascript:void(0);"
+    class="btn btn-outline-primary btn-sm"
+    (click)="clickEntradaPago()"
+  >
+    <i class="fas fa-plus"></i>
+    Nueva entrada de pago
+  </a>
+
+  <a
     *ngIf="(status > enEsts.OrdenCompra || status === enEsts.Cancelado) && tienePermiso('view btn descargar orden')"
     href="javascript:void(0);"
     class="btn btn-sm btn-primary"

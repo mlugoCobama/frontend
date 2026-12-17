@@ -28,9 +28,9 @@ export class EmpleadosService {
 
   public update(data: any, id: number): Observable<any> {
     console.log(data);
-    
+
     return this.http.put(environment.apiBiometricosUrl + 'v1/employees/' + id, data );
-  } 
+  }
 
   public delete(data: any): Observable<any> {
     return this.http.delete(environment.apiBiometricosUrl + 'v1/employees/' + data );
@@ -41,11 +41,11 @@ export class EmpleadosService {
   }
 
   public getExpediente(id: number): Observable<any> {
-    return this.http.get(environment.apiBiometricosUrl + 'v1/employees/' + id + '/expediente');
+    return this.http.get(environment.apiUrl + 'gestion-personal/empleados/' + id + '/expedientes');
   }
 
   public saveExpediente(id: number, data: FormData): Observable<any> {
-    return this.http.post(environment.apiBiometricosUrl + 'v1/employees/' + id + '/expediente', data);
+    return this.http.post(environment.apiUrl + 'gestion-personal/empleados/' + id + '/expedientes', data);
   }
 
 }

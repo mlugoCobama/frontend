@@ -6,10 +6,10 @@ import { SwalComprsServiceService } from 'src/app/core/services/compras/swal-com
 import { EmpleadosService } from 'src/app/core/services/control-asistencia/empleados.service';
 
 export type DocumentoKey =
-  | 'constancia_situacion_fiscal'
-  | 'ine'
-  | 'comprobante_domicilio'
-  | 'contrato';
+  | 'constancia_situacion_fiscal' | 'curriculum' | 'titulo_cedula' | 'credito_infonavit' | 'credito_fonacot'
+  | 'ine' | 'curp' | 'acta_nacimiento'  | 'carta_recomendacion' | 'certificado_medico'
+  | 'comprobante_domicilio'  | 'solicitud_empleo' | 'comprobante_estudio' | 'fotografia'
+  | 'contrato' | 'numero_imss' | 'licencia_manejo' | 'cartilla_snm' | 'carta_no_ap' | 'carta_liberacion';
 
 export interface DocumentoConfig {
   key: DocumentoKey;
@@ -36,32 +36,129 @@ export class ModalExpedienteComponent implements OnInit, OnDestroy {
 
   public readonly documentos: DocumentoConfig[] = [
     {
+      key: 'numero_imss',
+      label: 'Número de IMSS digital del portal',
+      descripcion: 'PDF o imagen (máx. 5 MB)'
+    },
+    {
       key: 'constancia_situacion_fiscal',
       label: 'Constancia de Situación Fiscal',
       descripcion: 'PDF o imagen (máx. 5 MB)'
     },
     {
       key: 'ine',
-      label: 'INE',
+      label: 'IFE O INE VIGENTE',
       descripcion: 'Identificación oficial vigente (máx. 5 MB)'
     },
     {
+      key: 'curp',
+      label: 'CURP DIGITAL',
+      descripcion: 'Formato actualizado en PDF o imagen (máx. 5 MB)'
+    },
+    {
+      key: 'acta_nacimiento',
+      label: 'Acta de Nacimiento',
+      descripcion: 'PDF o imagen legible (máx. 5 MB)'
+    },
+    {
+      key: 'solicitud_empleo',
+      label: 'Solicitud de Empleo',
+      descripcion: 'Solicitud elaborada y firmada (máx. 5 MB)'
+    },
+    {
+      key: 'curriculum',
+      label: 'Currículum Actualizado',
+      descripcion: 'CV actualizado en PDF (máx. 5 MB)'
+    },
+    {
+      key: 'carta_recomendacion',
+      label: 'Carta de Recomendación',
+      descripcion: 'Laboral o personal en PDF o imagen (máx. 5 MB)'
+    },
+    {
+      key: 'comprobante_estudio',
+      label: 'Comprobante de Estudios Oficial',
+      descripcion: 'Certificado o constancia del último grado (máx. 5 MB)'
+    },
+    {
+      key: 'titulo_cedula',
+      label: 'Título y Cédula Profesional',
+      descripcion: 'PDF o imagen por ambos lados (máx. 5 MB)'
+    },
+    {
+      key: 'licencia_manejo',
+      label: 'Licencia de Manejo',
+      descripcion: 'Licencia vigente por ambos lados (máx. 5 MB)'
+    },
+    {
+      key: 'cartilla_snm',
+      label: 'Cartilla y Liberacion de SMN',
+      descripcion: 'PDF o imagen (máx. 5 MB)'
+    },
+        {
       key: 'comprobante_domicilio',
       label: 'Comprobante de Domicilio',
       descripcion: 'Recibo no mayor a 3 meses (máx. 5 MB)'
     },
     {
+      key: 'certificado_medico',
+      label: 'Certificado Médico',
+      descripcion: 'Vigencia reciente en PDF o imagen (máx. 5 MB)'
+    },
+
+    {
+      key: 'fotografia',
+      label: '1 Fotografía',
+      descripcion: 'Imagen reciente tamaño infantil o credencial (máx. 5 MB)'
+    },
+    {
+      key: 'carta_no_ap',
+      label: 'Carta de No Antecedentes Penales',
+      descripcion: 'PDF o imagen vigente (máx. 5 MB)'
+    },
+    {
+      key: 'credito_infonavit',
+      label: 'Aviso de Retención INFONAVIT',
+      descripcion: 'PDF o imagen en caso de contar con crédito (máx. 5 MB)'
+    },
+    {
+      key: 'credito_fonacot',
+      label: 'Aviso de Retención FONACOT',
+      descripcion: 'PDF o imagen en caso de contar con crédito (máx. 5 MB)'
+    },
+    {
+      key: 'carta_liberacion',
+      label: 'Carta de Liberación',
+      descripcion: 'Documento de liberación en PDF o imagen (máx. 5 MB)'
+    },
+    {
       key: 'contrato',
       label: 'Contrato',
       descripcion: 'Contrato laboral firmado (máx. 5 MB)'
-    }
+    },
   ];
 
   public documentosGuardados: Record<DocumentoKey, string | null> = {
-    constancia_situacion_fiscal: null,
-    ine: null,
-    comprobante_domicilio: null,
-    contrato: null
+    constancia_situacion_fiscal :null,
+    curriculum : null,
+    titulo_cedula : null,
+    credito_infonavit : null,
+    credito_fonacot : null,
+    ine :null,
+    curp :null,
+    acta_nacimiento :null,
+    carta_recomendacion :null,
+    certificado_medico :null,
+    comprobante_domicilio :null,
+    solicitud_empleo :null,
+    comprobante_estudio :null,
+    fotografia :null,
+    contrato :null,
+    numero_imss :null,
+    licencia_manejo :null,
+    cartilla_snm :null,
+    carta_no_ap :null,
+    carta_liberacion :null,
   };
 
   public archivosSeleccionados: Partial<Record<DocumentoKey, File>> = {};
@@ -99,10 +196,26 @@ export class ModalExpedienteComponent implements OnInit, OnDestroy {
 
   private buildForm(): void {
     this.expedienteForm = this.fb.group({
-      constancia_situacion_fiscal: [null],
-      ine: [null],
-      comprobante_domicilio: [null],
-      contrato: [null]
+    constancia_situacion_fiscal :[null],
+    curriculum : [null],
+    titulo_cedula : [null],
+    credito_infonavit : [null],
+    credito_fonacot : [null],
+    ine :[null],
+    curp :[null],
+    acta_nacimiento :[null],
+    carta_recomendacion :[null],
+    certificado_medico :[null],
+    comprobante_domicilio :[null],
+    solicitud_empleo :[null],
+    comprobante_estudio :[null],
+    fotografia :[null],
+    contrato :[null],
+    numero_imss :[null],
+    licencia_manejo :[null],
+    cartilla_snm :[null],
+    carta_no_ap :[null],
+    carta_liberacion :[null],
     });
   }
 
