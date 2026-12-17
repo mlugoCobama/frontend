@@ -125,4 +125,9 @@ export class FormRequisicionPagoComponent implements OnInit, OnChanges {
       observacionesTesoreria: ''
     });
   }
+
+  public tienePermiso(permiso: string = ''): boolean {
+    if (!permiso) return true;
+    return this.permisosService.tienePermiso(permiso);
+  }
 }
